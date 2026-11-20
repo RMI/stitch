@@ -1,5 +1,4 @@
-import functools
-from functools import lru_cache, Placeholder
+from functools import lru_cache
 from stitch.auth import TokenClaims
 from fastapi_plugin import Auth0FastAPI
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -46,11 +45,6 @@ def _configure_provider[T: AuthProvider, **P](
     provider_klass: Callable[P, T], *args: P.args, **kwargs: P.kwargs
 ) -> T:
     return provider_klass(*args, **kwargs)
-
-
-def _conf[T: AuthProvider, **P]() -> Callable[[Callable[P, T]], T]:
-    kw = get_auth_settings().model_dump()
-    return functools.partial(_configure_provider, Placeholder, **kw)
 
 
 def configure_provider[T: AuthProvider](
