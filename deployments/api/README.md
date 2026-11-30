@@ -16,11 +16,23 @@ Requests authenticate with an Auth0 access token in the `Authorization` header:
   DPoP-bound tokens. The API accepts these through the defaults of
   `auth0-fastapi-api`.
 
+  DPoP has not yet been tested behind the deployed ingress. The library
+  checks the proof against the request URL that the API sees. Behind a proxy
+  that terminates TLS, that URL may start with `http://` while the client
+  signed `https://`, which would reject the proof. Bearer tokens are not
+  affected.
+
 The `stitch-llm` service accepts Bearer tokens only.
 
 A request with a missing or malformed `Authorization` header gets a `401`
 with a `WWW-Authenticate: Bearer` header. A malformed header has a different
 scheme, such as `Basic`, or no token after the scheme.
+
+A request that mixes up the two token types gets a `400` from the library
+instead:
+
+- a `DPoP` token sent without its `DPoP` proof header;
+- a valid `Bearer` token sent with a `DPoP` proof header.
 
 ## Deployment: Azure Container App
 
