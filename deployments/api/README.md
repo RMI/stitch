@@ -7,6 +7,21 @@ precomputed table, kept current by the API's writes and rebuilt by CI after each
 deploy and every 6 hours. See [`READ_MODEL.md`](./READ_MODEL.md) for how it
 works and how to rebuild or verify it.
 
+## Authentication
+
+Requests authenticate with an Auth0 access token in the `Authorization` header:
+
+- `Authorization: Bearer <token>`, the usual form.
+- `Authorization: DPoP <token>` together with a `DPoP` proof header, for
+  DPoP-bound tokens. The API accepts these through the defaults of
+  `auth0-fastapi-api`.
+
+The `stitch-llm` service accepts Bearer tokens only.
+
+A request with a missing or malformed `Authorization` header gets a `401`
+with a `WWW-Authenticate: Bearer` header. A malformed header has a different
+scheme, such as `Basic`, or no token after the scheme.
+
 ## Deployment: Azure Container App
 
 ### Prerequisites
