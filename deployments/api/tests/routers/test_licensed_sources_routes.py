@@ -18,7 +18,10 @@ GEM_NAME = "Gem Public Name"
 
 @pytest.fixture
 async def seeded(client: AsyncClient, og_field_resource_factory, source_maker):
-    """Create the resource with every permission; return (resource id, wm source id)."""
+    """Create the resource with every permission.
+
+    Returns the resource id and its source ids keyed by source.
+    """
     model = og_field_resource_factory.build(
         id=None,
         source_data=[
@@ -37,13 +40,16 @@ async def seeded(client: AsyncClient, og_field_resource_factory, source_maker):
     # With every source, wm wins: hiding it below is what changes the name.
     assert (await _get(client, f"/oil-gas-fields/{resource_id}"))["name"] == WM_NAME
     detail = await _get(client, f"/oil-gas-fields/{resource_id}/detail")
-    [wm_id] = [s["id"] for s in detail["source_data"] if s["source"] == "wm"]
-    return resource_id, wm_id
+    return resource_id, {s["source"]: s["id"] for s in detail["source_data"]}
 
 
 @pytest.fixture
-def public_only(grant) -> None:
-    """Authenticate as a caller who can read the public sources, but not wm."""
+def public_only(seeded, grant) -> None:
+    """Authenticate as a caller who can read the public sources, but not wm.
+
+    Depends on ``seeded`` so the resource is always created first, with every
+    permission.
+    """
     grant(
         {RESOURCE_READ} | {f"{SOURCE_READ_PREFIX}{s}" for s in PUBLIC_SOURCES},
         sub="test|public-only",
@@ -80,7 +86,10 @@ async def test_list_shows_licensed_value(client, seeded, public_only):
 
 
 @pytest.mark.anyio
-async def test_unlicensed_source_is_not_found(client, seeded, public_only):
-    _, wm_id = seeded
-    resp = await client.get(f"/oil-gas-field-sources/{wm_id}")
+async def test_only_licensed_source_is_found(client, seeded, public_only):
+    _, source_ids = seeded
+    gem = await _get(client, f"/oil-gas-field-sources/{source_ids['gem']}")
+    assert gem["name"] == GEM_NAME
+
+    resp = await client.get(f"/oil-gas-field-sources/{source_ids['wm']}")
     assert resp.status_code == 404, resp.text
