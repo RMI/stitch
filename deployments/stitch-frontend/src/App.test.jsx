@@ -133,6 +133,10 @@ describe("App", () => {
       "href",
       "/etl",
     );
+    expect(screen.getByRole("link", { name: "User guide" })).toHaveAttribute(
+      "href",
+      "/guide.html",
+    );
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
   });

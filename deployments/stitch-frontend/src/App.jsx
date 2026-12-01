@@ -77,7 +77,17 @@ function App() {
               </span>
             </Link>
 
-            <LogoutButton />
+            <div className="flex items-center gap-2">
+              {/* A plain link, not a router Link: the guide is a separate
+                  static page (guide.html), not a route in this app. */}
+              <a
+                href="/guide.html"
+                className="inline-flex min-h-9 items-center rounded-md px-3 py-2 text-sm font-semibold text-calm transition-colors hover:bg-rmiblue-800 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bluespruce"
+              >
+                User guide
+              </a>
+              <LogoutButton />
+            </div>
           </div>
 
           <nav className="flex flex-wrap gap-1" aria-label="Primary">
