@@ -67,14 +67,24 @@ def check_permissions(granted: frozenset[str], required: Iterable[str]) -> None:
         )
 
 
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 class Auth0AuthProvider(Auth0FastAPI):
     async def authenticate(self, request: Request) -> TokenClaims:
-        if not request.headers.get("Authorization"):
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="Missing Authorization header",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+        # Checked here so a missing or malformed header gets a 401; the
+        # library would answer 400. DPoP stays accepted (library default).
+        auth_header = request.headers.get("Authorization")
+        if not auth_header:
+            raise _unauthorized("Missing Authorization header")
+        scheme, _, token = auth_header.partition(" ")
+        if scheme.lower() not in {"bearer", "dpop"} or not token.strip():
+            raise _unauthorized("Invalid Authorization header format")
         raw: dict[str, Any] = await self.require_auth()(request)
         return TokenClaims(
             sub=raw["sub"],
