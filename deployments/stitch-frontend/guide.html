@@ -27,21 +27,23 @@
           <span class="text-lg font-semibold text-neutral-50">Stitch</span>
           <span class="text-sm font-medium text-energy-100">User guide</span>
         </div>
-        <div class="flex gap-2">
+        <!-- Styled like the app header: the "User guide" link and the
+             secondary Button (src/components/Button.jsx) used by "Log out". -->
+        <div class="flex items-center gap-2">
+          <a
+            href="/"
+            class="inline-flex min-h-9 items-center rounded-md px-3 py-2 text-sm font-semibold text-calm transition-colors hover:bg-rmiblue-800 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bluespruce"
+          >
+            Open Stitch
+          </a>
           <button
             type="button"
             id="save-pdf"
             title="Opens the print dialog. Choose “Save as PDF” as the destination."
-            class="inline-flex min-h-9 cursor-pointer items-center rounded-md border border-energy-100 px-3 py-2 text-sm font-semibold text-neutral-50 hover:bg-rmiblue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60"
+            class="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-neutral-300 bg-panel px-3 py-2 text-sm font-semibold leading-5 text-bluespruce transition-colors hover:border-slate hover:bg-rmiblue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bluespruce"
           >
             Save as PDF
           </button>
-          <a
-            href="/"
-            class="inline-flex min-h-9 items-center rounded-md border border-energy-100 px-3 py-2 text-sm font-semibold text-neutral-50 hover:bg-rmiblue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60"
-          >
-            Open Stitch
-          </a>
         </div>
       </div>
     </header>
@@ -97,7 +99,8 @@
             <li>
               <b>Actions.</b> Editing values, AI suggestions and approving
               merges are switched on per account. If a button you need is
-              missing or gives a permission error, ask the Stitch team.
+              missing or gives a permission error, email the Stitch team at
+              <a href="mailto:spd@rmi.org">spd@rmi.org</a>.
             </li>
           </ul>
         </section>
@@ -337,11 +340,11 @@
       </main>
 
       <footer class="pb-12 pt-6 text-sm text-ink-muted">
-        Something wrong in the data? Correct it with a note, or send the Stitch
-        team the record ID shown under the record's name. Found a bug or have an
-        idea?
+        Something wrong in the data? Correct it with a note, or email
+        <a href="mailto:spd@rmi.org">spd@rmi.org</a> with the record ID shown
+        under the record's name. Found a bug or have an idea? Email us, or
         <a href="https://github.com/RMI/stitch/issues"
-          >Open an issue on GitHub</a
+          >open an issue on GitHub</a
         >.
       </footer>
     </div>

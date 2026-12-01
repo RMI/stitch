@@ -79,12 +79,27 @@ function App() {
 
             <div className="flex items-center gap-2">
               {/* A plain link, not a router Link: the guide is a separate
-                  static page (guide.html), not a route in this app. */}
+                  static page (guide.html), not a route in this app. It opens
+                  in a new tab so users keep their place in the app. */}
               <a
                 href="/guide.html"
-                className="inline-flex min-h-9 items-center rounded-md px-3 py-2 text-sm font-semibold text-calm transition-colors hover:bg-rmiblue-800 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bluespruce"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-calm transition-colors hover:bg-rmiblue-800 hover:text-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-energy/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bluespruce"
               >
                 User guide
+                <svg
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 16 16"
+                  className="h-3.5 w-3.5 shrink-0 fill-none stroke-current"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M9 3h4v4M13 3 7 9M11.5 9.5v3a.5.5 0 0 1-.5.5H3.5a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3" />
+                </svg>
+                <span className="sr-only">(opens in a new tab)</span>
               </a>
               <LogoutButton />
             </div>
