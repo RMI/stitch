@@ -25,11 +25,11 @@ Two structured log streams, distinguished by the `logger` field:
 
 | Logger | Emitted | Key fields |
 |---|---|---|
-| `stitch.observability.request` | once per HTTP request (always) | `route`, `method`, `status_code`, `duration_ms`, `db_query_count`, `db_time_ms`, `request_id` |
+| `stitch.core.observability.request` | once per HTTP request (always) | `route`, `method`, `status_code`, `duration_ms`, `db_query_count`, `db_time_ms`, `request_id` |
 | `stitch.api.observability.query` | once per query above the slow threshold | `statement` (parameterized SQL, **no bound values**), `duration_ms`, `rowcount`, `route`, `request_id`, `query_name` (when the query runs in a labeled scope) |
 
-> The request summary is emitted by the shared `stitch.observability`
-> middleware, so it logs under `stitch.observability.request` (the API's
+> The request summary is emitted by the shared `stitch.core.observability`
+> middleware, so it logs under `stitch.core.observability.request` (the API's
 > `db_query_count` / `db_time_ms` are grafted on by its subclass). The query
 > stream stays API-specific under `stitch.api.observability.query`. Filter on the
 > `observability` substring to capture both.

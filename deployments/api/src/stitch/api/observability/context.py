@@ -1,7 +1,7 @@
 """API-specific per-request DB stats and query labels for the timing listener.
 
 The generic request context (request id / route / scenario) is owned by the
-shared ``stitch.observability.middleware``; consumers import those directly from
+shared ``stitch.core.observability.middleware``; consumers import those directly from
 there. This module owns the API-specific pieces the query-timing listener reads:
 the ``db_stats`` dict (the request middleware sets it before handing off to the
 rest of the app, the SQLAlchemy listener mutates it in place, and the middleware

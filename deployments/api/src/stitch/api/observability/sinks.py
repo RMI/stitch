@@ -1,13 +1,13 @@
 """Emission seam for the API's query-timing events.
 
-Emits a structured log record (the shared ``stitch.observability`` JSON
+Emits a structured log record (the shared ``stitch.core.observability`` JSON
 formatter flattens the ``event`` dict into the log line), intentionally the *only* place
 that decides what happens to a query event. Per-request summaries are emitted by
 the shared ``RequestContextMiddleware`` (which the API's ``RequestTimingMiddleware``
 extends with the DB aggregates), not here.
 
 Relationship to OpenTelemetry:
-    Tracing is wired up via the shared ``stitch.observability`` package
+    Tracing is wired up via the shared ``stitch.core.observability`` package
     (``setup_fastapi_tracing`` in :mod:`stitch.api.main`, ``setup_sqlalchemy_tracing``
     in :mod:`stitch.api.db.config`), which auto-instruments FastAPI / SQLAlchemy;
     spans are exported over OTLP to a collector or logged to stdout, depending on
