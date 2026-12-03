@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -1547,14 +1547,25 @@ wheels = [
 
 [[package]]
 name = "rmi-stitch-core"
-version = "0.2.0.dev4"
+version = "0.3.0.dev9001"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/60/a7/42baccb8a7fca620d7aae7d9d5299d263962c3e924c19c909afdb7deccb9/rmi_stitch_core-0.2.0.dev4.tar.gz", hash = "sha256:bfb056fa80b8f19acb67ec0500ac9fad0abfcbf95b8da2c746b7bae85a67bc26", size = 3926, upload-time = "2026-11-13T18:31:03.395Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/61/9d59672589f95a1c19b7b926707138476a5194b9cc56127626b4b6e9ed8d/rmi_stitch_core-0.3.0.dev9001.tar.gz", hash = "sha256:a69ce66b7e582fad75303e466bd28c0ec180deb89c13560e52129c9dd1162ac5", size = 14241, upload-time = "2026-12-02T16:59:59.509Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e3/96/776406af0f3afaff9aecd6bff8a6a88fd23606e899a9d08ca3923f600b55/rmi_stitch_core-0.2.0.dev4-py3-none-any.whl", hash = "sha256:f7319794ad653fe076636c02910aac9cfb8ddd8f4e83cb236d84c84d2d25227c", size = 5505, upload-time = "2026-11-13T18:31:02.108Z" },
+    { url = "https://files.pythonhosted.org/packages/84/1d/6d67c3964d11a029f755941762f1376093b287a4ce26433abda6f8ece273/rmi_stitch_core-0.3.0.dev9001-py3-none-any.whl", hash = "sha256:7dbbf6a6ce32e1fa052a98abd890e845e54b085b736247fd602fde74e0580761", size = 18207, upload-time = "2026-12-02T16:59:58.367Z" },
+]
+
+[package.optional-dependencies]
+asgi = [
+    { name = "opentelemetry-exporter-otlp-proto-grpc" },
+    { name = "opentelemetry-instrumentation-fastapi" },
+    { name = "opentelemetry-instrumentation-httpx" },
+    { name = "opentelemetry-instrumentation-sqlalchemy" },
+    { name = "opentelemetry-sdk" },
+    { name = "pydantic-settings" },
+    { name = "starlette" },
 ]
 
 [[package]]
@@ -1707,6 +1718,7 @@ dependencies = [
     { name = "opentelemetry-sdk" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
+    { name = "rmi-stitch-core", extra = ["asgi"] },
     { name = "sqlalchemy" },
     { name = "stitch-observability", extra = ["asgi"] },
     { name = "stitch-ogsi" },
@@ -1730,6 +1742,7 @@ requires-dist = [
     { name = "opentelemetry-sdk", specifier = ">=1.30.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
+    { name = "rmi-stitch-core", extras = ["asgi"], specifier = "==0.3.0.dev9001" },
     { name = "sqlalchemy", specifier = ">=2.0.44" },
     { name = "stitch-observability", extras = ["asgi"], editable = "packages/stitch-observability" },
     { name = "stitch-ogsi", editable = "packages/stitch-ogsi" },
@@ -1780,6 +1793,7 @@ dependencies = [
     { name = "fastapi", extra = ["standard-no-fastapi-cloud-cli"] },
     { name = "httpx" },
     { name = "pydantic-settings" },
+    { name = "rmi-stitch-core", extra = ["asgi"] },
     { name = "stitch-client" },
     { name = "stitch-observability", extra = ["asgi"] },
     { name = "stitch-ogsi" },
@@ -1798,6 +1812,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = ">=0.162.0" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
+    { name = "rmi-stitch-core", extras = ["asgi"], specifier = "==0.3.0.dev9001" },
     { name = "stitch-client", editable = "packages/stitch-client" },
     { name = "stitch-observability", extras = ["asgi"], editable = "packages/stitch-observability" },
     { name = "stitch-ogsi", editable = "packages/stitch-ogsi" },
@@ -1873,7 +1888,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "rmi-stitch-core", specifier = ">=0.2.0.dev2,<0.3.0" },
+    { name = "rmi-stitch-core", specifier = ">=0.2.0.dev2,<0.4.0" },
 ]
 
 [package.metadata.requires-dev]
