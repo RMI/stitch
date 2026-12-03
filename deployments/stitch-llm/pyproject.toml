@@ -12,7 +12,6 @@ dependencies = [
   "pydantic-settings>=2.15.0",
   "rmi-stitch-core[asgi]==0.3.0.dev9001",
   "stitch-client",
-  "stitch-observability[asgi]",
   "stitch-ogsi",
 ]
 
@@ -42,5 +41,4 @@ addopts = ["-v", "--strict-markers", "--tb=short"]
 
 [tool.uv.sources]
 stitch-client = { workspace = true }
-stitch-observability = { workspace = true }
 stitch-ogsi = { workspace = true }
