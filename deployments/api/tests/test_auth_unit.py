@@ -156,6 +156,23 @@ async def test_require_auth_enforces_permissions(monkeypatch):
     assert exc_info.value.status_code == 403
 
 
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "authorization",
+    [None, "Basic abc", "Bearer", "Bearer   ", "Bearer not-a-jwt"],
+    ids=["missing", "basic", "no-token", "blank-token", "not-a-jwt"],
+)
+async def test_auth0_provider_rejects_bad_header_with_401(client, authorization):
+    provider = Auth0AuthProvider(domain="example.us.auth0.com", audience="aud")
+    app.dependency_overrides[get_auth_provider] = lambda: provider
+    headers = {"Authorization": authorization} if authorization is not None else {}
+
+    response = await client.get("/auth/me", headers=headers)
+
+    assert response.status_code == 401, response.text
+    assert "WWW-Authenticate" in response.headers
+
+
 def test_licensed_sources_keeps_only_known_source_reads():
     claims = TokenClaims(
         sub="test|user",
