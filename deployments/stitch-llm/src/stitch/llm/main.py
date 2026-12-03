@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, FastAPI
-from stitch.observability import (
+from stitch.core.observability import (
     configure_logging,
     resource_attributes_from_env,
     setup_fastapi_tracing,

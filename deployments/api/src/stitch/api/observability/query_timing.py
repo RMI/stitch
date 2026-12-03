@@ -14,7 +14,7 @@ import re
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from stitch.observability.middleware import (
+from stitch.core.observability.middleware import (
     request_id_var,
     route_var,
     scenario_var,

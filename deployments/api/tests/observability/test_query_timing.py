@@ -14,7 +14,7 @@ from stitch.api.observability.context import (
     new_db_stats,
 )
 from stitch.api.observability.query_timing import _START_KEY
-from stitch.observability import JsonFormatter, configure_logging
+from stitch.core.observability import JsonFormatter, configure_logging
 
 
 @pytest.fixture
