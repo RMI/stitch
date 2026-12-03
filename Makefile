@@ -78,26 +78,12 @@ uv-test-target-exact:
 # UV Packages
 # ---------------------------------------------------------------------
 
-pkg-build-auth:
-	$(UV) build --package stitch-auth
-pkg-test-auth:
-	$(MAKE) uv-test-target PKG=stitch-auth TEST_PATH=packages/stitch-auth
-pkg-test-exact-auth:
-	$(MAKE) uv-test-target-exact PKG=stitch-auth TEST_PATH=packages/stitch-auth
-
 pkg-build-client:
 	$(UV) build --package stitch-client
 pkg-test-client:
 	$(MAKE) uv-test-target PKG=stitch-client TEST_PATH=packages/stitch-client
 pkg-test-exact-client:
 	$(MAKE) uv-test-target-exact PKG=stitch-client TEST_PATH=packages/stitch-client
-
-pkg-build-models:
-	$(UV) build --package stitch-models
-pkg-test-models:
-	$(MAKE) uv-test-target PKG=stitch-models TEST_PATH=packages/stitch-models
-pkg-test-exact-models:
-	$(MAKE) uv-test-target-exact PKG=stitch-models TEST_PATH=packages/stitch-models
 
 pkg-build-ogsi:
 	$(UV) build --package stitch-ogsi

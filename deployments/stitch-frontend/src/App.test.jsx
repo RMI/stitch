@@ -133,6 +133,10 @@ describe("App", () => {
       "href",
       "/etl",
     );
+    const guideLink = screen.getByRole("link", { name: /user guide/i });
+    expect(guideLink).toHaveAttribute("href", "/guide.html");
+    expect(guideLink).toHaveAttribute("target", "_blank");
+    expect(guideLink).toHaveAccessibleName(/opens in a new tab/i);
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
