@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from dotenv import dotenv_values
 from pydantic import SecretStr, TypeAdapter, ValidationError
 
 from stitch.api.settings import OriginUrl, PostgresConfig, Settings, SqliteConfig
@@ -227,6 +228,19 @@ class TestSettings:
         settings = Settings(environment="next", auth_disabled=True)
 
         assert settings.allows_disabled_auth is False
+
+    def test_env_example_environment_allows_its_disabled_auth(self):
+        # A fresh `cp env.example .env` must start the API: if env.example
+        # disables auth, its ENVIRONMENT has to be one that permits that.
+        env_example = Path(__file__).parents[4] / "env.example"
+        values = dotenv_values(env_example)
+        settings = Settings(
+            environment=values["ENVIRONMENT"],
+            auth_disabled=values["AUTH_DISABLED"],
+        )
+
+        assert settings.auth_disabled is True
+        assert settings.allows_disabled_auth is True
 
     def test_default_frontend_origin_url(self, monkeypatch):
         """Verify default frontend origin URL is http://localhost:3000."""
