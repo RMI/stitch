@@ -21,7 +21,7 @@ export async function getResources(
   );
   if (sort_by) params.set("sort_by", sort_by);
   if (sort_order) params.set("sort_order", sort_order);
-  const url = `${config.apiBaseUrl}/${endpoint}/?${params}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}?${params}`;
   const response = await fetcher(url);
   if (!response.ok) {
     const error = new Error(`HTTP error! status: ${response.status}`);
@@ -42,7 +42,7 @@ export async function getResourceFilterOptions(
     filters,
     q,
   ).toString();
-  const url = `${config.apiBaseUrl}/${endpoint}/filter-options${
+  const url = `${config.apiV2BaseUrl}/${endpoint}/filter-options${
     query ? `?${query}` : ""
   }`;
   const response = await fetcher(url);
@@ -54,25 +54,13 @@ export async function getResourceFilterOptions(
   return await response.json();
 }
 
-export async function getResource(config, id, fetcher, endpoint = "resources") {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}`;
-  const response = await fetcher(url);
-  if (!response.ok) {
-    const error = new Error(`HTTP error! status: ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  const data = await response.json();
-  return data;
-}
-
 export async function getResourceDetail(
   config,
   id,
   fetcher,
   endpoint = "resources",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}/detail`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}`;
   const response = await fetcher(url);
   if (!response.ok) {
     const error = new Error(`HTTP error! status: ${response.status}`);

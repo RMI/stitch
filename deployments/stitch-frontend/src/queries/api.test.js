@@ -5,7 +5,7 @@ import {
   getMergeCandidates,
   getResourceFilterOptions,
   getResources,
-  getResource,
+  getResourceDetail,
   reviewMergeCandidate,
 } from "./api";
 
@@ -17,6 +17,7 @@ describe("API Functions", () => {
     mockFetcher = vi.fn();
     config = {
       apiBaseUrl: "http://localhost:8000/api/v1",
+      apiV2BaseUrl: "http://localhost:8000/api/v2",
       stitchLlmBaseUrl: "http://localhost:8002/api/v1",
     };
   });
@@ -37,7 +38,7 @@ describe("API Functions", () => {
       const result = await getResources(config, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/resources/?page=1&page_size=50",
+        "http://localhost:8000/api/v2/resources?page=1&page_size=50",
       );
       expect(result).toEqual(mockResources);
     });
@@ -152,7 +153,7 @@ describe("API Functions", () => {
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/filter-options",
+        "http://localhost:8000/api/v2/oil-gas-fields/filter-options",
       );
       expect(result).toEqual(mockOptions);
     });
@@ -170,7 +171,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/filter-options" +
+        "http://localhost:8000/api/v2/oil-gas-fields/filter-options" +
           "?country=NOR&country=SAU&q=ghawar",
       );
     });
@@ -187,7 +188,7 @@ describe("API Functions", () => {
     });
   });
 
-  describe("getResource", () => {
+  describe("getResourceDetail", () => {
     it("fetches and returns a single resource successfully", async () => {
       const mockResource = { id: 42, name: "Test Resource", type: "example" };
 
@@ -197,10 +198,10 @@ describe("API Functions", () => {
         json: async () => mockResource,
       });
 
-      const result = await getResource(config, 42, mockFetcher);
+      const result = await getResourceDetail(config, 42, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/resources/42",
+        "http://localhost:8000/api/v2/resources/42",
       );
       expect(result).toEqual(mockResource);
     });
@@ -212,7 +213,7 @@ describe("API Functions", () => {
       });
 
       try {
-        await getResource(config, 999, mockFetcher);
+        await getResourceDetail(config, 999, mockFetcher);
         expect.fail("Should have thrown an error");
       } catch (error) {
         expect(error.message).toBe("HTTP error! status: 404");
@@ -226,12 +227,12 @@ describe("API Functions", () => {
         status: 404,
       });
 
-      await expect(getResource(config, 123, mockFetcher)).rejects.toMatchObject(
-        {
-          message: "HTTP error! status: 404",
-          status: 404,
-        },
-      );
+      await expect(
+        getResourceDetail(config, 123, mockFetcher),
+      ).rejects.toMatchObject({
+        message: "HTTP error! status: 404",
+        status: 404,
+      });
     });
 
     it("includes status code in error object for 500", async () => {
@@ -240,7 +241,9 @@ describe("API Functions", () => {
         status: 500,
       });
 
-      await expect(getResource(config, 1, mockFetcher)).rejects.toMatchObject({
+      await expect(
+        getResourceDetail(config, 1, mockFetcher),
+      ).rejects.toMatchObject({
         message: "HTTP error! status: 500",
         status: 500,
       });
@@ -249,7 +252,7 @@ describe("API Functions", () => {
     it("throws error on network failure", async () => {
       mockFetcher.mockRejectedValueOnce(new Error("Failed to fetch"));
 
-      await expect(getResource(config, 1, mockFetcher)).rejects.toThrow(
+      await expect(getResourceDetail(config, 1, mockFetcher)).rejects.toThrow(
         "Failed to fetch",
       );
     });
