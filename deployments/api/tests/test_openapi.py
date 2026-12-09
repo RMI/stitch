@@ -1,3 +1,6 @@
+import pytest
+
+
 # Check that the open api schema generates sucessfully (fails if Self is used).
 def test_openapi_schema_generates():
     from stitch.api.main import app
@@ -86,3 +89,19 @@ def test_openapi_declares_bearer_auth_on_protected_routes():
     }
     assert paths["/api/v1/oil-gas-fields/"]["get"]["security"] == [{"HTTPBearer": []}]
     assert "security" not in paths["/api/v1/health"]["get"]
+
+
+@pytest.mark.anyio
+async def test_v2_serves_its_own_openapi_document():
+    from httpx import ASGITransport, AsyncClient
+
+    from stitch.api.main import app
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
+        response = await ac.get("/api/v2/openapi.json")
+
+    assert response.status_code == 200
+    paths = response.json()["paths"]
+    assert all(not path.startswith("/api/v1") for path in paths)
