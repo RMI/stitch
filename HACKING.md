@@ -94,6 +94,7 @@ Depending on which entrypoint you use, these are the main local endpoints:
 
 * Frontend: `http://localhost:3000`
 * API docs: `http://localhost:8000/docs`
+* API v2 docs (in progress, see `deployments/api/src/stitch/api/v2`): `http://localhost:8000/api/v2/docs`
 * Adminer: `http://localhost:8081`
 
 ## The field list's precomputed table
