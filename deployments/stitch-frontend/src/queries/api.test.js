@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   createLLMSuggestion,
+  createMergeCandidate,
   createSourceForResource,
   getMergeCandidates,
   getResourceFilterOptions,
@@ -427,7 +428,7 @@ describe("API Functions", () => {
       await getMergeCandidates(config, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=1&page_size=50",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges?page=1&page_size=50",
       );
     });
 
@@ -447,7 +448,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=2&page_size=25&status=PENDING&status=DENIED&sort_by=reviewed_at&sort_order=asc",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges?page=2&page_size=25&status=PENDING&status=DENIED&sort_by=reviewed_at&sort_order=asc",
       );
     });
 
@@ -463,7 +464,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=1&page_size=50&q=Block+2024",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges?page=1&page_size=50&q=Block+2024",
       );
     });
 
@@ -476,8 +477,42 @@ describe("API Functions", () => {
     });
   });
 
+  describe("createMergeCandidate", () => {
+    it("posts one group and returns the created merge", async () => {
+      mockFetcher.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ created: [{ id: 7 }], skipped: [] }),
+      });
+
+      const result = await createMergeCandidate(config, [1, 2], mockFetcher);
+
+      expect(mockFetcher).toHaveBeenCalledWith(
+        "http://localhost:8000/api/v2/oil-gas-fields/merges",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify([{ resource_ids: [1, 2] }]),
+        },
+      );
+      expect(result).toEqual({ id: 7 });
+    });
+
+    it("throws when the group already has a merge", async () => {
+      mockFetcher.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ created: [], skipped: [[1, 2]] }),
+      });
+
+      await expect(
+        createMergeCandidate(config, [1, 2], mockFetcher),
+      ).rejects.toThrow("already been proposed");
+    });
+  });
+
   describe("reviewMergeCandidate", () => {
-    it("posts the requested review action and notes", async () => {
+    it("patches the merge with the review status and notes", async () => {
       mockFetcher.mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -494,11 +529,14 @@ describe("API Functions", () => {
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates/88/approve",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges/88",
         {
-          method: "POST",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ review_notes: "Looks good" }),
+          body: JSON.stringify({
+            status: "APPROVED",
+            review_notes: "Looks good",
+          }),
         },
       );
       expect(result).toEqual({ id: 88, status: "approved" });

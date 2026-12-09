@@ -208,7 +208,7 @@ export async function getMergeCandidates(
   }
   if (sort_by) params.set("sort_by", sort_by);
   if (sort_order) params.set("sort_order", sort_order);
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates?${params}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges?${params}`;
   const response = await fetcher(url);
 
   if (!response.ok) {
@@ -226,11 +226,11 @@ export async function createMergeCandidate(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges`;
   const response = await fetcher(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ resource_ids: resourceIds }),
+    body: JSON.stringify([{ resource_ids: resourceIds }]),
   });
 
   if (!response.ok) {
@@ -240,7 +240,12 @@ export async function createMergeCandidate(
     throw error;
   }
 
-  return await response.json();
+  // v2 skips, rather than rejects, a group that already has a merge.
+  const { created, skipped } = await response.json();
+  if (skipped.length > 0) {
+    throw new Error("A merge for these resources has already been proposed.");
+  }
+  return created[0];
 }
 
 export async function getMergeCandidate(
@@ -249,7 +254,7 @@ export async function getMergeCandidate(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates/${id}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges/${id}`;
   const response = await fetcher(url);
 
   if (!response.ok) {
@@ -261,6 +266,8 @@ export async function getMergeCandidate(
   return await response.json();
 }
 
+const REVIEW_STATUS = { approve: "APPROVED", deny: "DENIED" };
+
 export async function reviewMergeCandidate(
   config,
   id,
@@ -269,11 +276,11 @@ export async function reviewMergeCandidate(
   endpoint = "oil-gas-fields",
   review_notes = "",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates/${id}/${action}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges/${id}`;
   const response = await fetcher(url, {
-    method: "POST",
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ review_notes }),
+    body: JSON.stringify({ status: REVIEW_STATUS[action], review_notes }),
   });
 
   if (!response.ok) {
