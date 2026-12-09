@@ -78,7 +78,7 @@ export async function getFieldSourceValues(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
     field,
   )}/sources`;
   const response = await fetcher(url);
@@ -98,7 +98,7 @@ export async function updateFieldSourcePriority(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
     field,
   )}/sources/priority`;
   const response = await fetcher(url, {
@@ -176,7 +176,7 @@ export async function createSourceForResource(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${resourceId}/sources`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${resourceId}/sources`;
   const response = await fetcher(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

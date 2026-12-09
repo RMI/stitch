@@ -343,7 +343,7 @@ describe("API Functions", () => {
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/42/sources",
+        "http://localhost:8000/api/v2/oil-gas-fields/42/sources",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
