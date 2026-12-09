@@ -37,13 +37,17 @@ function validateStringValue(config, key, { required = false } = {}) {
 }
 
 function freezeConfig(runtimeConfig) {
+  const apiBaseUrl = runtimeConfig.apiUrl || "http://localhost:8000/api/v1";
   return Object.freeze({
     auth0: Object.freeze({
       domain: runtimeConfig.auth0Domain,
       clientId: runtimeConfig.auth0ClientId,
       audience: runtimeConfig.auth0Audience,
     }),
-    apiBaseUrl: runtimeConfig.apiUrl || "http://localhost:8000/api/v1",
+    apiBaseUrl,
+    // v2 is served beside v1 by the same API, so its URL is derived from v1's
+    // (every deployment sets apiUrl to "<api host>/api/v1").
+    apiV2BaseUrl: apiBaseUrl.replace(/\/api\/v1\/?$/, "/api/v2"),
     appEnv: runtimeConfig.appEnv,
     build: Object.freeze({
       appVersion: import.meta.env.VITE_APP_VERSION || "0.0.0-dev",
