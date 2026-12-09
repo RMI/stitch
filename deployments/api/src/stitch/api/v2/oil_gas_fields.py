@@ -11,16 +11,31 @@ from fastapi import APIRouter, Depends, Query
 
 from stitch.api.auth import AuthenticatedUser, licensed_sources, require_user
 from stitch.api.auth.permissions import (
+    MERGE_CANDIDATE_CREATE,
+    MERGE_CANDIDATE_READ,
+    MERGE_CANDIDATE_REVIEW,
     RESOURCE_READ,
     RESOURCE_WRITE,
+    SOURCE_READ_ANY,
     SOURCE_READ_PERMISSIONS,
     SOURCE_WRITE,
 )
+from stitch.api.db import link_actions, merge_candidate_actions
 from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db import og_field_source_actions as source_actions
 from stitch.api.db.config import UnitOfWorkDep
 from stitch.api.db.utils import resource_to_detail_view
 from stitch.api.entities import (
+    MergeCandidateCreateRequest,
+    MergeCandidateDetailView,
+    MergeCandidatePage,
+    MergeCandidateQueryParams,
+    MergeCandidateReviewRequest,
+    MergeCandidateStatus,
+    MergeCandidateView,
+    MergeReviewRequest,
+    MergesCreatedResponse,
+    MergeSuggestions,
     OGFieldFilterOptionsResponse,
     OGFieldFilterParams,
     OGFieldQueryParams,
@@ -86,6 +101,136 @@ async def get_filter_options(
         licensed_sources=licensed_sources(user.claims),
     )
     return OGFieldFilterOptionsResponse(**opts)
+
+
+@router.get("/sources")
+async def list_sources(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(SOURCE_READ_ANY))],
+    params: Annotated[OGFieldQueryParams, Query()],
+) -> PaginatedResponse[OGFieldSourceView]:
+    items, total_count = await source_actions.query(
+        session=uow.session,
+        params=params,
+        licensed_sources=licensed_sources(user.claims),
+    )
+    return PaginatedResponse(
+        items=list(items),
+        total_count=total_count,
+        page=params.page,
+        page_size=params.page_size,
+    )
+
+
+@router.get("/sources/{id}")
+async def get_source(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(SOURCE_READ_ANY))],
+    id: int,
+) -> OGFieldSource:
+    return await source_actions.get_source_detail(
+        session=uow.session, id=id, licensed_sources=licensed_sources(user.claims)
+    )
+
+
+@router.get("/merges", response_model=MergeCandidatePage)
+async def list_merges(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(MERGE_CANDIDATE_READ))],
+    params: Annotated[MergeCandidateQueryParams, Query()],
+) -> MergeCandidatePage:
+    return await merge_candidate_actions.list_merge_candidates(
+        session=uow.session,
+        params=params,
+        licensed_sources=licensed_sources(user.claims),
+    )
+
+
+@router.post("/merges")
+async def create_merges(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(MERGE_CANDIDATE_CREATE))],
+    request: list[MergeCandidateCreateRequest],
+) -> MergesCreatedResponse:
+    """Queue one or more merges for review.
+
+    A group that already has a merge (whatever its status) is skipped and
+    returned in ``skipped``. Any other invalid group fails the whole request.
+    """
+    queued = await merge_candidate_actions.existing_candidate_resource_sets(
+        session=uow.session
+    )
+    created: list[MergeCandidateView] = []
+    skipped: list[list[int]] = []
+    for group in request:
+        resource_set = frozenset(group.resource_ids)
+        if resource_set in queued:
+            skipped.append(group.resource_ids)
+            continue
+        queued.add(resource_set)
+        created.append(
+            await merge_candidate_actions.create_merge_candidate(
+                session=uow.session, user=user, request=group
+            )
+        )
+    return MergesCreatedResponse(created=created, skipped=skipped)
+
+
+@router.get("/merges/suggest")
+async def suggest_merges(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(MERGE_CANDIDATE_CREATE))],
+) -> MergeSuggestions:
+    """Groups of likely duplicates that aren't queued yet. To queue them all,
+    POST the groups to ``/merges``."""
+    groups = await link_actions.match(
+        session=uow.session, licensed_sources=licensed_sources(user.claims)
+    )
+    queued = await merge_candidate_actions.existing_candidate_resource_sets(
+        session=uow.session
+    )
+    new_groups = [list(group) for group in groups if frozenset(group) not in queued]
+    return MergeSuggestions(
+        groups=new_groups, already_queued=len(groups) - len(new_groups)
+    )
+
+
+@router.get("/merges/{id}", response_model=MergeCandidateDetailView)
+async def get_merge(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(MERGE_CANDIDATE_READ))],
+    id: int,
+) -> MergeCandidateDetailView:
+    return await merge_candidate_actions.get_merge_candidate(
+        session=uow.session,
+        candidate_id=id,
+        licensed_sources=licensed_sources(user.claims),
+    )
+
+
+@router.patch("/merges/{id}", response_model=MergeCandidateView)
+async def review_merge(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(MERGE_CANDIDATE_REVIEW))],
+    id: int,
+    request: MergeReviewRequest,
+) -> MergeCandidateView:
+    """Approve or deny a pending merge. Approving merges the resources."""
+    review = MergeCandidateReviewRequest(review_notes=request.review_notes)
+    if request.status == MergeCandidateStatus.APPROVED:
+        return await merge_candidate_actions.approve_merge_candidate(
+            session=uow.session, user=user, candidate_id=id, request=review
+        )
+    return await merge_candidate_actions.deny_merge_candidate(
+        session=uow.session, user=user, candidate_id=id, request=review
+    )
 
 
 # --- Routes under /{id} stay below every fixed path. ---
