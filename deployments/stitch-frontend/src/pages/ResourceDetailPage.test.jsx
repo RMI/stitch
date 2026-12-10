@@ -206,7 +206,7 @@ describe("ResourceDetailPage", () => {
     expect(screen.getAllByText("Owner").length).toBeGreaterThan(0);
   });
 
-  it("renders the Waste section header", () => {
+  it("renders the Waste and emissions section header", () => {
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,
       data: mockDetailView,
@@ -214,7 +214,7 @@ describe("ResourceDetailPage", () => {
 
     renderWithQueryClient(<ResourceDetailPage />);
     expect(
-      screen.getByRole("heading", { name: /^waste$/i }),
+      screen.getByRole("heading", { name: /^waste and emissions$/i }),
     ).toBeInTheDocument();
   });
 

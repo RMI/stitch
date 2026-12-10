@@ -48,6 +48,19 @@ export const FIELD_META = {
     section: "waste",
     options: ["<=5m", ">5m"],
   },
+  area_square_meters: { label: "Area (m²)", section: "waste" },
+  annual_incoming_waste_metric_tonnes: {
+    label: "Annual Incoming Waste (t)",
+    section: "waste",
+  },
+  waste_in_place_metric_tonnes: {
+    label: "Waste in Place (t)",
+    section: "waste",
+  },
+  ch4_emissions_metric_tonnes: {
+    label: "CH₄ Emissions (t/yr)",
+    section: "waste",
+  },
 };
 
 /**
@@ -57,7 +70,7 @@ export const FIELD_META = {
 export const FIELD_SECTIONS = [
   { key: "identity", title: "Identity and location" },
   { key: "operations", title: "Operations" },
-  { key: "waste", title: "Waste" },
+  { key: "waste", title: "Waste and emissions" },
 ].map((section) => ({
   ...section,
   fields: Object.entries(FIELD_META)

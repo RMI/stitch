@@ -261,7 +261,7 @@ def upgrade() -> None:
         sa.Column("created_by_id", sa.Integer(), nullable=False),
         sa.Column("last_updated_by_id", sa.Integer(), nullable=False),
         sa.CheckConstraint(
-            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year')",
+            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes')",
             name="ck_field_priority_colname",
         ),
         sa.ForeignKeyConstraint(
@@ -319,6 +319,34 @@ def upgrade() -> None:
         sa.Column("year", sa.Integer(), nullable=True),
         sa.Column("opening_year", sa.Integer(), nullable=True),
         sa.Column("closing_year", sa.Integer(), nullable=True),
+        sa.Column(
+            "area_square_meters",
+            sa.Float()
+            .with_variant(sa.DOUBLE_PRECISION(), "postgresql")
+            .with_variant(sa.REAL(), "sqlite"),
+            nullable=True,
+        ),
+        sa.Column(
+            "annual_incoming_waste_metric_tonnes",
+            sa.Float()
+            .with_variant(sa.DOUBLE_PRECISION(), "postgresql")
+            .with_variant(sa.REAL(), "sqlite"),
+            nullable=True,
+        ),
+        sa.Column(
+            "waste_in_place_metric_tonnes",
+            sa.Float()
+            .with_variant(sa.DOUBLE_PRECISION(), "postgresql")
+            .with_variant(sa.REAL(), "sqlite"),
+            nullable=True,
+        ),
+        sa.Column(
+            "ch4_emissions_metric_tonnes",
+            sa.Float()
+            .with_variant(sa.DOUBLE_PRECISION(), "postgresql")
+            .with_variant(sa.REAL(), "sqlite"),
+            nullable=True,
+        ),
         sa.Column(
             "provenance",
             sa.JSON().with_variant(
@@ -416,7 +444,7 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.CheckConstraint(
-            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year')",
+            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes')",
             name="ck_source_value_colname",
         ),
         sa.CheckConstraint("value_text <> ''", name="ck_source_value_text_nonempty"),

@@ -35,6 +35,10 @@ describe("merge comparison field constants", () => {
       "closing_year",
       "year",
       "waste_depth",
+      "area_square_meters",
+      "annual_incoming_waste_metric_tonnes",
+      "waste_in_place_metric_tonnes",
+      "ch4_emissions_metric_tonnes",
     ]);
   });
 

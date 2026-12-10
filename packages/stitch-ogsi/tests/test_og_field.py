@@ -127,3 +127,29 @@ class TestFacilityDetailView:
         assert len(detail.source_data) == 1
         assert detail.source_data[0].source == "osm"
         assert detail.source_data[0].source_record is None
+
+
+# ---------------------------------------------------------------------------
+# Measurement fields
+# ---------------------------------------------------------------------------
+
+_MEASUREMENT_FIELDS = (
+    "area_square_meters",
+    "annual_incoming_waste_metric_tonnes",
+    "waste_in_place_metric_tonnes",
+    "ch4_emissions_metric_tonnes",
+)
+
+
+class TestMeasurementFields:
+    """Areas, tonnages and emissions accept zero and up, never negatives."""
+
+    @pytest.mark.parametrize("field", _MEASUREMENT_FIELDS)
+    def test_accepts_zero(self, field: str) -> None:
+        facility = WasteFacilityBase(name="Demo", country="USA", **{field: 0})
+        assert getattr(facility, field) == 0
+
+    @pytest.mark.parametrize("field", _MEASUREMENT_FIELDS)
+    def test_rejects_negative(self, field: str) -> None:
+        with pytest.raises(ValidationError, match="greater than or equal to 0"):
+            WasteFacilityBase(name="Demo", country="USA", **{field: -1.5})

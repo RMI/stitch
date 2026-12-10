@@ -1,4 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import Field
 
 RMISrcKey = Literal["rmi"]
 GHGRPSrcKey = Literal["ghgrp"]
@@ -25,3 +27,6 @@ FacilityType = Literal[
 FacilityStatus = Literal["Active", "Inactive"]
 
 WasteDepth = Literal["<=5m", ">5m"]
+
+# Areas, tonnages and emissions are never negative. stitch.core has no such type.
+NonNegativeFloat = Annotated[float, Field(ge=0.0)]

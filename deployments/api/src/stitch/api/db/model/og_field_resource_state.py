@@ -59,6 +59,18 @@ class FacilityResourceState(Base):
     year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     opening_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     closing_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    area_square_meters: Mapped[float | None] = mapped_column(
+        PORTABLE_FLOAT, nullable=True
+    )
+    annual_incoming_waste_metric_tonnes: Mapped[float | None] = mapped_column(
+        PORTABLE_FLOAT, nullable=True
+    )
+    waste_in_place_metric_tonnes: Mapped[float | None] = mapped_column(
+        PORTABLE_FLOAT, nullable=True
+    )
+    ch4_emissions_metric_tonnes: Mapped[float | None] = mapped_column(
+        PORTABLE_FLOAT, nullable=True
+    )
 
     # field -> winning source key (or None). Returned with list items; never
     # filtered or sorted on.

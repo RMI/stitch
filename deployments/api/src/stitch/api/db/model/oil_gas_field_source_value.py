@@ -52,6 +52,10 @@ ATTRIBUTE_KINDS: dict[str, ValueKind] = {
     "year": ValueKind.INT,
     "opening_year": ValueKind.INT,
     "closing_year": ValueKind.INT,
+    "area_square_meters": ValueKind.FLOAT,
+    "annual_incoming_waste_metric_tonnes": ValueKind.FLOAT,
+    "waste_in_place_metric_tonnes": ValueKind.FLOAT,
+    "ch4_emissions_metric_tonnes": ValueKind.FLOAT,
 }
 
 # Fail fast if the registry drifts from the entity it mirrors. Use an explicit

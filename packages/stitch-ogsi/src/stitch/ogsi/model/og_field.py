@@ -11,6 +11,7 @@ from stitch.core.models import (
 from .types import (
     FacilityStatus,
     FacilityType,
+    NonNegativeFloat,
     WasteDepth,
 )
 
@@ -62,6 +63,18 @@ class WasteFacilityBase(BaseModel):
     closing_year: Year | None = None
     """Year the facility closed or is expected to close."""
 
+    area_square_meters: NonNegativeFloat | None = None
+    """Area of the facility footprint, in square meters."""
+
+    annual_incoming_waste_metric_tonnes: NonNegativeFloat | None = None
+    """Waste received during the data year, in metric tonnes."""
+
+    waste_in_place_metric_tonnes: NonNegativeFloat | None = None
+    """Total waste deposited at the facility so far, in metric tonnes."""
+
+    ch4_emissions_metric_tonnes: NonNegativeFloat | None = None
+    """Methane emitted during the data year, in metric tonnes."""
+
 
 # Canonical names of the coalesced ``WasteFacilityBase`` fields, as a Literal so
 # API boundaries (path params, request models) validate a field name at the
@@ -84,6 +97,10 @@ FacilityAttributeName = Literal[
     "year",
     "opening_year",
     "closing_year",
+    "area_square_meters",
+    "annual_incoming_waste_metric_tonnes",
+    "waste_in_place_metric_tonnes",
+    "ch4_emissions_metric_tonnes",
 ]
 
 if set(get_args(FacilityAttributeName)) != set(WasteFacilityBase.model_fields):

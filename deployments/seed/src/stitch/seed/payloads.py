@@ -29,6 +29,7 @@ from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 import json
 import logging
+import math
 from pathlib import Path
 import random
 from typing import Any, Callable, Iterable, Iterator
@@ -127,6 +128,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "year": 1.0,
         "opening_year": 0.9,
         "closing_year": 0.9,
+        "area_square_meters": 0.0,
+        "annual_incoming_waste_metric_tonnes": 0.6,
+        "waste_in_place_metric_tonnes": 0.7,
+        "ch4_emissions_metric_tonnes": 1.0,
     },
     "lmop": {
         "coords": 0.9,
@@ -138,6 +143,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "year": 1.0,
         "opening_year": 0.9,
         "closing_year": 0.9,
+        "area_square_meters": 0.3,
+        "annual_incoming_waste_metric_tonnes": 0.5,
+        "waste_in_place_metric_tonnes": 0.8,
+        "ch4_emissions_metric_tonnes": 0.0,
     },
     "waste_atlas": {
         "coords": 1.0,
@@ -149,6 +158,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "year": 1.0,
         "opening_year": 0.6,
         "closing_year": 0.5,
+        "area_square_meters": 0.7,
+        "annual_incoming_waste_metric_tonnes": 0.6,
+        "waste_in_place_metric_tonnes": 0.4,
+        "ch4_emissions_metric_tonnes": 0.0,
     },
     "osm": {
         "coords": 1.0,
@@ -160,8 +173,19 @@ COVERAGE: dict[str, dict[str, float]] = {
         "year": 0.0,
         "opening_year": 0.1,
         "closing_year": 0.0,
+        "area_square_meters": 0.8,
+        "annual_incoming_waste_metric_tonnes": 0.0,
+        "waste_in_place_metric_tonnes": 0.0,
+        "ch4_emissions_metric_tonnes": 0.0,
     },
 }
+
+MEASUREMENT_FIELDS = (
+    "area_square_meters",
+    "annual_incoming_waste_metric_tonnes",
+    "waste_in_place_metric_tonnes",
+    "ch4_emissions_metric_tonnes",
+)
 
 # Data ("reporting") year each source's values apply to.
 DATA_YEARS = {
@@ -186,6 +210,8 @@ class Facility:
     waste_depth: str | None
     opening_year: int
     closing_year: int | None
+    # MEASUREMENT_FIELDS -> value, None where it doesn't apply to the type.
+    measurements: dict[str, float | None]
     operator: str
     owner: str
 
@@ -222,6 +248,43 @@ def _waste_depth(rng: random.Random, facility_type: str) -> str | None:
         return None
     deep_probability = 0.15 if "Dumpsite" in facility_type else 0.85
     return ">5m" if rng.random() < deep_probability else "<=5m"
+
+
+def _log_uniform(rng: random.Random, low: float, high: float) -> float:
+    """Sizes span orders of magnitude, so most facilities are small."""
+    return math.exp(rng.uniform(math.log(low), math.log(high)))
+
+
+def _measurements(
+    rng: random.Random,
+    facility_type: str,
+    status: str,
+    opening_year: int,
+    closing_year: int | None,
+) -> dict[str, float | None]:
+    """Real-world-scale sizes, tonnages and emissions for one facility."""
+    if facility_type == "Not a Waste Facility":
+        return dict.fromkeys(MEASUREMENT_FIELDS)
+    if facility_type not in LANDFILL_TYPES:
+        # Transfer stations, recycling centers and incinerators pass waste
+        # through: a small site, a yearly throughput, nothing left in place.
+        return {
+            "area_square_meters": _log_uniform(rng, 5_000, 50_000),
+            "annual_incoming_waste_metric_tonnes": _log_uniform(rng, 20_000, 500_000),
+            "waste_in_place_metric_tonnes": None,
+            "ch4_emissions_metric_tonnes": None,
+        }
+    annual = _log_uniform(rng, 10_000, 1_500_000)
+    years_open = (closing_year or 2024) - opening_year + 1
+    waste_in_place = min(annual * years_open * rng.uniform(0.5, 0.9), 40_000_000)
+    # Roughly 1-6 kg of CH4 a year per tonne in place.
+    ch4 = min(max(waste_in_place * rng.uniform(0.001, 0.006), 50), 60_000)
+    return {
+        "area_square_meters": _log_uniform(rng, 50_000, 3_000_000),
+        "annual_incoming_waste_metric_tonnes": 0.0 if status == "Inactive" else annual,
+        "waste_in_place_metric_tonnes": waste_in_place,
+        "ch4_emissions_metric_tonnes": ch4,
+    }
 
 
 def _lifecycle(rng: random.Random) -> tuple[str, int, int | None]:
@@ -266,6 +329,9 @@ def _us_facility(fakers: dict[str, Faker], rng: random.Random) -> Facility:
         waste_depth=_waste_depth(rng, facility_type),
         opening_year=opening_year,
         closing_year=closing_year,
+        measurements=_measurements(
+            rng, facility_type, status, opening_year, closing_year
+        ),
         operator=operator,
         owner=owner,
     )
@@ -304,6 +370,9 @@ def _global_facility(fakers: dict[str, Faker], rng: random.Random) -> Facility:
         waste_depth=_waste_depth(rng, facility_type),
         opening_year=opening_year,
         closing_year=closing_year,
+        measurements=_measurements(
+            rng, facility_type, status, opening_year, closing_year
+        ),
         operator=operator,
         owner=f"Municipality of {place}",
     )
@@ -391,6 +460,15 @@ def _report(
         record["opening_year"] = facility.opening_year + drift
     if facility.closing_year is not None and covered("closing_year"):
         record["closing_year"] = facility.closing_year
+    for field, value in facility.measurements.items():
+        if value is not None and covered(field):
+            # Sources estimate these independently, so they rarely agree.
+            estimate = value * rng.uniform(0.85, 1.15)
+            record[field] = (
+                round(estimate, 1)
+                if field == "ch4_emissions_metric_tonnes"
+                else round(estimate)
+            )
     return record
 
 

@@ -7,7 +7,7 @@ import pytest
 from pydantic import TypeAdapter
 
 from stitch.ogsi.model import FacilitySource
-from stitch.seed.payloads import iter_payloads
+from stitch.seed.payloads import MEASUREMENT_FIELDS, iter_payloads
 
 
 def _faker_payloads(count: int = 200) -> list[dict]:
@@ -71,6 +71,18 @@ def test_us_only_sources_report_us_facilities() -> None:
         for source in payload["source_data"]:
             if source["source"] in {"ghgrp", "lmop"}:
                 assert source["country"] == "USA"
+
+
+def test_faker_payloads_include_every_measurement() -> None:
+    reported = {
+        field
+        for payload in _faker_payloads()
+        for source in payload["source_data"]
+        for field in MEASUREMENT_FIELDS
+        if source.get(field) is not None
+    }
+
+    assert reported == set(MEASUREMENT_FIELDS)
 
 
 def test_faker_payloads_include_every_posting_style() -> None:
