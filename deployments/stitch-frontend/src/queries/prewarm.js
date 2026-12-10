@@ -28,9 +28,10 @@ function healthUrl(baseUrl) {
  *   real request behind it carries its own retry policy (see `retry.js`).
  */
 export function prewarmApi(config) {
-  const baseUrl = config?.apiBaseUrl;
+  const baseUrl = config?.apiV2BaseUrl;
 
-  // `loadConfig` already rejects a non-string `apiUrl`, so this only guards
+  // `loadConfig` already rejects a non-string `apiUrl` (which this URL is
+  // derived from), so this only guards
   // callers that build a config by hand. It is here because the contract above
   // says this never rejects, and `main.jsx` relies on that: a synchronous throw
   // would escape `bootstrap()` and swap the app for the config-error screen.

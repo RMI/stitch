@@ -47,7 +47,7 @@ describe("ColophonPanel", () => {
     });
 
     fetchMock = vi.fn().mockImplementation((url) => {
-      if (url === "http://localhost:8000/api/v1/health/details") {
+      if (url === "http://localhost:8000/api/v2/health/details") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -82,7 +82,7 @@ describe("ColophonPanel", () => {
         });
       }
 
-      if (url === "http://localhost:8000/api/v1/auth/me") {
+      if (url === "http://localhost:8000/api/v2/auth/me") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -200,7 +200,7 @@ describe("ColophonPanel", () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/health/details",
+        "http://localhost:8000/api/v2/health/details",
         {
           method: "GET",
           headers: {
@@ -212,7 +212,7 @@ describe("ColophonPanel", () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/auth/me",
+        "http://localhost:8000/api/v2/auth/me",
         {
           method: "GET",
           headers: expect.any(Headers),
@@ -223,7 +223,7 @@ describe("ColophonPanel", () => {
 
   it("renders auth claims error instead of fake empty auth values", async () => {
     fetchMock = vi.fn().mockImplementation((url) => {
-      if (url === "http://localhost:8000/api/v1/health/details") {
+      if (url === "http://localhost:8000/api/v2/health/details") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -258,7 +258,7 @@ describe("ColophonPanel", () => {
         });
       }
 
-      if (url === "http://localhost:8000/api/v1/auth/me") {
+      if (url === "http://localhost:8000/api/v2/auth/me") {
         return Promise.resolve({
           ok: false,
           json: vi.fn().mockResolvedValue({
@@ -297,7 +297,7 @@ describe("ColophonPanel", () => {
       logout: vi.fn(),
     });
     fetchMock = vi.fn().mockImplementation((url) => {
-      if (url === "http://localhost:8000/api/v1/health/details") {
+      if (url === "http://localhost:8000/api/v2/health/details") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -348,7 +348,7 @@ describe("ColophonPanel", () => {
     expect(screen.queryByText("Auth Subject")).not.toBeInTheDocument();
     expect(screen.queryByText("Auth Permissions")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/auth/me",
+      "http://localhost:8000/api/v2/auth/me",
       expect.anything(),
     );
   });
@@ -493,7 +493,7 @@ describe("ColophonPanel", () => {
       expect(screen.getByText("stitch-api")).toBeInTheDocument();
     });
 
-    const authMeUrl = "http://localhost:8000/api/v1/auth/me";
+    const authMeUrl = "http://localhost:8000/api/v2/auth/me";
     const authMeCallsBefore = fetchMock.mock.calls.filter(
       ([url]) => url === authMeUrl,
     ).length;
