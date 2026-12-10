@@ -39,6 +39,7 @@ describe("merge comparison field constants", () => {
       "annual_incoming_waste_metric_tonnes",
       "waste_in_place_metric_tonnes",
       "ch4_emissions_metric_tonnes",
+      "gccs_collection_efficiency",
     ]);
   });
 

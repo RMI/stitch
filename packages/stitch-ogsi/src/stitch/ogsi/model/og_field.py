@@ -12,6 +12,7 @@ from .types import (
     FacilityStatus,
     FacilityType,
     NonNegativeFloat,
+    Ratio01,
     WasteDepth,
 )
 
@@ -75,6 +76,9 @@ class WasteFacilityBase(BaseModel):
     ch4_emissions_metric_tonnes: NonNegativeFloat | None = None
     """Methane emitted during the data year, in metric tonnes."""
 
+    gccs_collection_efficiency: Ratio01 | None = None
+    """Share of generated landfill gas the gas collection system captures (0-1)."""
+
 
 # Canonical names of the coalesced ``WasteFacilityBase`` fields, as a Literal so
 # API boundaries (path params, request models) validate a field name at the
@@ -101,6 +105,7 @@ FacilityAttributeName = Literal[
     "annual_incoming_waste_metric_tonnes",
     "waste_in_place_metric_tonnes",
     "ch4_emissions_metric_tonnes",
+    "gccs_collection_efficiency",
 ]
 
 if set(get_args(FacilityAttributeName)) != set(WasteFacilityBase.model_fields):

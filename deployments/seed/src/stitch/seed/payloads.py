@@ -132,6 +132,7 @@ COVERAGE: dict[str, dict[str, float]] = {
         "annual_incoming_waste_metric_tonnes": 0.6,
         "waste_in_place_metric_tonnes": 0.7,
         "ch4_emissions_metric_tonnes": 1.0,
+        "gccs_collection_efficiency": 0.9,
     },
     "lmop": {
         "coords": 0.9,
@@ -147,6 +148,7 @@ COVERAGE: dict[str, dict[str, float]] = {
         "annual_incoming_waste_metric_tonnes": 0.5,
         "waste_in_place_metric_tonnes": 0.8,
         "ch4_emissions_metric_tonnes": 0.0,
+        "gccs_collection_efficiency": 0.6,
     },
     "waste_atlas": {
         "coords": 1.0,
@@ -162,6 +164,7 @@ COVERAGE: dict[str, dict[str, float]] = {
         "annual_incoming_waste_metric_tonnes": 0.6,
         "waste_in_place_metric_tonnes": 0.4,
         "ch4_emissions_metric_tonnes": 0.0,
+        "gccs_collection_efficiency": 0.0,
     },
     "osm": {
         "coords": 1.0,
@@ -177,6 +180,7 @@ COVERAGE: dict[str, dict[str, float]] = {
         "annual_incoming_waste_metric_tonnes": 0.0,
         "waste_in_place_metric_tonnes": 0.0,
         "ch4_emissions_metric_tonnes": 0.0,
+        "gccs_collection_efficiency": 0.0,
     },
 }
 
@@ -185,7 +189,16 @@ MEASUREMENT_FIELDS = (
     "annual_incoming_waste_metric_tonnes",
     "waste_in_place_metric_tonnes",
     "ch4_emissions_metric_tonnes",
+    "gccs_collection_efficiency",
 )
+
+# Chance a landfill of each type has a gas collection system.
+GAS_COLLECTION_PROBABILITY = {
+    "Sanitary Landfill": 0.6,
+    "Non-Municipal Waste Landfill": 0.4,
+    "Controlled Dumpsite": 0.1,
+    "Dumpsite": 0.02,
+}
 
 # Data ("reporting") year each source's values apply to.
 DATA_YEARS = {
@@ -273,17 +286,25 @@ def _measurements(
             "annual_incoming_waste_metric_tonnes": _log_uniform(rng, 20_000, 500_000),
             "waste_in_place_metric_tonnes": None,
             "ch4_emissions_metric_tonnes": None,
+            "gccs_collection_efficiency": None,
         }
     annual = _log_uniform(rng, 10_000, 1_500_000)
     years_open = (closing_year or 2024) - opening_year + 1
     waste_in_place = min(annual * years_open * rng.uniform(0.5, 0.9), 40_000_000)
-    # Roughly 1-6 kg of CH4 a year per tonne in place.
-    ch4 = min(max(waste_in_place * rng.uniform(0.001, 0.006), 50), 60_000)
+    efficiency = (
+        rng.uniform(0.4, 0.9)
+        if rng.random() < GAS_COLLECTION_PROBABILITY[facility_type]
+        else None
+    )
+    # Roughly 1-6 kg of CH4 a year per tonne in place, less what is collected.
+    generated = waste_in_place * rng.uniform(0.001, 0.006)
+    ch4 = min(max(generated * (1 - (efficiency or 0)), 50), 60_000)
     return {
         "area_square_meters": _log_uniform(rng, 50_000, 3_000_000),
         "annual_incoming_waste_metric_tonnes": 0.0 if status == "Inactive" else annual,
         "waste_in_place_metric_tonnes": waste_in_place,
         "ch4_emissions_metric_tonnes": ch4,
+        "gccs_collection_efficiency": efficiency,
     }
 
 
@@ -464,11 +485,12 @@ def _report(
         if value is not None and covered(field):
             # Sources estimate these independently, so they rarely agree.
             estimate = value * rng.uniform(0.85, 1.15)
-            record[field] = (
-                round(estimate, 1)
-                if field == "ch4_emissions_metric_tonnes"
-                else round(estimate)
-            )
+            if field == "gccs_collection_efficiency":
+                record[field] = round(min(estimate, 1.0), 2)
+            elif field == "ch4_emissions_metric_tonnes":
+                record[field] = round(estimate, 1)
+            else:
+                record[field] = round(estimate)
     return record
 
 

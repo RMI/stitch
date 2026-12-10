@@ -30,3 +30,7 @@ WasteDepth = Literal["<=5m", ">5m"]
 
 # Areas, tonnages and emissions are never negative. stitch.core has no such type.
 NonNegativeFloat = Annotated[float, Field(ge=0.0)]
+
+# A share expressed as 0-1, as WasteMAP publishes it. stitch.core's
+# FractionalPercentage is 0-100, so it can't be reused here.
+Ratio01 = Annotated[float, Field(ge=0.0, le=1.0)]

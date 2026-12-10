@@ -153,3 +153,21 @@ class TestMeasurementFields:
     def test_rejects_negative(self, field: str) -> None:
         with pytest.raises(ValidationError, match="greater than or equal to 0"):
             WasteFacilityBase(name="Demo", country="USA", **{field: -1.5})
+
+
+class TestGasCollectionEfficiency:
+    """Collection efficiency is a 0-1 ratio, not a 0-100 percentage."""
+
+    @pytest.mark.parametrize("value", [0, 0.75, 1])
+    def test_accepts_ratio(self, value: float) -> None:
+        facility = WasteFacilityBase(
+            name="Demo", country="USA", gccs_collection_efficiency=value
+        )
+        assert facility.gccs_collection_efficiency == value
+
+    @pytest.mark.parametrize("value", [-0.1, 1.1, 75])
+    def test_rejects_out_of_range(self, value: float) -> None:
+        with pytest.raises(ValidationError):
+            WasteFacilityBase(
+                name="Demo", country="USA", gccs_collection_efficiency=value
+            )

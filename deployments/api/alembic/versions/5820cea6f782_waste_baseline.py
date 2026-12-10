@@ -261,7 +261,7 @@ def upgrade() -> None:
         sa.Column("created_by_id", sa.Integer(), nullable=False),
         sa.Column("last_updated_by_id", sa.Integer(), nullable=False),
         sa.CheckConstraint(
-            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes')",
+            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes', 'gccs_collection_efficiency')",
             name="ck_field_priority_colname",
         ),
         sa.ForeignKeyConstraint(
@@ -342,6 +342,13 @@ def upgrade() -> None:
         ),
         sa.Column(
             "ch4_emissions_metric_tonnes",
+            sa.Float()
+            .with_variant(sa.DOUBLE_PRECISION(), "postgresql")
+            .with_variant(sa.REAL(), "sqlite"),
+            nullable=True,
+        ),
+        sa.Column(
+            "gccs_collection_efficiency",
             sa.Float()
             .with_variant(sa.DOUBLE_PRECISION(), "postgresql")
             .with_variant(sa.REAL(), "sqlite"),
@@ -444,7 +451,7 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.CheckConstraint(
-            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes')",
+            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes', 'gccs_collection_efficiency')",
             name="ck_source_value_colname",
         ),
         sa.CheckConstraint("value_text <> ''", name="ck_source_value_text_nonempty"),

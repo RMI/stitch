@@ -22,7 +22,8 @@
         "opening_year": 1971,
         "waste_in_place_metric_tonnes": 8200000,
         "annual_incoming_waste_metric_tonnes": 310000,
-        "ch4_emissions_metric_tonnes": 21450.5
+        "ch4_emissions_metric_tonnes": 21450.5,
+        "gccs_collection_efficiency": 0.72
       },
       {
         "source": "lmop",
@@ -38,7 +39,8 @@
         "opening_year": 1972,
         "closing_year": 2041,
         "waste_in_place_metric_tonnes": 7900000,
-        "area_square_meters": 640000
+        "area_square_meters": 640000,
+        "gccs_collection_efficiency": 0.75
       },
       {
         "source": "osm",

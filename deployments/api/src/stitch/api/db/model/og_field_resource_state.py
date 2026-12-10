@@ -71,6 +71,9 @@ class FacilityResourceState(Base):
     ch4_emissions_metric_tonnes: Mapped[float | None] = mapped_column(
         PORTABLE_FLOAT, nullable=True
     )
+    gccs_collection_efficiency: Mapped[float | None] = mapped_column(
+        PORTABLE_FLOAT, nullable=True
+    )
 
     # field -> winning source key (or None). Returned with list items; never
     # filtered or sorted on.

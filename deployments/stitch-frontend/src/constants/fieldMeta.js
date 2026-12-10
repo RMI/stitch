@@ -61,6 +61,10 @@ export const FIELD_META = {
     label: "CH₄ Emissions (t/yr)",
     section: "waste",
   },
+  gccs_collection_efficiency: {
+    label: "Gas Collection Efficiency (0–1)",
+    section: "waste",
+  },
 };
 
 /**
