@@ -30,7 +30,7 @@ To wipe local volumes (including the database) and rebuild everything from scrat
 Useful URLs:
 
 - Frontend: http://localhost:3000
-- API docs (Swagger): http://localhost:8000/docs
+- API docs (Swagger): http://localhost:8000/api/v2/docs
 - Adminer (DB UI): http://localhost:8081
 
 For the full development guide, see [HACKING.md](./HACKING.md).

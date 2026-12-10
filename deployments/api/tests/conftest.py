@@ -127,7 +127,8 @@ def grant(
 def reset_dependency_overrides():
     """Reset FastAPI dependency overrides and auth caches after each test."""
     yield
-    app.dependency_overrides = {}
+    # clear() rather than rebind: the mounted v2 app shares this dict.
+    app.dependency_overrides.clear()
     get_auth_provider.cache_clear()
     get_settings.cache_clear()
 
@@ -212,7 +213,7 @@ async def client(
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
-        base_url="http://test/api/v1",
+        base_url="http://test/api/v2",
     ) as ac:
         yield ac
 

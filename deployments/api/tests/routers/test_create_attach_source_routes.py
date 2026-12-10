@@ -49,13 +49,10 @@ async def test_creates_and_attaches_source(
         (ResourceNotFoundError("x"), 404),
         (ResourceIntegrityError("x"), 400),
         (SourceIntegrityError("x"), 400),
-        (RuntimeError("x"), 500),
     ],
 )
 async def test_maps_action_errors_to_status_codes(client, mock_uow, error, status):
-    with patch(
-        "stitch.api.routers.oil_gas_fields.og_field_source_actions"
-    ) as mock_actions:
+    with patch("stitch.api.v2.oil_gas_fields.source_actions") as mock_actions:
         mock_actions.create_and_attach_source = AsyncMock(side_effect=error)
 
         response = await client.post("/oil-gas-fields/1/sources", json=_source_body())

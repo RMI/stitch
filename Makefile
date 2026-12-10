@@ -136,8 +136,8 @@ alembic-check:
 		alembic -c deployments/api/alembic.ini check
 
 stack-api-dev:
-	SEED_API_BASE_URL=http://host.docker.internal:8000/api/v1 \
-	STITCH_LLM_API_BASE_URL=http://host.docker.internal:8000/api/v1 \
+	SEED_API_BASE_URL=http://host.docker.internal:8000/api/v2 \
+	STITCH_LLM_API_BASE_URL=http://host.docker.internal:8000/api/v2 \
 	VITE_GIT_SHA=$(GIT_SHA) \
 	VITE_BUILD_ID=$(BUILD_ID) \
 	VITE_BUILD_TIME=$(BUILD_TIME) \
@@ -191,7 +191,7 @@ frontend-dev: $(FRONTEND_INSTALL_STAMP) stack-frontend-dev
 	$(NPM) run dev
 
 stack-frontend-dev:
-	SEED_API_BASE_URL=http://api:8000/api/v1 \
+	SEED_API_BASE_URL=http://api:8000/api/v2 \
 	API_GIT_SHA=$(GIT_SHA) \
 	API_BUILD_ID=$(BUILD_ID) \
 	API_BUILD_TIME=$(BUILD_TIME) \

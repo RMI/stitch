@@ -45,6 +45,7 @@ describe("config/env", () => {
     expect(config.auth0.clientId).toBe("my-client-id");
     expect(config.auth0.audience).toBe("https://my-api");
     expect(config.apiBaseUrl).toBe("https://example.test/api/v1");
+    expect(config.apiV2BaseUrl).toBe("https://example.test/api/v2");
     expect(config.stitchLlmBaseUrl).toBe("https://stitch-llm.test/api/v1");
     expect(config.etlBaseUrl).toBe("https://etl.test/api/v1/etl");
     expect(config.appEnv).toBe("test");
@@ -125,6 +126,7 @@ describe("config/env", () => {
     const config = await loadConfig();
 
     expect(config.apiBaseUrl).toBe("http://localhost:8000/api/v1");
+    expect(config.apiV2BaseUrl).toBe("http://localhost:8000/api/v2");
     expect(config.stitchLlmBaseUrl).toBe("http://localhost:8002/api/v1");
     expect(config.etlBaseUrl).toBe("http://localhost:8100/api/v1/etl");
   });

@@ -8,6 +8,7 @@ function createMockConfig() {
   return {
     appEnv: "local",
     apiBaseUrl: "http://localhost:8000/api/v1",
+    apiV2BaseUrl: "http://localhost:8000/api/v2",
     auth0: {
       domain: "example.auth0.com",
       clientId: "client-id",
@@ -46,7 +47,7 @@ describe("ColophonPanel", () => {
     });
 
     fetchMock = vi.fn().mockImplementation((url) => {
-      if (url === "http://localhost:8000/api/v1/health/details") {
+      if (url === "http://localhost:8000/api/v2/health/details") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -81,7 +82,7 @@ describe("ColophonPanel", () => {
         });
       }
 
-      if (url === "http://localhost:8000/api/v1/auth/me") {
+      if (url === "http://localhost:8000/api/v2/auth/me") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -171,7 +172,7 @@ describe("ColophonPanel", () => {
     expect(screen.getByText("Runtime Info")).toBeInTheDocument();
 
     expect(
-      screen.getByText("http://localhost:8000/api/v1"),
+      screen.getByText("http://localhost:8000/api/v2"),
     ).toBeInTheDocument();
     expect(screen.getByText("local-build")).toBeInTheDocument();
     expect(screen.getByText("abcdef1")).toBeInTheDocument();
@@ -199,7 +200,7 @@ describe("ColophonPanel", () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/health/details",
+        "http://localhost:8000/api/v2/health/details",
         {
           method: "GET",
           headers: {
@@ -211,7 +212,7 @@ describe("ColophonPanel", () => {
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/auth/me",
+        "http://localhost:8000/api/v2/auth/me",
         {
           method: "GET",
           headers: expect.any(Headers),
@@ -222,7 +223,7 @@ describe("ColophonPanel", () => {
 
   it("renders auth claims error instead of fake empty auth values", async () => {
     fetchMock = vi.fn().mockImplementation((url) => {
-      if (url === "http://localhost:8000/api/v1/health/details") {
+      if (url === "http://localhost:8000/api/v2/health/details") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -257,7 +258,7 @@ describe("ColophonPanel", () => {
         });
       }
 
-      if (url === "http://localhost:8000/api/v1/auth/me") {
+      if (url === "http://localhost:8000/api/v2/auth/me") {
         return Promise.resolve({
           ok: false,
           json: vi.fn().mockResolvedValue({
@@ -296,7 +297,7 @@ describe("ColophonPanel", () => {
       logout: vi.fn(),
     });
     fetchMock = vi.fn().mockImplementation((url) => {
-      if (url === "http://localhost:8000/api/v1/health/details") {
+      if (url === "http://localhost:8000/api/v2/health/details") {
         return Promise.resolve({
           ok: true,
           json: vi.fn().mockResolvedValue({
@@ -347,7 +348,7 @@ describe("ColophonPanel", () => {
     expect(screen.queryByText("Auth Subject")).not.toBeInTheDocument();
     expect(screen.queryByText("Auth Permissions")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/auth/me",
+      "http://localhost:8000/api/v2/auth/me",
       expect.anything(),
     );
   });
@@ -369,13 +370,13 @@ describe("ColophonPanel", () => {
     const link = screen.getByRole("link", { name: "API docs" });
 
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute("href", "http://localhost:8000/docs");
+    expect(link).toHaveAttribute("href", "http://localhost:8000/api/v2/docs");
   });
 
   it("renders unavailable state when API docs URL cannot be derived", async () => {
     setConfigForTests({
       ...createMockConfig(),
-      apiBaseUrl: "http://localhost:8000",
+      apiV2BaseUrl: "http://localhost:8000",
     });
     vi.mocked(useAuth0).mockReturnValue({
       isAuthenticated: false,
@@ -418,7 +419,7 @@ describe("ColophonPanel", () => {
     const copiedText = clipboardSpy.mock.calls[0][0];
     expect(copiedText).toContain("Bearer Token: [redacted - use Copy token]");
     expect(copiedText).toContain("### Frontend Build Info ###");
-    expect(copiedText).toContain("API Base URL: http://localhost:8000/api/v1");
+    expect(copiedText).toContain("API Base URL: http://localhost:8000/api/v2");
     expect(copiedText).toContain("App Version: 0.0.0");
     expect(copiedText).toContain("Git SHA: abcdef1");
     expect(copiedText).toContain("### Backend Diagnostics ###");
@@ -488,7 +489,7 @@ describe("ColophonPanel", () => {
       expect(screen.getByText("stitch-api")).toBeInTheDocument();
     });
 
-    const authMeUrl = "http://localhost:8000/api/v1/auth/me";
+    const authMeUrl = "http://localhost:8000/api/v2/auth/me";
     const authMeCallsBefore = fetchMock.mock.calls.filter(
       ([url]) => url === authMeUrl,
     ).length;

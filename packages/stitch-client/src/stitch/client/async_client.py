@@ -164,11 +164,11 @@ class AsyncStitchClient:
             params["country"] = country
         payload = await self._request_json(
             method="GET",
-            path="/oil-gas-fields/",
-            operation="GET /oil-gas-fields/",
+            path="/oil-gas-fields",
+            operation="GET /oil-gas-fields",
             params=params,
         )
-        return self._expect_dict(payload, "GET /oil-gas-fields/")
+        return self._expect_dict(payload, "GET /oil-gas-fields")
 
     async def iter_oil_gas_fields(
         self,
@@ -335,11 +335,11 @@ class AsyncStitchClient:
             params["source"] = source_keys
         payload = await self._request_json(
             method="GET",
-            path="/oil-gas-field-sources/",
-            operation="GET /oil-gas-field-sources/",
+            path="/oil-gas-fields/sources",
+            operation="GET /oil-gas-fields/sources",
             params=params,
         )
-        return self._expect_dict(payload, "GET /oil-gas-field-sources/")
+        return self._expect_dict(payload, "GET /oil-gas-fields/sources")
 
     async def iter_oil_gas_field_sources(
         self,
@@ -392,10 +392,10 @@ class AsyncStitchClient:
     async def get_oil_gas_field_detail(self, resource_id: int) -> dict[str, Any]:
         payload = await self._request_json(
             method="GET",
-            path=f"/oil-gas-fields/{resource_id}/detail",
-            operation=f"GET /oil-gas-fields/{resource_id}/detail",
+            path=f"/oil-gas-fields/{resource_id}",
+            operation=f"GET /oil-gas-fields/{resource_id}",
         )
-        return self._expect_dict(payload, f"GET /oil-gas-fields/{resource_id}/detail")
+        return self._expect_dict(payload, f"GET /oil-gas-fields/{resource_id}")
 
     async def get_auth_me(self) -> dict[str, Any]:
         payload = await self._request_json(
@@ -412,20 +412,22 @@ class AsyncStitchClient:
         validated_payload = self._validate_oil_gas_field_payload(payload)
         response_payload = await self._request_json(
             method="POST",
-            path="/oil-gas-fields/",
-            operation="POST /oil-gas-fields/",
+            path="/oil-gas-fields",
+            operation="POST /oil-gas-fields",
             json=validated_payload.model_dump(mode="json", exclude_unset=True),
         )
-        return self._expect_dict(response_payload, "POST /oil-gas-fields/")
+        return self._expect_dict(response_payload, "POST /oil-gas-fields")
 
     async def create_merge_candidate(self, resource_ids: list[int]) -> dict[str, Any]:
+        """Queue one merge. Returns ``{"created": [...], "skipped": [...]}``;
+        a group that already has a merge is skipped, not rejected."""
         payload = await self._request_json(
             method="POST",
-            path="/oil-gas-fields/merge-candidates",
-            operation="POST /oil-gas-fields/merge-candidates",
-            json={"resource_ids": resource_ids},
+            path="/oil-gas-fields/merges",
+            operation="POST /oil-gas-fields/merges",
+            json=[{"resource_ids": resource_ids}],
         )
-        return self._expect_dict(payload, "POST /oil-gas-fields/merge-candidates")
+        return self._expect_dict(payload, "POST /oil-gas-fields/merges")
 
     async def list_merge_candidates_page(
         self,
@@ -475,11 +477,11 @@ class AsyncStitchClient:
             params["status"] = statuses
         payload = await self._request_json(
             method="GET",
-            path="/oil-gas-fields/merge-candidates",
-            operation="GET /oil-gas-fields/merge-candidates",
+            path="/oil-gas-fields/merges",
+            operation="GET /oil-gas-fields/merges",
             params=params,
         )
-        return self._expect_dict(payload, "GET /oil-gas-fields/merge-candidates")
+        return self._expect_dict(payload, "GET /oil-gas-fields/merges")
 
     async def iter_merge_candidates(
         self,

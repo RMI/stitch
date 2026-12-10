@@ -30,7 +30,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Integration Test Resource")
 
         response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/oil-gas-fields", json=resource_in.model_dump(mode="json")
         )
 
         assert response.status_code == 200
@@ -49,7 +49,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Roundtrip Resource")
 
         create_response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/oil-gas-fields", json=resource_in.model_dump(mode="json")
         )
 
         assert create_response.status_code == 200
@@ -60,7 +60,7 @@ class TestResourcesIntegration:
         assert get_response.status_code == 200
         data = get_response.json()
         assert data["id"] == created_id
-        assert data["name"] == "Roundtrip Resource"
+        assert data["data"]["name"] == "Roundtrip Resource"
 
     @pytest.mark.anyio
     async def test_create_persists_to_database(
@@ -73,7 +73,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Persisted Resource")
 
         response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/oil-gas-fields", json=resource_in.model_dump(mode="json")
         )
 
         assert response.status_code == 200
@@ -105,7 +105,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Minimal Name", sources=[])
 
         response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/oil-gas-fields", json=resource_in.model_dump(mode="json")
         )
 
         assert response.status_code == 200
@@ -120,7 +120,7 @@ class TestRepointedResourceRedirect:
 
     async def _create(self, client: AsyncClient, fact, name: str) -> int:
         resp = await client.post(
-            "/oil-gas-fields/", json=fact(name=name).model_dump(mode="json")
+            "/oil-gas-fields", json=fact(name=name).model_dump(mode="json")
         )
         assert resp.status_code == 200, resp.text
         return resp.json()["id"]
@@ -143,7 +143,7 @@ class TestRepointedResourceRedirect:
         old_id = await self._create(client, og_create_res_fact, "Old Shell")
         await self._repoint(integration_session_factory, old_id, root_id)
 
-        resp = await client.get(f"/oil-gas-fields/{old_id}/detail")
+        resp = await client.get(f"/oil-gas-fields/{old_id}")
 
         assert resp.status_code == 200, resp.text
         body = resp.json()
@@ -169,7 +169,7 @@ class TestRepointedResourceRedirect:
         body = resp.json()
         assert body["id"] == root_id
         assert body["requested_resource_id"] == old_id
-        assert body["name"] == "Merged Root"
+        assert body["data"]["name"] == "Merged Root"
 
     @pytest.mark.anyio
     async def test_live_resource_has_null_flag(
@@ -179,7 +179,7 @@ class TestRepointedResourceRedirect:
     ):
         root_id = await self._create(client, og_create_res_fact, "Live")
 
-        resp = await client.get(f"/oil-gas-fields/{root_id}/detail")
+        resp = await client.get(f"/oil-gas-fields/{root_id}")
 
         assert resp.status_code == 200, resp.text
         assert resp.json()["requested_resource_id"] is None

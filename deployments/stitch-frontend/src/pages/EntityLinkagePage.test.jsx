@@ -5,17 +5,19 @@ import { useAuth0 } from "@auth0/auth0-react";
 import EntityLinkagePage from "./EntityLinkagePage";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
 
-const LINK_ALL_URL =
-  "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates/link-all";
+const MERGES_URL = "http://localhost:8000/api/v2/oil-gas-fields/merges";
 
-const LINK_ALL_RESPONSE = {
-  apply_merges: false,
-  match_groups: [
+const SUGGEST_RESPONSE = {
+  groups: [
     [101, 102],
     [203, 204, 205],
   ],
-  merge_candidates_created: 0,
-  merge_candidates_skipped: 0,
+  already_queued: 1,
+};
+
+const CREATE_RESPONSE = {
+  created: [{ id: 1 }, { id: 2 }],
+  skipped: [],
 };
 
 function jsonResponse(status, body) {
@@ -37,56 +39,59 @@ describe("EntityLinkagePage", () => {
     });
   });
 
-  it("posts an authenticated dry run to the API", async () => {
+  it("fetches suggestions, then queues them with the user's token", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(jsonResponse(200, LINK_ALL_RESPONSE));
+      .mockResolvedValueOnce(jsonResponse(200, SUGGEST_RESPONSE))
+      .mockResolvedValueOnce(jsonResponse(200, CREATE_RESPONSE));
 
     renderWithQueryClient(<EntityLinkagePage />);
 
     await userEvent.click(screen.getByRole("button", { name: "Start run" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     expect(getAccessTokenSilently).toHaveBeenCalledWith({
       authorizationParams: { audience: "https://stitch-api.local" },
     });
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${LINK_ALL_URL}?apply_merges=true`,
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
-        }),
-      }),
-    );
+    const auth = { Authorization: "Bearer test-access-token" };
+    expect(fetchMock).toHaveBeenNthCalledWith(1, `${MERGES_URL}/suggest`, {
+      headers: auth,
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, MERGES_URL, {
+      method: "POST",
+      headers: { ...auth, "Content-Type": "application/json" },
+      body: JSON.stringify([
+        { resource_ids: [101, 102] },
+        { resource_ids: [203, 204, 205] },
+      ]),
+    });
   });
 
-  it("sends apply_merges=true as a query parameter by default", async () => {
+  it("only fetches suggestions on a dry run", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValue(jsonResponse(200, LINK_ALL_RESPONSE));
+      .mockResolvedValue(jsonResponse(200, SUGGEST_RESPONSE));
 
     renderWithQueryClient(<EntityLinkagePage />);
 
+    await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Start run" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalled();
+      expect(
+        screen.getByRole("heading", { name: "Match groups" }),
+      ).toBeInTheDocument();
     });
-
-    expect(String(fetchMock.mock.calls[0][0])).toBe(
-      `${LINK_ALL_URL}?apply_merges=true`,
-    );
-    expect(fetchMock.mock.calls[0][1]).not.toHaveProperty("body");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("renders match groups from the response", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse(200, LINK_ALL_RESPONSE),
-    );
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(200, SUGGEST_RESPONSE))
+      .mockResolvedValueOnce(jsonResponse(200, CREATE_RESPONSE));
 
     renderWithQueryClient(<EntityLinkagePage />);
 

@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field, computed_field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
 
 from stitch.ogsi.model import (
     SOURCE_PRIORITY,
@@ -155,13 +155,6 @@ class MergeCandidateCreateRequest(BaseModel):
     resource_ids: list[int] = Field(..., min_length=2)
 
 
-class LinkAllResponse(BaseModel):
-    apply_merges: bool
-    match_groups: list[list[int]]
-    merge_candidates_created: int
-    merge_candidates_skipped: int
-
-
 class MergeCandidateReviewRequest(BaseModel):
     review_notes: str | None = None
 
@@ -294,3 +287,25 @@ class FieldComparisonView(BaseModel):
 
 class MergeCandidateDetailView(MergeCandidateListItemView):
     compare: list[FieldComparisonView]
+
+
+class MergeReviewRequest(BaseModel):
+    """v2's review of a pending merge: approve or deny it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal[MergeCandidateStatus.APPROVED, MergeCandidateStatus.DENIED]
+    review_notes: str | None = None
+
+
+class MergeSuggestions(BaseModel):
+    """Groups of likely-duplicate resources not yet queued as merges."""
+
+    groups: list[list[int]]
+    already_queued: int
+
+
+class MergesCreatedResponse(BaseModel):
+    created: list[MergeCandidateView]
+    # Groups skipped because a merge for the same resources already exists.
+    skipped: list[list[int]]

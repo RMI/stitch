@@ -417,7 +417,7 @@ hostname still serves the app directly instead of redirecting to it).
 Confirm which origin the backend currently allows with a preflight request:
 
 ```bash
-curl -i -X OPTIONS '<api-origin>/api/v1/health' \
+curl -i -X OPTIONS '<api-origin>/api/v2/health' \
   -H 'Origin: https://<custom-domain>' \
   -H 'Access-Control-Request-Method: GET'
 ```

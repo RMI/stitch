@@ -47,14 +47,14 @@ function formatBackendSection(config, state) {
     return {
       Status: "Unavailable",
       Error: state.error,
-      Endpoint: `${config.apiBaseUrl}/health/details`,
+      Endpoint: `${config.apiV2BaseUrl}/health/details`,
     };
   }
 
   if (!state.data || typeof state.data !== "object") {
     return {
       Status: "Unavailable",
-      Endpoint: `${config.apiBaseUrl}/health/details`,
+      Endpoint: `${config.apiV2BaseUrl}/health/details`,
     };
   }
 
@@ -137,7 +137,7 @@ function getApiDocsUrl(apiBaseUrl) {
     return null;
   }
 
-  const match = apiBaseUrl.match(/^(.*)\/api\/v1\/?$/);
+  const match = apiBaseUrl.match(/^(.*\/api\/v2)\/?$/);
   if (!match) {
     return null;
   }
@@ -157,7 +157,7 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
     return createAuthenticatedFetcher(config, getAccessTokenSilently);
   }, [config, getAccessTokenSilently, isAuthenticated]);
   const backendDiagnostics = useBackendDiagnostics(
-    config.apiBaseUrl,
+    config.apiV2BaseUrl,
     diagnosticsOpen,
     authenticatedFetcher,
   );
@@ -198,7 +198,7 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const apiDocsUrl = getApiDocsUrl(config.apiBaseUrl);
+  const apiDocsUrl = getApiDocsUrl(config.apiV2BaseUrl);
 
   useEffect(() => {
     let cancelled = false;
@@ -248,7 +248,7 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
   const sections = {
     "Frontend Build Info": {
       Environment: config.appEnv,
-      "API Base URL": config.apiBaseUrl,
+      "API Base URL": config.apiV2BaseUrl,
       "App Version": config.build.appVersion,
       "Build ID": config.build.buildId,
       "Git SHA": config.build.gitSha.slice(0, 7),

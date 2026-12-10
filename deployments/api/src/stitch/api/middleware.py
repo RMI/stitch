@@ -8,6 +8,7 @@ ALLOWED_METHODS: Final[tuple[str, ...]] = (
     "GET",
     "POST",
     "PUT",
+    "PATCH",
     "DELETE",
     "OPTIONS",
 )

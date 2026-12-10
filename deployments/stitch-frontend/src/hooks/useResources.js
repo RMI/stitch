@@ -107,7 +107,7 @@ function useResourceDetailReal(endpoint = "resources", id, enabled = true) {
 }
 
 function useSourceDetailReal(
-  endpoint = "oil-gas-field-sources",
+  endpoint = "oil-gas-fields/sources",
   id,
   enabled = true,
 ) {
@@ -344,7 +344,7 @@ function useResourceDetailMock(endpoint = "resources", id, enabled = true) {
 }
 
 function useSourceDetailMock(
-  endpoint = "oil-gas-field-sources",
+  endpoint = "oil-gas-fields/sources",
   id,
   enabled = true,
 ) {

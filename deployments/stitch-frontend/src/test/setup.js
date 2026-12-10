@@ -8,6 +8,7 @@ expect.extend(matchers);
 const TEST_CONFIG = {
   appEnv: "test",
   apiBaseUrl: "http://localhost:8000/api/v1",
+  apiV2BaseUrl: "http://localhost:8000/api/v2",
   stitchLlmBaseUrl: "http://localhost:8002/api/v1",
   etlBaseUrl: "http://localhost:8100/api/v1/etl",
   auth0: {

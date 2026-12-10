@@ -1,7 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import {
   getResourceFilterOptions,
-  getResource,
   getResources,
   getResourceDetail,
   getFieldSourceValues,
@@ -128,7 +127,7 @@ export const resourceQueries = {
   view: (config, endpoint = "resources", id) =>
     queryOptions({
       queryKey: keys.view(endpoint, id),
-      queryFn: (fetcher) => getResource(config, id, fetcher, endpoint),
+      queryFn: (fetcher) => getResourceDetail(config, id, fetcher, endpoint),
     }),
 
   // `params` is { page, page_size, q, status, sort_by, sort_order }; see

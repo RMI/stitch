@@ -580,7 +580,7 @@ function SourceRow({ source }) {
     isLoading,
     isError,
     error,
-  } = useSourceDetail("oil-gas-field-sources", source.id, hasId);
+  } = useSourceDetail("oil-gas-fields/sources", source.id, hasId);
 
   const sourceLabel = SOURCE_LABELS[source.source] ?? source.source;
   const sourceRecord = sourceDetail?.source_record ?? null;

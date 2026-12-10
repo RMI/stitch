@@ -130,14 +130,14 @@ TOKEN=$(sed -n 's/^STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN=//p' .env | tr -d '"\r'
 # Sanity check — expect 200, not 401:
 curl -s -o /dev/null -w '%{http_code}\n' \
   -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=1"
+  "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=1"
 
 # Hammer the list endpoint 200x, tagged for comparison:
 for i in $(seq 200); do
   curl -s -o /dev/null \
     -H "Authorization: Bearer $TOKEN" \
     -H 'X-Stitch-Perf-Scenario: vol=8k' \
-    "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+    "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
 done
 ```
 
@@ -154,7 +154,7 @@ For concurrency/throughput numbers, use a load tool if you have one installed
 hey -n 500 -c 20 \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-Stitch-Perf-Scenario: vol=8k" \
-  "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+  "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
 ```
 
 The instrumentation records every request regardless of how it's generated.
@@ -316,7 +316,7 @@ rows, so you can build up a volume ladder on a live stack.
    ```bash
    for i in $(seq 200); do
      curl -s -o /dev/null -H 'X-Stitch-Perf-Scenario: vol=1k' \
-       "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+       "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
    done
    ```
 
@@ -333,7 +333,7 @@ rows, so you can build up a volume ladder on a live stack.
    ```bash
    for i in $(seq 200); do
      curl -s -o /dev/null -H 'X-Stitch-Perf-Scenario: vol=50k' \
-       "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+       "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
    done
    ```
 
@@ -371,7 +371,7 @@ own label — the param values are a natural label:
 for ps in 50 500; do
   for i in $(seq 200); do
     curl -s -o /dev/null -H "X-Stitch-Perf-Scenario: page_size=$ps" \
-      "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=$ps"
+      "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=$ps"
   done
 done
 $COMPOSE logs --no-log-prefix api > /tmp/perf.log

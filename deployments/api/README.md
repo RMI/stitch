@@ -135,7 +135,7 @@ Get the "Application URL" from the resource overview.
 Health check:
 
 ```
-https://<CONTAINER_APP_URL>/api/v1/health
+https://<CONTAINER_APP_URL>/api/v2/health
 ```
 
 Expected:
@@ -147,7 +147,7 @@ Expected:
 Authenticated endpoint test:
 
 ```
-/api/v1/resources/2
+/api/v2/oil-gas-fields/2
 ```
 
 Expected (no token):
