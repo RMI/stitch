@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import ColophonPanel from "./ColophonPanel";
+import DemoAccessSwitcher from "./DemoAccessSwitcher";
 import { useConfig } from "../config/useConfig";
 
 // Long enough that a healthy request never trips it, short enough that the user
@@ -129,15 +130,18 @@ export default function EnvironmentBanner() {
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsOpen((value) => !value)}
-            className="shrink-0 rounded-md border border-white/30 bg-bluespruce px-2.5 py-1 text-sm font-semibold shadow-sm transition-colors hover:bg-rmiblue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
-            aria-expanded={isOpen}
-            aria-controls="frontend-diagnostics-panel"
-          >
-            {isOpen ? "Hide diagnostics" : "Show diagnostics"}
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <DemoAccessSwitcher />
+            <button
+              type="button"
+              onClick={() => setIsOpen((value) => !value)}
+              className="shrink-0 rounded-md border border-white/30 bg-bluespruce px-2.5 py-1 text-sm font-semibold shadow-sm transition-colors hover:bg-rmiblue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2"
+              aria-expanded={isOpen}
+              aria-controls="frontend-diagnostics-panel"
+            >
+              {isOpen ? "Hide diagnostics" : "Show diagnostics"}
+            </button>
+          </div>
         </div>
       </div>
 

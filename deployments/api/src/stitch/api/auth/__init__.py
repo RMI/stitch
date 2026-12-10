@@ -10,9 +10,14 @@ from fastapi_plugin import Auth0FastAPI
 from pydantic import HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import select
-from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN
+from starlette.status import (
+    HTTP_400_BAD_REQUEST,
+    HTTP_401_UNAUTHORIZED,
+    HTTP_403_FORBIDDEN,
+)
 from stitch.api.db.config import SessionFactoryDep
 from stitch.api.db.model.user import User as UserModel
+from stitch.api.db.read_model.permissions import RESTRICTED_SOURCES
 from stitch.api.settings import get_settings
 
 from . import permissions as permissions
@@ -27,6 +32,8 @@ __all__ = [
     "AuthProviderDep",
     "AuthSettings",
     "AuthenticatedUser",
+    "DEMO_HIDE_SOURCES_HEADER",
+    "DevAuthProvider",
     "StaticAuthProvider",
     "TokenClaims",
     "get_auth_provider",
@@ -110,6 +117,37 @@ DEV_CLAIMS = TokenClaims(
     permissions=permissions.ALL_PERMISSIONS,
 )
 
+# SFW spike: lets a demo show licensed sources being hidden without Auth0.
+DEMO_HIDE_SOURCES_HEADER = "X-Stitch-Demo-Hide-Sources"
+
+
+class DevAuthProvider(StaticAuthProvider):
+    """The dev user for ``AUTH_DISABLED=true``, minus any sources a demo hides.
+
+    ``X-Stitch-Demo-Hide-Sources`` takes comma-separated restricted source keys
+    and drops their ``source:read:<key>`` permissions for that request. Only this
+    provider reads the header, so it has no effect when auth is enabled.
+    """
+
+    async def authenticate(self, request: Request) -> TokenClaims:
+        claims = await super().authenticate(request)
+        raw = request.headers.get(DEMO_HIDE_SOURCES_HEADER, "")
+        hidden = {key.strip() for key in raw.split(",") if key.strip()}
+        if not hidden:
+            return claims
+        unknown = hidden - RESTRICTED_SOURCES
+        if unknown:
+            raise HTTPException(
+                status_code=HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"{DEMO_HIDE_SOURCES_HEADER} can only hide restricted sources "
+                    f"({', '.join(sorted(RESTRICTED_SOURCES))}); "
+                    f"got {', '.join(sorted(unknown))}."
+                ),
+            )
+        removed = {f"{permissions.SOURCE_READ_PREFIX}{key}" for key in hidden}
+        return claims.model_copy(update={"permissions": claims.permissions - removed})
+
 
 @lru_cache
 def get_auth_provider() -> AuthProvider:
@@ -120,7 +158,7 @@ def get_auth_provider() -> AuthProvider:
                 "AUTH_DISABLED=true is only permitted in dev, main, dev-* or pr-* environments."
             )
         logger.warning("Auth is disabled; all requests use dev credentials")
-        return StaticAuthProvider(DEV_CLAIMS)
+        return DevAuthProvider(DEV_CLAIMS)
     auth_settings = get_auth_settings()
     return Auth0AuthProvider(
         domain=auth_settings.issuer.host, audience=auth_settings.audience

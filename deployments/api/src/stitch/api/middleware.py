@@ -17,6 +17,8 @@ ALLOWED_HEADERS: Final[tuple[str, ...]] = (
     "Content-Type",
     "Accept",
     "Origin",
+    # SFW spike demo access switcher; only read when auth is disabled.
+    "X-Stitch-Demo-Hide-Sources",
 )
 
 

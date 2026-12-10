@@ -25,6 +25,10 @@ function createMockConfig() {
   };
 }
 
+vi.mock("./DemoAccessSwitcher", () => ({
+  default: () => null,
+}));
+
 vi.mock("./ColophonPanel", () => ({
   default: ({ diagnosticsOpen }) => (
     <div data-testid="colophon-panel">

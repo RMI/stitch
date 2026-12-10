@@ -16,7 +16,14 @@ Run locally as usual (`make frontend-dev`, `make api-dev` or `make dev-docker`).
   and emissions), per-field source provenance, curator edits (saved as source
   `rmi`), and per-field source priority.
 - **Licensed sources:** `lmop` and `waste_atlas` are restricted. Without access,
-  Waste Atlas–only facilities disappear and LMOP values fall back to GHGRP.
+  their values are hidden and other sources' values win instead (an LMOP-only
+  owner disappears; GHGRP values remain). A facility only a hidden source
+  reports stays listed as a blank row (ID only), as in upstream Stitch.
+- **Demo access switcher:** with `AUTH_DISABLED=true`, a "Viewing as" dropdown
+  in the LOCAL banner hides LMOP, Waste Atlas or both, without Auth0. It sends
+  an `X-Stitch-Demo-Hide-Sources` header that the API reads only when auth is
+  disabled. The LLM service still fetches with its own credentials, so it sees
+  every source.
 - **Merge review:** link-all finds the exact-name clusters, including two
   deliberate false positives (same name and country, different sites).
 - **LLM suggestions:** eight AI-fillable fields, tested against Azure.
