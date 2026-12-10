@@ -47,14 +47,14 @@ function formatBackendSection(config, state) {
     return {
       Status: "Unavailable",
       Error: state.error,
-      Endpoint: `${config.apiBaseUrl}/health/details`,
+      Endpoint: `${config.apiV2BaseUrl}/health/details`,
     };
   }
 
   if (!state.data || typeof state.data !== "object") {
     return {
       Status: "Unavailable",
-      Endpoint: `${config.apiBaseUrl}/health/details`,
+      Endpoint: `${config.apiV2BaseUrl}/health/details`,
     };
   }
 
@@ -157,7 +157,7 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
     return createAuthenticatedFetcher(config, getAccessTokenSilently);
   }, [config, getAccessTokenSilently, isAuthenticated]);
   const backendDiagnostics = useBackendDiagnostics(
-    config.apiBaseUrl,
+    config.apiV2BaseUrl,
     diagnosticsOpen,
     authenticatedFetcher,
   );
