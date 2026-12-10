@@ -22,6 +22,7 @@ import {
   FIELD_META,
   FIELD_SECTIONS,
 } from "../constants/fieldMeta";
+import { formatValue } from "../utils/resourceDisplay";
 
 const LLM_AUDIT_PRODUCER = "stitch-frontend";
 
@@ -95,7 +96,7 @@ function buildLLMSourcePayload({ resourceId, result, persistIntentId }) {
 
 function formatSuggestionValue(value) {
   if (value == null) return null;
-  return String(value);
+  return formatValue(value);
 }
 
 function SuggestionResult({ result }) {

@@ -148,7 +148,7 @@ class AsyncStitchClient:
         name: str | None = None,
         country: str | None = None,
     ) -> dict[str, Any]:
-        """One page of Oil & Gas Field resources.
+        """One page of waste facility resources.
 
         Raises:
             ValueError: if ``page``/``page_size`` are out of range.
@@ -180,7 +180,7 @@ class AsyncStitchClient:
         name: str | None = None,
         country: str | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
-        """Yield oil-gas-field items one page at a time.
+        """Yield waste facility items one page at a time.
 
         Bounded-memory counterpart to :meth:`collect_facilities`: only a
         single page is held in memory at once, so callers can stream the whole
@@ -278,7 +278,7 @@ class AsyncStitchClient:
         page_size: int = 50,
         source: Sequence[FacilitySrcKey] | None = None,
     ) -> dict[str, Any]:
-        """One page of Oil & Gas Field *source* records.
+        """One page of waste facility *source* records.
 
         Unlike :meth:`list_facilities_page`, each item is a flat source view
         -- every business field plus ``id`` and ``source`` -- not an
@@ -318,9 +318,9 @@ class AsyncStitchClient:
         }
         if source is not None:
             if isinstance(source, (str, bytes)):
-                # A bare string is itself a Sequence, so list("gem") would
-                # expand to ["g", "e", "m"] and the request would go out as
-                # source=g&source=e&source=m. The API rejects those as invalid
+                # A bare string is itself a Sequence, so list("osm") would
+                # expand to ["o", "s", "m"] and the request would go out as
+                # source=o&source=s&source=m. The API rejects those as invalid
                 # enum values, so the 422 surfaces far from the actual typo.
                 raise TypeError(
                     "source must be a sequence of source keys, not a bare "
@@ -349,7 +349,7 @@ class AsyncStitchClient:
         max_pages: int | None = None,
         source: Sequence[FacilitySrcKey] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
-        """Yield Oil & Gas Field source records one page at a time.
+        """Yield waste facility source records one page at a time.
 
         Bounded-memory full scan: only a single page is held in memory at once,
         so callers can fold the whole result set without materializing it.

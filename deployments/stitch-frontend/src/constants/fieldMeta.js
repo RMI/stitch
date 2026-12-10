@@ -138,4 +138,6 @@ export const AI_SUGGESTION_FIELDS = [
   "facility_status",
   "opening_year",
   "closing_year",
+  "has_landfill_gas_collection",
+  "has_cover",
 ];

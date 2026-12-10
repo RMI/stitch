@@ -42,8 +42,8 @@ def make_valid_facility_payload() -> dict[str, Any]:
         "source_data": [
             {
                 "id": None,
-                "source": "gem",
-                "name": "Alpha Field",
+                "source": "osm",
+                "name": "Alpha Landfill",
                 "country": "USA",
                 "source_record": {
                     "observed_at": "2026-01-01T00:00:00Z",
@@ -926,7 +926,7 @@ async def test_create_facility_rejects_invalid_mapping_before_request() -> None:
                 "id": None,
                 "source_data": [
                     {
-                        "source": "gem",
+                        "source": "osm",
                         "country": "USA",
                     }
                 ],
@@ -1046,7 +1046,7 @@ async def test_list_facility_sources_page_sends_expected_request() -> None:
             200,
             json={
                 "items": [
-                    {"id": 1, "source": "gem", "name": "Alpha", "country": "USA"}
+                    {"id": 1, "source": "osm", "name": "Alpha", "country": "USA"}
                 ],
                 "total_count": 1,
                 "page": 1,
@@ -1059,7 +1059,7 @@ async def test_list_facility_sources_page_sends_expected_request() -> None:
 
     payload = await client.list_facility_sources_page()
 
-    assert payload["items"][0]["source"] == "gem"
+    assert payload["items"][0]["source"] == "osm"
     assert captured == {
         "method": "GET",
         "path": "/api/v1/facility-sources/",
@@ -1082,10 +1082,10 @@ async def test_list_facility_sources_page_repeats_source_param() -> None:
 
     client, raw_client = make_client(handler)
 
-    await client.list_facility_sources_page(source=["gem", "wm"])
+    await client.list_facility_sources_page(source=["osm", "lmop"])
 
-    assert captured["source"] == ["gem", "wm"]
-    assert captured["query"].endswith("&source=gem&source=wm")
+    assert captured["source"] == ["osm", "lmop"]
+    assert captured["query"].endswith("&source=osm&source=lmop")
 
     await raw_client.aclose()
 
@@ -1129,12 +1129,12 @@ async def test_list_facility_sources_page_rejects_empty_source() -> None:
     await raw_client.aclose()
 
 
-@pytest.mark.parametrize("source", ["gem", b"gem"])
+@pytest.mark.parametrize("source", ["osm", b"osm"])
 @pytest.mark.anyio
 async def test_list_facility_sources_page_rejects_a_bare_string_source(
     source: str | bytes,
 ) -> None:
-    """A bare string is a Sequence, so list("gem") would send source=g&source=e
+    """A bare string is a Sequence, so list("osm") would send source=o&source=s
     &source=m. The API rejects those as invalid enum values, surfacing a 422 far
     from the actual mistake -- so refuse before the request."""
     called = False
@@ -1168,7 +1168,7 @@ async def test_iter_facility_sources_rejects_a_bare_string_source() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(TypeError):
-        [item async for item in client.iter_facility_sources(source="gem")]
+        [item async for item in client.iter_facility_sources(source="osm")]
 
     assert called is False
 
@@ -1226,14 +1226,14 @@ async def test_iter_facility_sources_streams_items_across_pages() -> None:
         payloads = {
             1: {
                 "items": [
-                    {"id": 1, "source": "gem", "name": "Alpha"},
-                    {"id": 2, "source": "gem", "name": "Beta"},
+                    {"id": 1, "source": "osm", "name": "Alpha"},
+                    {"id": 2, "source": "osm", "name": "Beta"},
                 ],
                 "total_count": 3,
                 "total_pages": 2,
             },
             2: {
-                "items": [{"id": 3, "source": "gem", "name": "Gamma"}],
+                "items": [{"id": 3, "source": "osm", "name": "Gamma"}],
                 "total_count": 3,
                 "total_pages": 2,
             },
@@ -1244,7 +1244,7 @@ async def test_iter_facility_sources_streams_items_across_pages() -> None:
 
     collected = [
         item["id"]
-        async for item in client.iter_facility_sources(page_size=2, source=["gem"])
+        async for item in client.iter_facility_sources(page_size=2, source=["osm"])
     ]
 
     assert calls == [1, 2]
@@ -1275,12 +1275,12 @@ async def test_iter_facility_sources_forwards_source_on_every_page() -> None:
     collected = [
         item["id"]
         async for item in client.iter_facility_sources(
-            page_size=2, max_pages=2, source=["gem"]
+            page_size=2, max_pages=2, source=["osm"]
         )
     ]
 
     assert collected == [11, 12, 21, 22]
-    assert captured == [["gem"], ["gem"]]
+    assert captured == [["osm"], ["osm"]]
 
     await raw_client.aclose()
 
@@ -1340,7 +1340,7 @@ async def test_iter_facility_sources_stops_on_short_page() -> None:
 @pytest.mark.anyio
 async def test_list_facility_sources_page_raises_on_forbidden() -> None:
     """A token carrying no source:read:<key> gets a 403 the caller can branch on."""
-    detail = "Missing required permission(s): source:read:gem"
+    detail = "Missing required permission(s): source:read:osm"
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(403, json={"detail": detail})
@@ -1348,7 +1348,7 @@ async def test_list_facility_sources_page_raises_on_forbidden() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(StitchAPIError) as exc_info:
-        await client.list_facility_sources_page(source=["gem"])
+        await client.list_facility_sources_page(source=["osm"])
 
     assert exc_info.value.status_code == 403
     assert "source:read:" in (exc_info.value.response_text or "")
@@ -1366,7 +1366,7 @@ async def test_iter_facility_sources_propagates_forbidden() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(StitchAPIError) as exc_info:
-        [item async for item in client.iter_facility_sources(source=["gem"])]
+        [item async for item in client.iter_facility_sources(source=["osm"])]
 
     assert exc_info.value.status_code == 403
 

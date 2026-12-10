@@ -21,7 +21,7 @@ from stitch.llm import main as main_module
 from stitch.llm.main import app
 from stitch.llm.routers import oil_gas_fields as route_module
 from stitch.llm.settings import Settings
-from stitch.ogsi.model import GemSource, FacilityDetailView, SourceRecord
+from stitch.ogsi.model import OSMSource, FacilityDetailView, SourceRecord
 from stitch.ogsi.model.og_field import WasteFacilityBase
 from datetime import UTC, datetime
 
@@ -32,8 +32,8 @@ def make_detail_view(**data) -> FacilityDetailView:
         data=WasteFacilityBase(name="Alpha", country="USA", **data),
         provenance={},
         source_data=[
-            GemSource(
-                source="gem",
+            OSMSource(
+                source="osm",
                 name="Alpha",
                 country="USA",
                 source_record=SourceRecord(
@@ -76,7 +76,7 @@ class FakeAzureResponsesClient(AbstractAsyncContextManager["FakeAzureResponsesCl
     def __init__(
         self,
         *,
-        output_text: str = "VALUE: Permian Basin\nRATIONALE: Public sources identify the basin.",
+        output_text: str = "VALUE: Acme Waste Services\nRATIONALE: Public sources identify the operator.",
         model: str = "test-model",
         response_payload: dict | None = None,
         error: Exception | None = None,
@@ -180,7 +180,7 @@ def test_get_suggestion_requires_service_permission(
     app.dependency_overrides[get_token_claims] = override_token_claims
 
     with TestClient(app) as client:
-        response = client.get("/api/v1/facilities/42?field=basin")
+        response = client.get("/api/v1/facilities/42?field=operator")
 
     app.dependency_overrides.clear()
 
@@ -215,16 +215,16 @@ def test_get_suggestion_returns_validated_value(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     enable_foundry_mode(monkeypatch)
-    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(basin=None))
+    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(operator=None))
     azure_client = install_fakes(
         monkeypatch,
         stitch_client=stitch_client,
         azure_client=FakeAzureResponsesClient(
-            output_text="VALUE:   Permian Basin  \nRATIONALE: Public sources identify the basin.",
+            output_text="VALUE:   Acme Waste Services  \nRATIONALE: Public sources identify the operator.",
             response_payload={
                 "id": "resp_test",
                 "model": "test-model",
-                "output_text": "VALUE:   Permian Basin  \nRATIONALE: Public sources identify the basin.",
+                "output_text": "VALUE:   Acme Waste Services  \nRATIONALE: Public sources identify the operator.",
                 "output": [
                     {
                         "content": [
@@ -244,7 +244,7 @@ def test_get_suggestion_returns_validated_value(
         ),
     )
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 200
     body = response.json()
@@ -253,14 +253,14 @@ def test_get_suggestion_returns_validated_value(
     assert "source_record" not in prompt_payload["source_records"][0]
     assert body == {
         "resource_id": 42,
-        "field": "basin",
-        "value": "Permian Basin",
+        "field": "operator",
+        "value": "Acme Waste Services",
         "citations": [
             {"url": "https://example.com/article", "title": "Example Article"}
         ],
         "query_succeeded": True,
         "model": "test-model",
-        "rationale": "Public sources identify the basin.",
+        "rationale": "Public sources identify the operator.",
         "observed_at": body["observed_at"],
         "foundry_request": {
             "model": "test-model",
@@ -271,7 +271,7 @@ def test_get_suggestion_returns_validated_value(
         "foundry_response": {
             "id": "resp_test",
             "model": "test-model",
-            "output_text": "VALUE:   Permian Basin  \nRATIONALE: Public sources identify the basin.",
+            "output_text": "VALUE:   Acme Waste Services  \nRATIONALE: Public sources identify the operator.",
             "output": [
                 {
                     "content": [
@@ -290,7 +290,7 @@ def test_get_suggestion_returns_validated_value(
         },
     }
     assert stitch_client.detail_calls == [42]
-    assert azure_client.calls[0]["field"] == "basin"
+    assert azure_client.calls[0]["field"] == "operator"
 
 
 def test_get_suggestion_runs_when_field_already_populated(
@@ -299,17 +299,17 @@ def test_get_suggestion_runs_when_field_already_populated(
 ) -> None:
     enable_foundry_mode(monkeypatch)
     stitch_client = FakeStitchApiClient(
-        detail_view=make_detail_view(basin="Permian Basin")
+        detail_view=make_detail_view(operator="Acme Waste Services")
     )
     azure_client = install_fakes(
         monkeypatch,
         stitch_client=stitch_client,
         azure_client=FakeAzureResponsesClient(
-            output_text="VALUE: Delaware Basin\nRATIONALE: Public sources identify the basin.",
+            output_text="VALUE: Delta Waste Services\nRATIONALE: Public sources identify the operator.",
             response_payload={
                 "id": "resp_test",
                 "model": "test-model",
-                "output_text": "VALUE: Delaware Basin\nRATIONALE: Public sources identify the basin.",
+                "output_text": "VALUE: Delta Waste Services\nRATIONALE: Public sources identify the operator.",
                 "output": [
                     {
                         "content": [
@@ -329,11 +329,11 @@ def test_get_suggestion_runs_when_field_already_populated(
         ),
     )
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 200
-    assert response.json()["value"] == "Delaware Basin"
-    assert azure_client.calls[0]["field"] == "basin"
+    assert response.json()["value"] == "Delta Waste Services"
+    assert azure_client.calls[0]["field"] == "operator"
 
 
 def test_get_suggestion_maps_stitch_404(
@@ -345,7 +345,7 @@ def test_get_suggestion_maps_stitch_404(
     )
     install_fakes(monkeypatch, stitch_client=stitch_client)
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 404
 
@@ -374,7 +374,7 @@ def test_get_suggestion_maps_missing_azure_config(
             azure_openai_model=None,
         ),
     )
-    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(basin=None))
+    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(operator=None))
     install_fakes(
         monkeypatch,
         stitch_client=stitch_client,
@@ -383,7 +383,7 @@ def test_get_suggestion_maps_missing_azure_config(
         ),
     )
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 503
 
@@ -392,10 +392,10 @@ def test_get_suggestion_returns_placeholder_when_auth_disabled_and_azure_missing
     test_client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(basin=None))
+    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(operator=None))
     azure_client = install_fakes(monkeypatch, stitch_client=stitch_client)
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 200
     assert response.json()["value"] == ":warning: placeholder LLM value"
@@ -409,12 +409,10 @@ def test_get_suggestion_returns_null_for_non_string_placeholder_fallback(
     test_client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    stitch_client = FakeStitchApiClient(
-        detail_view=make_detail_view(discovery_year=None)
-    )
+    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(opening_year=None))
     azure_client = install_fakes(monkeypatch, stitch_client=stitch_client)
 
-    response = test_client.get("/api/v1/facilities/42?field=discovery_year")
+    response = test_client.get("/api/v1/facilities/42?field=opening_year")
 
     assert response.status_code == 200
     assert response.json()["value"] is None
@@ -430,17 +428,17 @@ def test_get_suggestion_maps_invalid_model_output(
 ) -> None:
     enable_foundry_mode(monkeypatch)
     stitch_client = FakeStitchApiClient(
-        detail_view=make_detail_view(location_type=None)
+        detail_view=make_detail_view(facility_type=None)
     )
     install_fakes(
         monkeypatch,
         stitch_client=stitch_client,
         azure_client=FakeAzureResponsesClient(
-            output_text="VALUE: Subsea\nRATIONALE: Public sources identify the location type.",
+            output_text="VALUE: Subsea\nRATIONALE: Public sources identify the facility type.",
             response_payload={
                 "id": "resp_test",
                 "model": "test-model",
-                "output_text": "VALUE: Subsea\nRATIONALE: Public sources identify the location type.",
+                "output_text": "VALUE: Subsea\nRATIONALE: Public sources identify the facility type.",
                 "output": [
                     {
                         "content": [
@@ -460,7 +458,7 @@ def test_get_suggestion_maps_invalid_model_output(
         ),
     )
 
-    response = test_client.get("/api/v1/facilities/42?field=location_type")
+    response = test_client.get("/api/v1/facilities/42?field=facility_type")
 
     assert response.status_code == 502
 
@@ -470,16 +468,16 @@ def test_get_suggestion_returns_null_when_no_public_citation_found(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     enable_foundry_mode(monkeypatch)
-    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(basin=None))
+    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(operator=None))
     install_fakes(
         monkeypatch,
         stitch_client=stitch_client,
         azure_client=FakeAzureResponsesClient(
-            output_text="VALUE: Permian Basin\nRATIONALE: I could not verify the basin with public citations."
+            output_text="VALUE: Acme Waste Services\nRATIONALE: I could not verify the operator with public citations."
         ),
     )
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 200
     assert response.json()["value"] is None
@@ -493,10 +491,10 @@ def test_get_suggestion_returns_null_when_annotations_absent(
 ) -> None:
     enable_foundry_mode(monkeypatch)
     output_text = (
-        "VALUE: Songliao Basin\n"
-        "RATIONALE: Public sources describing Daqing Oil Field place it in the Songliao Basin."
+        "VALUE: LA County Sanitation Districts\n"
+        "RATIONALE: Public sources name the operator of Puente Hills Landfill."
     )
-    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(basin=None))
+    stitch_client = FakeStitchApiClient(detail_view=make_detail_view(operator=None))
     install_fakes(
         monkeypatch,
         stitch_client=stitch_client,
@@ -521,13 +519,13 @@ def test_get_suggestion_returns_null_when_annotations_absent(
         ),
     )
 
-    response = test_client.get("/api/v1/facilities/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=operator")
 
     assert response.status_code == 200
     assert response.json()["value"] is None
     assert response.json()["citations"] == []
     assert (
         response.json()["rationale"]
-        == "Public sources describing Daqing Oil Field place it in the Songliao Basin."
+        == "Public sources name the operator of Puente Hills Landfill."
     )
     assert response.json()["query_succeeded"] is True

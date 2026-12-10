@@ -32,9 +32,9 @@ async def test_stitch_api_client_validates_detail_payload() -> None:
             200,
             json={
                 "id": 42,
-                "data": {"name": "Alpha", "country": "USA", "basin": None},
+                "data": {"name": "Alpha", "country": "USA", "operator": None},
                 "provenance": {},
-                "source_data": [{"source": "gem", "name": "Alpha", "country": "USA"}],
+                "source_data": [{"source": "osm", "name": "Alpha", "country": "USA"}],
             },
         )
 
@@ -51,7 +51,7 @@ async def test_stitch_api_client_validates_detail_payload() -> None:
 
     assert detail_view.id == 42
     assert detail_view.data.name == "Alpha"
-    assert detail_view.data.basin is None
+    assert detail_view.data.operator is None
 
     await raw_client.aclose()
 
