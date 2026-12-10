@@ -5,9 +5,9 @@
   /* SFW spike: header and primary surfaces are green, so this demo is never
      mistaken for the oil & gas app. Normal Stitch uses #003b63 here. */
   --color-bluespruce: #11431b;
-  --color-energy: #45cfcc;
+  --color-energy: #8fd47f; /* SFW spike: green (normal #45cfcc) */
   --color-basalt: #58595b;
-  --color-energy-100: #b6f2f1;
+  --color-energy-100: #cdeec6; /* SFW spike: green (normal #b6f2f1) */
   --color-energy-400: #7be8e6;
   --color-energy-700: #2ab5b2;
   --color-energy-800: #118280;
@@ -27,13 +27,13 @@
   --color-neutral-700: #646e77;
   --color-neutral-800: #3b444d;
   --color-neutral-900: #1d2328;
-  --color-slate: #92aec5;
+  --color-slate: #8fb28f; /* SFW spike: green (normal #92aec5) */
   --color-pine: #135908;
   --color-donate: #00cc66;
   --color-solar: #ffcb00;
   --color-deficient: #e04d39;
   --color-coal: #323232;
-  --color-calm: #e1e6f0;
+  --color-calm: #dfeadf; /* SFW spike: green (normal #e1e6f0) */
   --color-solar-100: #ffeda9;
   --color-solar-200: #ffe480;
   --color-solar-400: #ffdd00;
@@ -46,10 +46,10 @@
   --color-rmipurple-200: #a59fce;
   --color-rmipurple-400: #7b76ad;
   --color-rmipurple-800: #3e3969;
-  --color-rmiblue-100: #c9e3f0;
+  --color-rmiblue-100: #d4ecd4; /* SFW spike: green (normal #c9e3f0) */
   --color-rmiblue-200: #9bcce3;
   --color-rmiblue-400: #529cba;
-  --color-rmiblue-800: #005d7f;
+  --color-rmiblue-800: #2d6a32; /* SFW spike: green (normal #005d7f) */
   --color-rmired-100: #eec7b7;
   --color-rmired-200: #df897b;
   --color-rmired-400: #c4151c;

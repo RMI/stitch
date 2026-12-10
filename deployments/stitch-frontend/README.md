@@ -191,14 +191,14 @@ The real and mock implementations are separate functions selected once at module
 
 The resources list encodes its whole view in the query string, so a copied URL reproduces exactly what you are looking at, and back/forward work as expected. (The one exception is a URL without `page_size`, which opens at the viewer's remembered page size; see below.)
 
-| Param                                                                                       | Values                                                                                              | Omitted when     |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------- |
-| `page`                                                                                      | integer ≥ 1                                                                                         | page 1           |
-| `page_size`                                                                                 | 10, 25, 50, 100                                                                                     | see notes        |
-| `q`                                                                                         | free text                                                                                           | empty            |
-| `sort_by`                                                                                   | `name`, `country`, `state_province`, `region`, `basin`, `field_status`, `primary_hydrocarbon_group` | not sorted       |
-| `sort_order`                                                                                | `asc`, `desc`                                                                                       | not sorted       |
-| `country`, `region`, `state_province`, `basin`, `field_status`, `primary_hydrocarbon_group` | repeat the param once per selected value                                                            | nothing selected |
+| Param                                                                             | Values                                                                             | Omitted when     |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------- |
+| `page`                                                                            | integer ≥ 1                                                                        | page 1           |
+| `page_size`                                                                       | 10, 25, 50, 100                                                                    | see notes        |
+| `q`                                                                               | free text                                                                          | empty            |
+| `sort_by`                                                                         | `name`, `country`, `facility_type`, `facility_status`, `operator`, `owner`, `year` | not sorted       |
+| `sort_order`                                                                      | `asc`, `desc`                                                                      | not sorted       |
+| `country`, `facility_type`, `facility_status`, `operator`, `owner`, `waste_depth` | repeat the param once per selected value                                           | nothing selected |
 
 Example — Norway and Saudi Arabia, searching "ghawar", sorted by name, page 2:
 
@@ -212,7 +212,7 @@ Notes:
 - Defaults are left out, so the default view is a bare `/`. That is why clicking the Stitch logotype (or the Resources tab) returns you to an unfiltered list. `page_size` is the exception: it is written into every URL that has any other param, even at 10, because it changes which rows `page` refers to.
 - The page size you pick is remembered for the browser session (session storage, per tab), and a URL with no `page_size` uses it instead of 10. A `page_size` in the URL always wins, and opening such a link doesn't change what you've chosen. Any URL without `page_size` opens at the viewer's own remembered size. The app only ever leaves it out of a bare `/`, so any link it writes with filters, search, sort or a page opens the same rows for everyone. An older bookmark or hand-edited link that has filters but no `page_size` still opens at the viewer's remembered size, and gains `page_size` on the next change.
 - Unrecognized params are ignored and dropped from the URL on the next interaction, and a malformed `page`, `page_size` or sort falls back to its default (for `page_size`, the size remembered this session, if any).
-- Filter _values_ are not checked against the API's allowed values: an unknown country or basin simply matches nothing, but an unknown `field_status` or `primary_hydrocarbon_group` is rejected by the API, so a hand-edited URL can show an error instead of an empty list.
+- Filter _values_ are not checked against the API's allowed values: an unknown country or operator simply matches nothing, but an unknown `facility_status` or `facility_type` is rejected by the API, so a hand-edited URL can show an error instead of an empty list.
 
 The schema lives in `src/config/listParams.js`.
 
@@ -237,7 +237,7 @@ Example — approved and denied candidates, most recently reviewed first, page 2
 Notes:
 
 - The queue shows pending candidates by default, so a bare `/merge-candidate-review` is the review work still to do. Clearing every status in the Status filter shows all of them, written as `status=all`.
-- `q` finds a candidate when any of its resources matches the resources list search (name, local name, basin, state/province or region), or once approved, when its merged resource does. A number also matches the resource with that ID, so `q=2024` finds both "Block 2024" and resource 2024. That includes resources an approved candidate merged away, so searching an old resource ID finds the candidate that merged it. Leading zeros are ignored, so `q=0042` also finds resource 42. Candidate IDs are not searched.
+- `q` finds a candidate when any of its resources matches the resources list search (name, English name, operator or owner), or once approved, when its merged resource does. A number also matches the resource with that ID, so `q=2024` finds both "Block 2024" and resource 2024. That includes resources an approved candidate merged away, so searching an old resource ID finds the candidate that merged it. Leading zeros are ignored, so `q=0042` also finds resource 42. Candidate IDs are not searched.
 - Searching by name only reaches a candidate through resources that still exist. If a later approval merges them away (say, an approved candidate's merged field is merged again), that older candidate is found only by resource ID.
 - The page size is not remembered between visits, unlike the resources list.
 - The `name` sort orders the whole queue by each candidate's display name, as the API names it for you; candidates without a name come last.
@@ -516,9 +516,9 @@ export function useMutateResource(id) {
 
 ## Filters
 
-The resources table supports multi-select filters with OR-within / AND-across logic (e.g. region = "Asia" OR "Europe", AND basin = "Arabian"). Selections are sent to the API as the list params described above; nothing is filtered in the browser.
+The resources table supports multi-select filters with OR-within / AND-across logic (e.g. country = "BRA" OR "MEX", AND facility type = "Dumpsite"). Selections are sent to the API as the list params described above; nothing is filtered in the browser.
 
-Dropdown options come from `GET /oil-gas-fields/filter-options`, which cascades. It returns only the values still reachable under the other active filters and the search term, so choosing a country narrows the state/province and basin lists. A field's own selection never narrows its own list, so you can always widen or change it. Options are requested from the settled (debounced) filters, so typing in the search box does not refetch them on every keystroke.
+Dropdown options come from `GET /facilities/filter-options`, which cascades. It returns only the values still reachable under the other active filters and the search term, so choosing a country narrows the operator and owner lists. A field's own selection never narrows its own list, so you can always widen or change it. Options are requested from the settled (debounced) filters, so typing in the search box does not refetch them on every keystroke.
 
 Filter fields are configured in `src/config/filters.js`. Add one by appending an entry to `FILTER_FIELDS`; the `key` must match the field name the API filters on.
 

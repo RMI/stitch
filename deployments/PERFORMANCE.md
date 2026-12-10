@@ -97,9 +97,9 @@ start — only genuinely slow queries are recorded, keeping log volume sane).
 
 Make sure the DB has realistic row counts first. The `full` profile (used by
 `make reboot-docker` and `make dev-docker`) includes the `seed` service, so a
-fresh stack is already seeded; tune volume by setting `SEED_FAKER_POST_COUNT` in
-`.env` (compose maps it to the seed service's `FAKER_POST_COUNT` — a bare
-`FAKER_POST_COUNT` in `.env` is ignored; see [`deployments/seed`](seed)). To
+fresh stack is already seeded; tune volume by setting `SEED_FACILITY_COUNT` in
+`.env` (compose maps it to the seed service's `FACILITY_COUNT` — a bare
+`FACILITY_COUNT` in `.env` is ignored; see [`deployments/seed`](seed)). To
 re-seed an existing stack:
 
 ```bash
@@ -300,11 +300,11 @@ COMPOSE="docker compose -f docker-compose.yml -f docker-compose.local.yml"
 
 ### Variant by data volume (re-seed between runs)
 
-The seed volume is controlled from `.env` via `SEED_FAKER_POST_COUNT` (the
-`seed` service reads it; default 5). Re-running the seed service **adds** more
+The seed volume is controlled from `.env` via `SEED_FACILITY_COUNT` (the
+`seed` service reads it; default 200 facilities). Re-running the seed service **adds** more
 rows, so you can build up a volume ladder on a live stack.
 
-1. **Start the stack at the first volume.** Set `SEED_FAKER_POST_COUNT=1000` in
+1. **Start the stack at the first volume.** Set `SEED_FACILITY_COUNT=1000` in
    `.env`, then bring it up — the `full` profile seeds automatically:
 
    ```bash
@@ -320,7 +320,7 @@ rows, so you can build up a volume ladder on a live stack.
    done
    ```
 
-3. **Re-seed to a larger volume.** Bump `SEED_FAKER_POST_COUNT` (e.g. to
+3. **Re-seed to a larger volume.** Bump `SEED_FACILITY_COUNT` (e.g. to
    `50000`) in `.env`, then re-run *only* the seed service against the running
    stack:
 
@@ -359,7 +359,7 @@ rows, so you can build up a volume ladder on a live stack.
 
 > Re-seeding is **cumulative** (volume keeps growing), which is what you want for
 > a volume ladder. For *independent*, repeatable volumes, set
-> `SEED_FAKER_POST_COUNT` and run `make reboot-docker` before each labelled run —
+> `SEED_FACILITY_COUNT` and run `make reboot-docker` before each labelled run —
 > it wipes the DB so the volumes don't stack.
 
 ### Variant by query params
