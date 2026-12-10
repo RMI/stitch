@@ -8,6 +8,7 @@ function createMockConfig() {
   return {
     appEnv: "local",
     apiBaseUrl: "http://localhost:8000/api/v1",
+    apiV2BaseUrl: "http://localhost:8000/api/v2",
     auth0: {
       domain: "example.auth0.com",
       clientId: "client-id",
@@ -370,6 +371,10 @@ describe("ColophonPanel", () => {
 
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute("href", "http://localhost:8000/docs");
+    expect(screen.getByRole("link", { name: "API v2 docs" })).toHaveAttribute(
+      "href",
+      "http://localhost:8000/api/v2/docs",
+    );
   });
 
   it("renders unavailable state when API docs URL cannot be derived", async () => {

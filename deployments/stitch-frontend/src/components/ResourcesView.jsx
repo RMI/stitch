@@ -465,7 +465,7 @@ export default function ResourcesView({ className = "", endpoint }) {
         <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-[8rem_1fr]">
           <dt className="font-semibold text-ink">Endpoint</dt>
           <dd className="break-all font-mono text-ink-muted">
-            {config.apiBaseUrl}/{endpoint}
+            {config.apiV2BaseUrl}/{endpoint}
           </dd>
           <dt className="font-semibold text-ink">Page</dt>
           <dd>
