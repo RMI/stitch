@@ -1,4 +1,4 @@
-"""Route tests for POST /oil-gas-fields/{id}/sources (create + attach)."""
+"""Route tests for POST /facilities/{id}/sources (create + attach)."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -14,7 +14,7 @@ from stitch.api.db.model import ResourceModel
 
 def _source_body() -> dict:
     return {
-        "source": "rmi",
+        "source": "ghgrp",
         "name": "Alpha",
         "country": "USA",
         "source_record": {
@@ -35,7 +35,7 @@ async def test_creates_and_attaches_source(
         await session.commit()
 
     response = await client.post(
-        f"/oil-gas-fields/{resource.id}/sources", json=_source_body()
+        f"/facilities/{resource.id}/sources", json=_source_body()
     )
 
     assert response.status_code == 200
@@ -58,6 +58,6 @@ async def test_maps_action_errors_to_status_codes(client, mock_uow, error, statu
     ) as mock_actions:
         mock_actions.create_and_attach_source = AsyncMock(side_effect=error)
 
-        response = await client.post("/oil-gas-fields/1/sources", json=_source_body())
+        response = await client.post("/facilities/1/sources", json=_source_body())
 
     assert response.status_code == status

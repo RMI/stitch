@@ -81,9 +81,9 @@ def test_startup_fails_when_auth_disabled_in_production():
     ("granted", "required", "allowed"),
     [
         ({RESOURCE_READ, RESOURCE_WRITE}, [RESOURCE_READ, RESOURCE_WRITE], True),
-        ({"source:read:wm"}, [SOURCE_READ_ANY], True),
+        ({"source:read:lmop"}, [SOURCE_READ_ANY], True),
         ({RESOURCE_READ}, [SOURCE_READ_ANY], False),
-        ({SOURCE_READ_ANY}, ["source:read:wm"], False),
+        ({SOURCE_READ_ANY}, ["source:read:lmop"], False),
     ],
 )
 def test_check_permissions(granted, required, allowed):
@@ -122,7 +122,7 @@ async def test_auth0_provider_maps_claims(monkeypatch, identity, email):
         "sub": "auth0|1",
         "name": "U",
         "permissions": [RESOURCE_READ],
-        "scope": "openid source:read:wm",
+        "scope": "openid source:read:lmop",
         **identity,
     }
     provider = _auth0_provider(monkeypatch, raw)
@@ -178,8 +178,8 @@ def test_licensed_sources_keeps_only_known_source_reads():
         sub="test|user",
         permissions=frozenset(
             {
-                "source:read:gem",
-                "source:read:wm",
+                "source:read:osm",
+                "source:read:lmop",
                 "source:read:bogus",
                 SOURCE_READ_ANY,
                 SOURCE_WRITE,
@@ -187,7 +187,7 @@ def test_licensed_sources_keeps_only_known_source_reads():
             }
         ),
     )
-    assert licensed_sources(claims) == {"gem", "wm"}
+    assert licensed_sources(claims) == {"osm", "lmop"}
 
 
 @pytest.mark.anyio

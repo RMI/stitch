@@ -580,7 +580,7 @@ function SourceRow({ source }) {
     isLoading,
     isError,
     error,
-  } = useSourceDetail("oil-gas-field-sources", source.id, hasId);
+  } = useSourceDetail("facility-sources", source.id, hasId);
 
   const sourceLabel = SOURCE_LABELS[source.source] ?? source.source;
   const sourceRecord = sourceDetail?.source_record ?? null;
@@ -717,7 +717,7 @@ export default function ResourceDetailPage() {
   const location = useLocation();
   const numericId = Number(id);
   const validId = Number.isFinite(numericId);
-  const endpoint = "oil-gas-fields";
+  const endpoint = "facilities";
   // STIT-418: set by the redirect below when a merged-away id is bounced to its
   // canonical resource. Ephemeral by design — it lives in router state, so a
   // fresh load, refresh, or new tab of this URL carries none and shows no

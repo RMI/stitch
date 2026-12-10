@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import HTTPException
 from starlette.status import HTTP_404_NOT_FOUND
-from stitch.ogsi.model import OGFieldListItemView, OilGasFieldBase
+from stitch.ogsi.model import FacilityListItemView, WasteFacilityBase
 
 
 from tests.factories import ResourceCreateFactory, SourceFactory
@@ -26,13 +26,13 @@ class TestGetResourceUnit:
         expected = og_res_fact(
             id=42,
             empty=False,
-            view=OilGasFieldBase(name="Found Resource", country="USA"),
+            view=WasteFacilityBase(name="Found Resource", country="USA"),
         )
 
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.get_resolved = AsyncMock(return_value=expected)
 
-            response = await client.get("/oil-gas-fields/42")
+            response = await client.get("/facilities/42")
 
         assert response.status_code == 200
         view_data = response.json()
@@ -53,7 +53,7 @@ class TestGetResourceUnit:
                 )
             )
 
-            response = await client.get("/oil-gas-fields/999")
+            response = await client.get("/facilities/999")
 
         assert response.status_code == 404
         assert "999" in response.json()["detail"]
@@ -72,16 +72,16 @@ class TestCreateResourceUnit:
         source_maker: SourceFactory,
     ):
         """POST /resources/ calls repo.create with user and data."""
-        src = source_maker(id=1, source="wm")
+        src = source_maker(id=1, source="lmop")
         expected = og_res_fact(id=123, source_data=[src])
-        in_src = source_maker(source="wm", name="New Resource")
+        in_src = source_maker(source="lmop", name="New Resource")
         resource_in = og_res_fact(empty=True, source_data=[in_src])
 
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.create = AsyncMock(return_value=expected)
 
             response = await client.post(
-                "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+                "/facilities/", json=resource_in.model_dump(mode="json")
             )
 
         assert response.status_code == 200
@@ -100,16 +100,16 @@ class TestCreateResourceUnit:
         og_res_fact: ResourceCreateFactory,
     ):
         """POST /resources/ returns the created resource entity."""
-        src = source_maker(id=1, source="wm", name="Created Resource")
+        src = source_maker(id=1, source="lmop", name="Created Resource")
         expected = og_res_fact(id=456, source_data=[src])
-        src_in = source_maker(managed=False, source="wm", name="Created Resource")
+        src_in = source_maker(managed=False, source="lmop", name="Created Resource")
         resource_in = og_res_fact(empty=True, source_data=[src_in])
 
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.create = AsyncMock(return_value=expected)
 
             response = await client.post(
-                "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+                "/facilities/", json=resource_in.model_dump(mode="json")
             )
 
         assert response.status_code == 200
@@ -124,13 +124,13 @@ class TestCreateResourceUnit:
     async def test_validates_request_body(self, client, mock_uow):
         """POST /resources/ returns 422 for invalid request body with bad source_data."""
 
-        response = await client.post("/oil-gas-fields/", json={"label": 123})
+        response = await client.post("/facilities/", json={"label": 123})
 
         assert response.status_code == 422
 
 
 class TestGetAllResourcesUnit:
-    """Unit tests for GET /oil-gas-fields/ paginated endpoint."""
+    """Unit tests for GET /facilities/ paginated endpoint."""
 
     @pytest.mark.anyio
     async def test_returns_paginated_response(
@@ -138,12 +138,12 @@ class TestGetAllResourcesUnit:
         client,
         mock_uow,
     ):
-        """GET /oil-gas-fields/ returns envelope with items and metadata."""
+        """GET /facilities/ returns envelope with items and metadata."""
         list_items = [
-            OGFieldListItemView(
+            FacilityListItemView(
                 id=i,
-                data=OilGasFieldBase(name=f"R{i}", country=None),
-                provenance={"name": "rmi"},
+                data=WasteFacilityBase(name=f"R{i}", country=None),
+                provenance={"name": "ghgrp"},
             )
             for i in range(10, 13)
         ]
@@ -151,7 +151,7 @@ class TestGetAllResourcesUnit:
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.query = AsyncMock(return_value=(list_items, 3))
 
-            response = await client.get("/oil-gas-fields/")
+            response = await client.get("/facilities/")
 
         assert response.status_code == 200
         data = response.json()
@@ -166,12 +166,12 @@ class TestGetAllResourcesUnit:
         client,
         mock_uow,
     ):
-        """GET /oil-gas-fields/?page=2&page_size=10 passes params to query."""
+        """GET /facilities/?page=2&page_size=10 passes params to query."""
 
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.query = AsyncMock(return_value=([], 0))
 
-            response = await client.get("/oil-gas-fields/?page=2&page_size=10")
+            response = await client.get("/facilities/?page=2&page_size=10")
 
         assert response.status_code == 200
         mock_repo.query.assert_awaited_once()
@@ -189,7 +189,7 @@ class TestListResourcesMultiValueFiltersUnit:
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.query = AsyncMock(return_value=([], 0))
 
-            response = await client.get("/oil-gas-fields/?country=NOR&country=SAU")
+            response = await client.get("/facilities/?country=NOR&country=SAU")
 
         assert response.status_code == 200
         params = mock_repo.query.call_args.kwargs["params"]
@@ -202,39 +202,39 @@ class TestListResourcesMultiValueFiltersUnit:
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.query = AsyncMock(return_value=([], 0))
 
-            response = await client.get("/oil-gas-fields/?country=NOR")
+            response = await client.get("/facilities/?country=NOR")
 
         assert response.status_code == 200
         assert mock_repo.query.call_args.kwargs["params"].country == ["NOR"]
 
 
 class TestGetResourceFilterOptionsUnit:
-    """Unit tests for GET /oil-gas-fields/filter-options endpoint."""
+    """Unit tests for GET /facilities/filter-options endpoint."""
 
     @pytest.mark.anyio
     async def test_returns_filter_options(self, client, mock_uow):
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.filter_options = AsyncMock(
                 return_value=dict(
-                    basin=["Permian"],
+                    operator=["Permian"],
                     country=["CAN", "USA"],
-                    field_status=[],
-                    primary_hydrocarbon_group=[],
-                    region=["North America"],
-                    state_province=["Alberta", "Texas"],
+                    facility_status=[],
+                    waste_depth=[],
+                    facility_type=["Dumpsite"],
+                    owner=["Alberta", "Texas"],
                 )
             )
 
-            response = await client.get("/oil-gas-fields/filter-options")
+            response = await client.get("/facilities/filter-options")
 
         assert response.status_code == 200
         assert response.json() == {
-            "basin": ["Permian"],
+            "operator": ["Permian"],
             "country": ["CAN", "USA"],
-            "field_status": [],
-            "primary_hydrocarbon_group": [],
-            "region": ["North America"],
-            "state_province": ["Alberta", "Texas"],
+            "facility_status": [],
+            "waste_depth": [],
+            "facility_type": ["Dumpsite"],
+            "owner": ["Alberta", "Texas"],
         }
 
     @pytest.mark.anyio
@@ -246,22 +246,22 @@ class TestGetResourceFilterOptionsUnit:
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.filter_options = AsyncMock(
                 return_value=dict(
-                    basin=[],
+                    operator=[],
                     country=["CAN", "USA"],
-                    field_status=[],
-                    primary_hydrocarbon_group=[],
-                    region=[],
-                    state_province=[],
+                    facility_status=[],
+                    facility_type=[],
+                    waste_depth=[],
+                    owner=[],
                 )
             )
 
-            response = await client.get("/oil-gas-fields/filter-options")
+            response = await client.get("/facilities/filter-options")
 
         assert response.status_code == 200
         mock_repo.filter_options.assert_awaited_once()
         call_kwargs = mock_repo.filter_options.call_args.kwargs
         assert call_kwargs["licensed_sources"] == frozenset(
-            {"rmi", "gem", "wm", "ccr", "alb", "bc", "nor", "llm"}
+            {"ghgrp", "osm", "lmop", "waste_atlas", "llm"}
         )
 
     @pytest.mark.anyio
@@ -271,24 +271,24 @@ class TestGetResourceFilterOptionsUnit:
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.filter_options = AsyncMock(
                 return_value=dict(
-                    basin=[],
+                    operator=[],
                     country=[],
-                    field_status=[],
-                    primary_hydrocarbon_group=[],
-                    region=[],
-                    state_province=[],
+                    facility_status=[],
+                    facility_type=[],
+                    waste_depth=[],
+                    owner=[],
                 )
             )
 
             response = await client.get(
-                "/oil-gas-fields/filter-options"
-                "?country=NOR&country=SAU&state_province=Alberta&q=ghawar"
+                "/facilities/filter-options"
+                "?country=NOR&country=SAU&owner=Alberta&q=ghawar"
             )
 
         assert response.status_code == 200
         params = mock_repo.filter_options.call_args.kwargs["params"]
         assert params.country == ["NOR", "SAU"]
-        assert params.state_province == ["Alberta"]
+        assert params.owner == ["Alberta"]
         assert params.q == "ghawar"
 
     @pytest.mark.anyio
@@ -298,16 +298,16 @@ class TestGetResourceFilterOptionsUnit:
         with patch("stitch.api.routers.oil_gas_fields.resource_actions") as mock_repo:
             mock_repo.filter_options = AsyncMock(
                 return_value=dict(
-                    basin=[],
+                    operator=[],
                     country=[],
-                    field_status=[],
-                    primary_hydrocarbon_group=[],
-                    region=[],
-                    state_province=[],
+                    facility_status=[],
+                    facility_type=[],
+                    waste_depth=[],
+                    owner=[],
                 )
             )
 
-            response = await client.get("/oil-gas-fields/filter-options")
+            response = await client.get("/facilities/filter-options")
 
         assert response.status_code == 200
         params = mock_repo.filter_options.call_args.kwargs["params"]

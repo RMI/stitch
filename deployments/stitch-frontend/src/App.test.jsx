@@ -208,7 +208,7 @@ describe("App", () => {
       expect(screen.getByText("Sort: Name descending")).toBeInTheDocument();
       expect(screen.getByLabelText("Search resources")).toHaveValue("ghawar");
       expect(useResources).toHaveBeenLastCalledWith(
-        "oil-gas-fields",
+        "facilities",
         expect.objectContaining({
           page: 2,
           q: "ghawar",

@@ -559,7 +559,7 @@ describe("ResourceDetailPage", () => {
     });
 
     const { unmount } = renderWithQueryClient(<ResourceDetailPage />);
-    expect(useResourceDetail).toHaveBeenCalledWith("oil-gas-fields", 1, true);
+    expect(useResourceDetail).toHaveBeenCalledWith("facilities", 1, true);
     // Unmount before re-rendering: mockedRouteId is a shared module variable
     // read fresh by the mocked useParams() on every render, so a still-mounted
     // first instance would pick up the new value on any later re-render and
@@ -573,7 +573,7 @@ describe("ResourceDetailPage", () => {
     mockedRouteId = "not-a-number";
     renderWithQueryClient(<ResourceDetailPage />);
     expect(useResourceDetail).toHaveBeenLastCalledWith(
-      "oil-gas-fields",
+      "facilities",
       NaN,
       false,
     );
@@ -647,7 +647,7 @@ describe("ResourceDetailPage", () => {
         },
       },
       expect.any(Function),
-      "oil-gas-fields",
+      "facilities",
     );
     expect(
       await screen.findByText("Source added to resource."),
@@ -655,7 +655,7 @@ describe("ResourceDetailPage", () => {
     // The attach changes the resource's coalesced data, so everything cached
     // under the endpoint refreshes.
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["oil-gas-fields"],
+      queryKey: ["facilities"],
     });
     expect(mockNavigate).not.toHaveBeenCalled();
   });
@@ -928,7 +928,7 @@ describe("ResourceDetailPage", () => {
         1,
         field,
         expect.any(Function),
-        "oil-gas-fields",
+        "facilities",
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     }
@@ -1159,7 +1159,7 @@ describe("ResourceDetailPage", () => {
     renderWithQueryClient(<ResourceDetailPage />);
 
     expect(mockNavigate).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith("/oil-gas-fields/456", {
+    expect(mockNavigate).toHaveBeenCalledWith("/facilities/456", {
       replace: true,
       state: { redirectedFrom: 123 },
     });
@@ -1232,7 +1232,7 @@ describe("ResourceDetailPage", () => {
     renderWithQueryClient(<ResourceDetailPage />);
 
     expect(mockNavigate).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith("/oil-gas-fields/456", {
+    expect(mockNavigate).toHaveBeenCalledWith("/facilities/456", {
       replace: true,
       state: { redirectedFrom: 123 },
     });

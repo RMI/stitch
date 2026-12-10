@@ -21,15 +21,15 @@ from stitch.llm import main as main_module
 from stitch.llm.main import app
 from stitch.llm.routers import oil_gas_fields as route_module
 from stitch.llm.settings import Settings
-from stitch.ogsi.model import GemSource, OGFieldDetailView, SourceRecord
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model import GemSource, FacilityDetailView, SourceRecord
+from stitch.ogsi.model.og_field import WasteFacilityBase
 from datetime import UTC, datetime
 
 
-def make_detail_view(**data) -> OGFieldDetailView:
-    return OGFieldDetailView(
+def make_detail_view(**data) -> FacilityDetailView:
+    return FacilityDetailView(
         id=42,
-        data=OilGasFieldBase(name="Alpha", country="USA", **data),
+        data=WasteFacilityBase(name="Alpha", country="USA", **data),
         provenance={},
         source_data=[
             GemSource(
@@ -51,7 +51,7 @@ class FakeStitchApiClient(AbstractAsyncContextManager["FakeStitchApiClient"]):
     def __init__(
         self,
         *,
-        detail_view: OGFieldDetailView | None = None,
+        detail_view: FacilityDetailView | None = None,
         error: Exception | None = None,
     ) -> None:
         self.detail_view = detail_view
@@ -64,7 +64,7 @@ class FakeStitchApiClient(AbstractAsyncContextManager["FakeStitchApiClient"]):
     async def __aexit__(self, exc_type, exc, tb) -> None:
         return None
 
-    async def get_oil_gas_field_detail(self, resource_id: int) -> OGFieldDetailView:
+    async def get_facility_detail(self, resource_id: int) -> FacilityDetailView:
         self.detail_calls.append(resource_id)
         if self.error is not None:
             raise self.error
@@ -180,7 +180,7 @@ def test_get_suggestion_requires_service_permission(
     app.dependency_overrides[get_token_claims] = override_token_claims
 
     with TestClient(app) as client:
-        response = client.get("/api/v1/oil-gas-fields/42?field=basin")
+        response = client.get("/api/v1/facilities/42?field=basin")
 
     app.dependency_overrides.clear()
 
@@ -244,7 +244,7 @@ def test_get_suggestion_returns_validated_value(
         ),
     )
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 200
     body = response.json()
@@ -329,7 +329,7 @@ def test_get_suggestion_runs_when_field_already_populated(
         ),
     )
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 200
     assert response.json()["value"] == "Delaware Basin"
@@ -345,7 +345,7 @@ def test_get_suggestion_maps_stitch_404(
     )
     install_fakes(monkeypatch, stitch_client=stitch_client)
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 404
 
@@ -383,7 +383,7 @@ def test_get_suggestion_maps_missing_azure_config(
         ),
     )
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 503
 
@@ -395,7 +395,7 @@ def test_get_suggestion_returns_placeholder_when_auth_disabled_and_azure_missing
     stitch_client = FakeStitchApiClient(detail_view=make_detail_view(basin=None))
     azure_client = install_fakes(monkeypatch, stitch_client=stitch_client)
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 200
     assert response.json()["value"] == ":warning: placeholder LLM value"
@@ -414,7 +414,7 @@ def test_get_suggestion_returns_null_for_non_string_placeholder_fallback(
     )
     azure_client = install_fakes(monkeypatch, stitch_client=stitch_client)
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=discovery_year")
+    response = test_client.get("/api/v1/facilities/42?field=discovery_year")
 
     assert response.status_code == 200
     assert response.json()["value"] is None
@@ -460,7 +460,7 @@ def test_get_suggestion_maps_invalid_model_output(
         ),
     )
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=location_type")
+    response = test_client.get("/api/v1/facilities/42?field=location_type")
 
     assert response.status_code == 502
 
@@ -479,7 +479,7 @@ def test_get_suggestion_returns_null_when_no_public_citation_found(
         ),
     )
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 200
     assert response.json()["value"] is None
@@ -521,7 +521,7 @@ def test_get_suggestion_returns_null_when_annotations_absent(
         ),
     )
 
-    response = test_client.get("/api/v1/oil-gas-fields/42?field=basin")
+    response = test_client.get("/api/v1/facilities/42?field=basin")
 
     assert response.status_code == 200
     assert response.json()["value"] is None

@@ -10,8 +10,8 @@ from stitch.api.db.model import (
     ResourceModel,
 )
 from stitch.api.entities import (
-    OGFieldQueryParams,
-    OGFieldSortParams,
+    FacilityQueryParams,
+    FacilitySortParams,
     User,
 )
 from tests.utils import make_source_model
@@ -31,67 +31,66 @@ async def seeded_sources(
 
     sources = [
         with_record(
-            "gem",
+            "osm",
             name="Permian Basin",
             country="USA",
-            field_status="Producing",
-            basin="Permian",
-            region="Texas",
-            discovery_year=1920,
+            facility_status="Active",
+            operator="Permian",
+            owner="Texas",
+            opening_year=1920,
         ),
         with_record(
-            "wm",
+            "lmop",
             name="Ghawar",
             country="SAU",
-            field_status="Producing",
-            location_type="Onshore",
-            discovery_year=1948,
+            facility_status="Active",
+            waste_depth="<=5m",
+            opening_year=1948,
         ),
         with_record(
-            "gem",
+            "osm",
             name="Vaca Muerta",
             country="ARG",
-            field_status="Producing",
-            basin="Neuquen",
-            production_conventionality="Unconventional",
+            facility_status="Active",
+            operator="Neuquen",
         ),
         with_record(
-            "rmi",
+            "ghgrp",
             name="Prudhoe Bay",
             country="USA",
-            field_status="Non-Producing",
-            region="Alaska",
-            discovery_year=1968,
+            facility_status="Inactive",
+            owner="Alaska",
+            opening_year=1968,
         ),
         with_record(
-            "wm",
+            "lmop",
             name="Kashagan",
             country="KAZ",
-            field_status="Producing",
-            location_type="Offshore",
-            discovery_year=2000,
+            facility_status="Active",
+            waste_depth=">5m",
+            opening_year=2000,
         ),
         with_record(
-            "gem",
+            "osm",
             name="permskiy basseyn",
             country="RUS",
-            name_local="\u043f\u0435\u0440\u043c\u0441\u043a\u0438\u0439 \u0431\u0430\u0441\u0441\u0435\u0439\u043d",
-            field_status="Abandoned",
+            name_translated="\u043f\u0435\u0440\u043c\u0441\u043a\u0438\u0439 \u0431\u0430\u0441\u0441\u0435\u0439\u043d",
+            facility_status="Inactive",
         ),
         with_record(
             "llm",
             name="Daqing",
             country="CHN",
-            field_status="Producing",
-            discovery_year=1959,
+            facility_status="Active",
+            opening_year=1959,
         ),
         with_record(
-            "gem",
+            "osm",
             name="Permian Delaware",
             country="USA",
-            field_status="Producing",
-            basin="Permian",
-            state_province="New Mexico",
+            facility_status="Active",
+            operator="Permian",
+            owner="New Mexico",
         ),
     ]
     session.add_all(sources)
@@ -117,7 +116,7 @@ async def seeded_sources(
 
 async def _execute(session: AsyncSession, *, licensed_sources=None, **overrides):
     """Run the long-aware source-list query and return coalesced entities + total."""
-    params = OGFieldQueryParams(**overrides)
+    params = FacilityQueryParams(**overrides)
     rows, total = await source_actions.query(
         session, params, licensed_sources=licensed_sources
     )
@@ -168,11 +167,11 @@ class TestBaseQueryExactFilters:
         seeded_integration_session,
         seeded_sources,
     ):
-        """country=USA AND field_status=Producing returns Permian Basin, Permian Delaware."""
+        """country=USA AND facility_status=Producing returns Permian Basin, Permian Delaware."""
         rows, total = await _execute(
             seeded_integration_session,
             country=["USA"],
-            field_status=["Producing"],
+            facility_status=["Active"],
         )
         names = {r.name for r in rows}
         assert total == 2
@@ -231,17 +230,17 @@ class TestBaseQuerySortAndPagination:
         seeded_integration_session,
         seeded_sources,
     ):
-        """Sort by discovery_year asc, page_size=3 returns first 3 non-null years."""
+        """Sort by opening_year asc, page_size=3 returns first 3 non-null years."""
         rows, total = await _execute(
             seeded_integration_session,
-            sort_by="discovery_year",
+            sort_by="opening_year",
             sort_order="asc",
             page=1,
             page_size=3,
         )
         assert total == 8
         assert len(rows) == 3
-        years = [r.discovery_year for r in rows]
+        years = [r.opening_year for r in rows]
         assert years == [1920, 1948, 1959]
 
     @pytest.mark.anyio
@@ -250,11 +249,11 @@ class TestBaseQuerySortAndPagination:
         seeded_integration_session,
         seeded_sources,
     ):
-        """q=perm + field_status=Producing + sort by name desc + page_size=1."""
+        """q=perm + facility_status=Producing + sort by name desc + page_size=1."""
         rows, total = await _execute(
             seeded_integration_session,
             q="perm",
-            field_status=["Producing"],
+            facility_status=["Active"],
             sort_by="name",
             sort_order="desc",
             page=1,
@@ -266,9 +265,9 @@ class TestBaseQuerySortAndPagination:
 
     @pytest.mark.anyio
     async def test_invalid_sort_field_raises(self):
-        """OGFieldSortParams with invalid sort_by raises ValidationError."""
+        """FacilitySortParams with invalid sort_by raises ValidationError."""
         with pytest.raises(Exception):
-            OGFieldSortParams(sort_by="owners")
+            FacilitySortParams(sort_by="owners")
 
 
 class TestSourceFilter:
@@ -276,19 +275,19 @@ class TestSourceFilter:
 
     @pytest.mark.anyio
     async def test_single_source(self, seeded_integration_session, seeded_sources):
-        """source=['gem'] returns only the 4 gem rows."""
-        rows, total = await _execute(seeded_integration_session, source=["gem"])
+        """source=['osm'] returns only the 4 gem rows."""
+        rows, total = await _execute(seeded_integration_session, source=["osm"])
         assert total == 4
-        assert {r.source for r in rows} == {"gem"}
+        assert {r.source for r in rows} == {"osm"}
 
     @pytest.mark.anyio
     async def test_multiple_sources(self, seeded_integration_session, seeded_sources):
-        """source=['gem','wm'] returns the 4 gem + 2 wm rows."""
+        """source=['osm','lmop'] returns the 4 gem + 2 wm rows."""
         rows, total = await _execute(
-            seeded_integration_session, source=["gem", "wm"], page_size=200
+            seeded_integration_session, source=["osm", "lmop"], page_size=200
         )
         assert total == 6
-        assert {r.source for r in rows} == {"gem", "wm"}
+        assert {r.source for r in rows} == {"osm", "lmop"}
 
 
 class TestLicensedSourcesGating:
@@ -301,11 +300,11 @@ class TestLicensedSourcesGating:
         """Only gem rows survive even though params.source defaults to all four."""
         rows, total = await _execute(
             seeded_integration_session,
-            licensed_sources=["gem"],
+            licensed_sources=["osm"],
             page_size=200,
         )
         assert total == 4
-        assert {r.source for r in rows} == {"gem"}
+        assert {r.source for r in rows} == {"osm"}
         assert "Ghawar" not in {r.name for r in rows}  # wm row is hidden
 
 
@@ -314,8 +313,8 @@ class TestNarrowingProofs:
 
     @pytest.mark.anyio
     async def test_filter_by_basin(self, seeded_integration_session, seeded_sources):
-        """basin=Permian proves basin is pivoted (two Permian rows)."""
-        rows, total = await _execute(seeded_integration_session, basin=["Permian"])
+        """operator=Permian proves operator is pivoted (two Permian rows)."""
+        rows, total = await _execute(seeded_integration_session, operator=["Permian"])
         assert total == 2
         assert {r.name for r in rows} == {"Permian Basin", "Permian Delaware"}
 
@@ -323,15 +322,15 @@ class TestNarrowingProofs:
     async def test_sort_by_discovery_year_nulls_last(
         self, seeded_integration_session, seeded_sources
     ):
-        """discovery_year sorts numerically (from value_num) with NULLs last."""
+        """opening_year sorts numerically (from value_num) with NULLs last."""
         rows, total = await _execute(
             seeded_integration_session,
-            sort_by="discovery_year",
+            sort_by="opening_year",
             sort_order="asc",
             page_size=200,
         )
         assert total == 8
-        years = [r.discovery_year for r in rows]
+        years = [r.opening_year for r in rows]
         assert years == [1920, 1948, 1959, 1968, 2000, None, None, None]
 
     @pytest.mark.anyio
@@ -357,10 +356,10 @@ async def tiebreak_sources(
     years = [2000, 2000, None, 1990, None, 2000]
     sources = [
         make_source_model(
-            source="gem",
+            source="osm",
             created_by_id=test_user.id,
             name=f"S{i}",
-            discovery_year=year,
+            opening_year=year,
         )
         for i, year in enumerate(years)
     ]
@@ -394,7 +393,7 @@ class TestDeterministicTiebreak:
         sources, years = tiebreak_sources
         rows, total = await _execute(
             seeded_integration_session,
-            sort_by="discovery_year",
+            sort_by="opening_year",
             sort_order="asc",
             page_size=200,
         )
@@ -420,7 +419,7 @@ class TestSortBySource:
     ):
         # sort_by=source is outside the SortableField Literal, so bypass
         # validation via assignment (pydantic does not re-validate on set).
-        params = OGFieldQueryParams(page_size=200)
+        params = FacilityQueryParams(page_size=200)
         params.sort_by = "source"
         params.sort_order = "asc"
         rows, total = await source_actions.query(seeded_integration_session, params)

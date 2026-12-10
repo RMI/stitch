@@ -1,7 +1,7 @@
 """Per-resource, per-field, per-source-record priority overrides.
 
 Lets a curator re-rank the sources for a *single field* of a resource, overriding
-the global defaults in ``og_field_source_priority``. The override is keyed on the
+the global defaults in ``facility_source_priority``. The override is keyed on the
 value grain ``(resource_id, source_pk, colname)`` -- a specific source *record*
 (``source_pk``) for a specific field (``colname``) -- so two records from the same
 source can be ranked independently, and reordering one field never touches another.
@@ -20,7 +20,7 @@ who last set the current ordering, not a history of prior winners.
 
 from sqlalchemy import CheckConstraint, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from stitch.api.entities import User as UserEntity
 
@@ -30,28 +30,28 @@ from .oil_gas_field_source_value import ATTRIBUTE_NAMES
 from .types import PORTABLE_BIGINT
 
 
-class OGFieldResourceSourcePriority(TimestampMixin, UserAuditMixin, Base):
-    __tablename__ = "og_field_resource_source_priority"
+class FacilityResourceSourcePriority(TimestampMixin, UserAuditMixin, Base):
+    __tablename__ = "facility_resource_source_priority"
 
     resource_id: Mapped[int] = mapped_column(
         PORTABLE_BIGINT,
-        ForeignKey("og_field_resources.id", ondelete="CASCADE"),
+        ForeignKey("facility_resources.id", ondelete="CASCADE"),
         primary_key=True,
     )
     # The specific source record ranked, not just its source class -- two records
     # from the same source (e.g. two WoodMac rows) can be ranked independently.
     source_pk: Mapped[int] = mapped_column(
         PORTABLE_BIGINT,
-        ForeignKey("oil_gas_field_sources.id", ondelete="CASCADE"),
+        ForeignKey("facility_sources.id", ondelete="CASCADE"),
         primary_key=True,
     )
     # The field this override applies to; overrides are per-field.
     colname: Mapped[str] = mapped_column(String(50), primary_key=True)
     # Kept (not part of the grain) as a ranking tiebreak and a known-source-key
     # guarantee via the FK to the default-priority table.
-    source: Mapped[OGSISrcKey] = mapped_column(
-        String(10),
-        ForeignKey("og_field_source_priority.source"),
+    source: Mapped[FacilitySrcKey] = mapped_column(
+        String(32),
+        ForeignKey("facility_source_priority.source"),
         nullable=False,
     )
     # Not globally unique (unlike the default table): different resources/fields may
@@ -73,7 +73,7 @@ class OGFieldResourceSourcePriority(TimestampMixin, UserAuditMixin, Base):
         *,
         created_by: UserEntity,
         resource_id: int,
-        source: OGSISrcKey,
+        source: FacilitySrcKey,
         source_pk: int,
         colname: str,
         priority: int,

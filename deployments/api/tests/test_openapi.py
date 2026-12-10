@@ -25,22 +25,22 @@ def test_openapi_exposes_client_library_contract():
     assert "/api/v1/health" in paths
     assert "get" in paths["/api/v1/health"]
 
-    assert "/api/v1/oil-gas-fields/" in paths
-    list_operation = paths["/api/v1/oil-gas-fields/"]["get"]
-    create_operation = paths["/api/v1/oil-gas-fields/"]["post"]
+    assert "/api/v1/facilities/" in paths
+    list_operation = paths["/api/v1/facilities/"]["get"]
+    create_operation = paths["/api/v1/facilities/"]["post"]
 
     assert "parameters" in list_operation
     assert create_operation["requestBody"]["content"]["application/json"]["schema"]
 
-    assert "/api/v1/oil-gas-fields/{id}/detail" in paths
-    detail_operation = paths["/api/v1/oil-gas-fields/{id}/detail"]["get"]
-    assert "/api/v1/oil-gas-field-sources/{id}/detail" in paths
-    assert "/api/v1/oil-gas-field-sources/" in paths
+    assert "/api/v1/facilities/{id}/detail" in paths
+    detail_operation = paths["/api/v1/facilities/{id}/detail"]["get"]
+    assert "/api/v1/facility-sources/{id}/detail" in paths
+    assert "/api/v1/facility-sources/" in paths
 
-    assert "/api/v1/oil-gas-fields/merge-candidates" in paths
-    merge_operation = paths["/api/v1/oil-gas-fields/merge-candidates"]["post"]
+    assert "/api/v1/facilities/merge-candidates" in paths
+    merge_operation = paths["/api/v1/facilities/merge-candidates"]["post"]
     assert merge_operation["requestBody"]["content"]["application/json"]["schema"]
-    source_create_operation = paths["/api/v1/oil-gas-field-sources/"]["post"]
+    source_create_operation = paths["/api/v1/facility-sources/"]["post"]
     source_create_schema = source_create_operation["requestBody"]["content"][
         "application/json"
     ]["schema"]
@@ -66,7 +66,7 @@ def test_openapi_exposes_client_library_contract():
 
     # STIT-418: the single-resource read views expose the redirect flag so a
     # client can tell the returned resource is not the one it requested.
-    get_operation = paths["/api/v1/oil-gas-fields/{id}"]["get"]
+    get_operation = paths["/api/v1/facilities/{id}"]["get"]
     get_schema = get_operation["responses"]["200"]["content"]["application/json"][
         "schema"
     ]
@@ -84,5 +84,5 @@ def test_openapi_declares_bearer_auth_on_protected_routes():
     assert schema["components"]["securitySchemes"] == {
         "HTTPBearer": {"type": "http", "scheme": "bearer"}
     }
-    assert paths["/api/v1/oil-gas-fields/"]["get"]["security"] == [{"HTTPBearer": []}]
+    assert paths["/api/v1/facilities/"]["get"]["security"] == [{"HTTPBearer": []}]
     assert "security" not in paths["/api/v1/health"]["get"]

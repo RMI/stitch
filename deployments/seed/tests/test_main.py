@@ -33,7 +33,7 @@ class FakeAsyncStitchClient:
     async def wait_for_health(self, retries: int = 30, delay: float = 2.0) -> None:
         self.wait_calls.append((retries, delay))
 
-    async def create_oil_gas_field(self, payload: dict) -> dict:
+    async def create_facility(self, payload: dict) -> dict:
         self.create_calls.append(payload)
         if self.create_error is not None:
             raise self.create_error
@@ -111,7 +111,7 @@ async def test_run_propagates_shared_client_failures(
             base_url,
             timeout=timeout,
             headers_provider=headers_provider,
-            create_error=StitchAPIError("POST /oil-gas-fields/ failed with status 500"),
+            create_error=StitchAPIError("POST /facilities/ failed with status 500"),
         )
         created_clients.append(client)
         return client

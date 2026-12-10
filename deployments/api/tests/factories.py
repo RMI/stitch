@@ -6,56 +6,26 @@ from polyfactory.factories.pydantic_factory import ModelFactory
 
 
 from stitch.ogsi.model import (
-    OGFieldResource,
-    OGFieldSource,
-    OilGasOperator,
-    OilGasOwner,
-    OilGasFieldBase,
+    FacilityResource,
+    FacilitySource,
+    WasteFacilityBase,
 )
 
 
-EMPTY_OG_FIELD_BASE = OilGasFieldBase(name=None, country=None)
-DEFAULT_OG_FIELD_BASE = OilGasFieldBase(name="Default OGFieldBase Name", country="USA")
+EMPTY_FACILITY_BASE = WasteFacilityBase(name=None, country=None)
+DEFAULT_FACILITY_BASE = WasteFacilityBase(
+    name="Default FacilityBase Name", country="USA"
+)
 
-type ResourceCreateFactory = Callable[..., OGFieldResource]
-type SourceFactory = Callable[..., OGFieldSource]
+type ResourceCreateFactory = Callable[..., FacilityResource]
+type SourceFactory = Callable[..., FacilitySource]
 
 
-def _construct_str_vals(num: int, attr_: str, parent: str = "OilGasFieldBase"):
+def _construct_str_vals(num: int, attr_: str, parent: str = "WasteFacilityBase"):
     return [f"{parent} {attr_} {i}" for i in range(1, num + 1)]
 
 
-class OGFieldOperatorFactory(ModelFactory[OilGasOperator]):
-    __allow_none_optionals__ = True
-    __set_as_default_factory_for_type__ = True
-
-    name = Use(
-        ModelFactory.__random__.choice,
-        _construct_str_vals(3, "name", "OilGasFieldBase.Operator"),
-    )
-
-    @classmethod
-    def stake(cls) -> float:
-        v = ModelFactory.__random__.random() * 100
-        return round(v, ndigits=3)
-
-
-class OGFieldOwnerFactory(ModelFactory[OilGasOwner]):
-    __allow_none_optionals__ = True
-    __set_as_default_factory_for_type__ = True
-
-    name = Use(
-        ModelFactory.__random__.choice,
-        _construct_str_vals(3, "name", "OilGasFieldBase.Owner"),
-    )
-
-    @classmethod
-    def stake(cls) -> float:
-        v = ModelFactory.__random__.random() * 100
-        return round(v, ndigits=3)
-
-
-class OGFieldBaseFactory(ModelFactory[OilGasFieldBase]):
+class FacilityBaseFactory(ModelFactory[WasteFacilityBase]):
     __random_seed__ = 1
     __by_name__ = True
     __allow_none_optionals__ = True
@@ -69,26 +39,21 @@ class OGFieldBaseFactory(ModelFactory[OilGasFieldBase]):
         _construct_str_vals(3, "name"),
     )
     country = Use(ModelFactory.__random__.choice, ["USA", "CAN", "RUS", "BRA"])
-    name_local = Use(
+    name_translated = Use(
         ModelFactory.__random__.choice,
-        _construct_str_vals(2, "name_local"),
+        _construct_str_vals(2, "name_translated"),
     )
-    state_province = Use(
+    operator = Use(
         ModelFactory.__random__.choice,
-        ["CA", "ON", "Le Favre", "Rio"],
+        _construct_str_vals(3, "operator"),
     )
-    region = Use(
+    owner = Use(
         ModelFactory.__random__.choice,
-        _construct_str_vals(3, "region"),
-    )
-    basin = Use(ModelFactory.__random__.choice, _construct_str_vals(3, "basin"))
-    reservoir_formation = Use(
-        ModelFactory.__random__.choice,
-        _construct_str_vals(3, "reservoir_formation"),
+        _construct_str_vals(3, "owner"),
     )
 
 
-class ResourceFactory(ModelFactory[OGFieldResource]):
+class ResourceFactory(ModelFactory[FacilityResource]):
     __random_seed__ = 1
     __by_name__ = True
     __allow_none_optionals__ = True

@@ -17,7 +17,7 @@ describe("resourceQueries.list", () => {
 // it. This guards that invariant: break it here and invalidation silently
 // stops reaching whichever factory's key no longer starts with [endpoint].
 describe("resourceQueries key prefixes", () => {
-  const endpoint = "oil-gas-fields";
+  const endpoint = "facilities";
   const cases = [
     ["list", () => resourceQueries.list(config, endpoint, 1, 10, {})],
     ["filterOptions", () => resourceQueries.filterOptions(config, endpoint)],

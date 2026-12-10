@@ -37,29 +37,29 @@ from stitch.api.entities import (
     MergeCandidateQueryParams,
     MergeCandidateReviewRequest,
     MergeCandidateView,
-    OGFieldFilterOptionsResponse,
-    OGFieldFilterParams,
-    OGFieldQueryParams,
+    FacilityFilterOptionsResponse,
+    FacilityFilterParams,
+    FacilityQueryParams,
     PaginatedResponse,
     SetFieldPriorityRequest,
 )
 from stitch.ogsi.model import (
-    OGFieldDetailView,
-    OGFieldListItemView,
-    OGFieldName,
-    OGFieldResource,
-    OGFieldResourceView,
-    OGFieldSource,
-    OGFieldSourceValueView,
-    OGFieldSourceView,
-    OGFieldView,
+    FacilityDetailView,
+    FacilityListItemView,
+    FacilityAttributeName,
+    FacilityResource,
+    FacilityResourceView,
+    FacilitySource,
+    FacilitySourceValueView,
+    FacilitySourceView,
+    FacilityView,
 )
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
-    prefix="/oil-gas-fields",
-    tags=["oil_gas_fields"],
+    prefix="/facilities",
+    tags=["facilities"],
     responses={404: {"description": "Not found"}},
 )
 
@@ -69,8 +69,8 @@ async def get_all_resources(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
-    params: Annotated[OGFieldQueryParams, Query()],
-) -> PaginatedResponse[OGFieldListItemView]:
+    params: Annotated[FacilityQueryParams, Query()],
+) -> PaginatedResponse[FacilityListItemView]:
     items, total_count = await resource_actions.query(
         session=uow.session,
         params=params,
@@ -86,19 +86,19 @@ async def get_all_resources(
 
 # Must stay above GET /{id}: Starlette matches routes in declaration order, so a
 # later static path would be swallowed by the id route.
-@router.get("/filter-options", response_model=OGFieldFilterOptionsResponse)
+@router.get("/filter-options", response_model=FacilityFilterOptionsResponse)
 async def get_resource_filter_options(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user())],
-    params: Annotated[OGFieldFilterParams, Query()],
-) -> OGFieldFilterOptionsResponse:
+    params: Annotated[FacilityFilterParams, Query()],
+) -> FacilityFilterOptionsResponse:
     opts = await resource_actions.filter_options(
         session=uow.session,
         params=params,
         licensed_sources=licensed_sources(user.claims),
     )
-    return OGFieldFilterOptionsResponse(**opts)
+    return FacilityFilterOptionsResponse(**opts)
 
 
 @router.get(
@@ -278,7 +278,7 @@ async def deny_merge_candidate(
         )
 
 
-def _requested_resource_id(requested_id: int, resolved: OGFieldResource) -> int | None:
+def _requested_resource_id(requested_id: int, resolved: FacilityResource) -> int | None:
     """The originally-requested id when the resolver returned a different resource
     (i.e. the request was redirected through a merge); ``None`` otherwise."""
     return requested_id if resolved.id != requested_id else None
@@ -286,15 +286,15 @@ def _requested_resource_id(requested_id: int, resolved: OGFieldResource) -> int 
 
 @router.get(
     "/{id}",
-    response_model=OGFieldView,
+    response_model=FacilityView,
 )
 async def get_resource(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
     id: int,
-) -> OGFieldView:
-    res: OGFieldResource = await resource_actions.get_resolved(
+) -> FacilityView:
+    res: FacilityResource = await resource_actions.get_resolved(
         session=uow.session, id=id, licensed_sources=licensed_sources(user.claims)
     )
     return resource_to_view(
@@ -304,15 +304,15 @@ async def get_resource(
 
 @router.get(
     "/{id}/detail",
-    response_model=OGFieldDetailView,
+    response_model=FacilityDetailView,
 )
 async def get_resource_detail(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
     id: int,
-) -> OGFieldDetailView:
-    res: OGFieldResource = await resource_actions.get_resolved(
+) -> FacilityDetailView:
+    res: FacilityResource = await resource_actions.get_resolved(
         session=uow.session, id=id, licensed_sources=licensed_sources(user.claims)
     )
     return resource_to_detail_view(
@@ -322,15 +322,15 @@ async def get_resource_detail(
 
 @router.get(
     "/{id}/fields/{field}/sources",
-    response_model=list[OGFieldSourceValueView],
+    response_model=list[FacilitySourceValueView],
 )
 async def get_field_source_values(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
     id: int,
-    field: OGFieldName,
-) -> list[OGFieldSourceValueView]:
+    field: FacilityAttributeName,
+) -> list[FacilitySourceValueView]:
     return await resource_actions.field_source_values(
         session=uow.session,
         id=id,
@@ -346,7 +346,7 @@ async def get_field_source_values(
 # picture. (Scoped to this endpoint for now; other write actions to follow.)
 @router.put(
     "/{id}/fields/{field}/sources/priority",
-    response_model=list[OGFieldSourceValueView],
+    response_model=list[FacilitySourceValueView],
 )
 async def set_field_source_priority(
     *,
@@ -356,9 +356,9 @@ async def set_field_source_priority(
         Depends(require_user(RESOURCE_WRITE, *SOURCE_READ_PERMISSIONS)),
     ],
     id: int,
-    field: OGFieldName,
+    field: FacilityAttributeName,
     request: SetFieldPriorityRequest,
-) -> list[OGFieldSourceValueView]:
+) -> list[FacilitySourceValueView]:
     try:
         return await resource_actions.set_field_source_priority(
             session=uow.session,
@@ -389,14 +389,14 @@ async def set_field_source_priority(
 
 @router.post(
     "/",
-    response_model=OGFieldResourceView,
+    response_model=FacilityResourceView,
 )
 async def create_resource(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_WRITE))],
-    resource_in: OGFieldResource,
-) -> OGFieldResourceView:
+    resource_in: FacilityResource,
+) -> FacilityResourceView:
     return await resource_actions.create(
         session=uow.session, user=user, resource=resource_in
     )
@@ -404,7 +404,7 @@ async def create_resource(
 
 @router.post(
     "/{id}/sources",
-    response_model=OGFieldSourceView,
+    response_model=FacilitySourceView,
 )
 async def create_and_attach_source(
     *,
@@ -413,8 +413,8 @@ async def create_and_attach_source(
         AuthenticatedUser, Depends(require_user(RESOURCE_WRITE, SOURCE_WRITE))
     ],
     id: int,
-    source: OGFieldSource,
-) -> OGFieldSourceView:
+    source: FacilitySource,
+) -> FacilitySourceView:
     """Create a new source and attach it to resource ``id`` in one step.
 
     The source body must not carry an ``id`` (it is always created). Requires

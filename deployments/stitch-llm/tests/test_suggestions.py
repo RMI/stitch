@@ -10,15 +10,15 @@ from stitch.llm.suggestions import (
     parse_field_suggestion_response,
     sanitize_and_validate_suggested_value,
 )
-from stitch.ogsi.model import GemSource, OGFieldDetailView, SourceRecord
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model import GemSource, FacilityDetailView, SourceRecord
+from stitch.ogsi.model.og_field import WasteFacilityBase
 from datetime import UTC, datetime
 
 
-def make_detail_view(**data) -> OGFieldDetailView:
-    return OGFieldDetailView(
+def make_detail_view(**data) -> FacilityDetailView:
+    return FacilityDetailView(
         id=42,
-        data=OilGasFieldBase(name="Alpha", country="USA", **data),
+        data=WasteFacilityBase(name="Alpha", country="USA", **data),
         provenance={},
         source_data=[
             GemSource(
@@ -72,7 +72,7 @@ def test_build_field_suggestion_input_excludes_source_record_from_prompt() -> No
 
 def test_sanitize_and_validate_suggested_value_trims_strings() -> None:
     value = sanitize_and_validate_suggested_value(
-        detail_data=OilGasFieldBase(name="Alpha", country="USA", basin=None),
+        detail_data=WasteFacilityBase(name="Alpha", country="USA", basin=None),
         field="basin",
         value="  Permian Basin  ",
     )
@@ -82,7 +82,7 @@ def test_sanitize_and_validate_suggested_value_trims_strings() -> None:
 
 def test_sanitize_and_validate_suggested_value_normalizes_enum_case() -> None:
     value = sanitize_and_validate_suggested_value(
-        detail_data=OilGasFieldBase(name="Alpha", country="USA"),
+        detail_data=WasteFacilityBase(name="Alpha", country="USA"),
         field="location_type",
         value=" offshore ",
     )
@@ -93,7 +93,7 @@ def test_sanitize_and_validate_suggested_value_normalizes_enum_case() -> None:
 def test_sanitize_and_validate_suggested_value_rejects_invalid_year() -> None:
     with pytest.raises(ModelOutputError):
         sanitize_and_validate_suggested_value(
-            detail_data=OilGasFieldBase(name="Alpha", country="USA"),
+            detail_data=WasteFacilityBase(name="Alpha", country="USA"),
             field="discovery_year",
             value="unknown",
         )

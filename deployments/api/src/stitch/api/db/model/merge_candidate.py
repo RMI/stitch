@@ -33,7 +33,7 @@ class MergeCandidateModel(TimestampMixin, UserAuditMixin, Base):
         ForeignKey("users.id"), nullable=True
     )
     merged_resource_id: Mapped[int | None] = mapped_column(
-        ForeignKey("og_field_resources.id"), nullable=True
+        ForeignKey("facility_resources.id"), nullable=True
     )
 
     items: Mapped[list["MergeCandidateItemModel"]] = relationship(
@@ -74,7 +74,7 @@ class MergeCandidateItemModel(Base):
         ForeignKey("merge_candidates.id"), nullable=False
     )
     resource_id: Mapped[int] = mapped_column(
-        ForeignKey("og_field_resources.id"), nullable=False
+        ForeignKey("facility_resources.id"), nullable=False
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
 

@@ -1,4 +1,4 @@
-"""Build and maintain ``og_field_resource_state`` from the coalescer.
+"""Build and maintain ``facility_resource_state`` from the coalescer.
 
 Every stored row comes from ``queries.coalesced_winner_rows`` -- the same SQL
 ranking the detail view coalesces with -- run once per permission profile with
@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from stitch.api.observability.context import named_query
 
-from ..model import OGFieldResourceState, ResourceModel
+from ..model import FacilityResourceState, ResourceModel
 from ..model.oil_gas_field_source_value import ATTRIBUTE_NAMES, materialize_value
 from ..queries import coalesced_winner_rows, resource_universe
 from .permissions import PERMISSION_MASKS, visible_sources_for_mask
@@ -135,8 +135,8 @@ async def refresh_resource_states(
     with named_query("read_model.refresh"):
         await lock_resources(session, ids)
         await session.execute(
-            delete(OGFieldResourceState).where(
-                OGFieldResourceState.resource_id.in_(ids)
+            delete(FacilityResourceState).where(
+                FacilityResourceState.resource_id.in_(ids)
             )
         )
         listable = sorted(
@@ -151,7 +151,7 @@ async def refresh_resource_states(
                 # Keep empty fields as explicit NULLs. Otherwise the ORM leaves
                 # them out of each row, and rows that differ in which fields are
                 # empty go out as separate INSERTs: about one round trip per row.
-                insert(OGFieldResourceState).execution_options(render_nulls=True),
+                insert(FacilityResourceState).execution_options(render_nulls=True),
                 await _compute_state_rows(session, listable),
             )
     return listable
@@ -166,8 +166,8 @@ async def _delete_unlistable_state(session: AsyncSession) -> None:
     """Drop rows of resources that are no longer listable (e.g. merged away)."""
     universe = resource_universe().subquery()
     await session.execute(
-        delete(OGFieldResourceState).where(
-            OGFieldResourceState.resource_id.not_in(select(universe.c.resource_id))
+        delete(FacilityResourceState).where(
+            FacilityResourceState.resource_id.not_in(select(universe.c.resource_id))
         )
     )
 

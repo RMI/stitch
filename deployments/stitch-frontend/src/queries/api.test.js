@@ -148,11 +148,11 @@ describe("API Functions", () => {
       const result = await getResourceFilterOptions(
         config,
         mockFetcher,
-        "oil-gas-fields",
+        "facilities",
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/filter-options",
+        "http://localhost:8000/api/v1/facilities/filter-options",
       );
       expect(result).toEqual(mockOptions);
     });
@@ -164,13 +164,13 @@ describe("API Functions", () => {
         json: async () => ({}),
       });
 
-      await getResourceFilterOptions(config, mockFetcher, "oil-gas-fields", {
+      await getResourceFilterOptions(config, mockFetcher, "facilities", {
         filters: { country: ["NOR", "SAU"], basin: [] },
         q: "ghawar",
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/filter-options" +
+        "http://localhost:8000/api/v1/facilities/filter-options" +
           "?country=NOR&country=SAU&q=ghawar",
       );
     });
@@ -182,7 +182,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        getResourceFilterOptions(config, mockFetcher, "oil-gas-fields"),
+        getResourceFilterOptions(config, mockFetcher, "facilities"),
       ).rejects.toThrow("HTTP error! status: 500");
     });
   });
@@ -278,11 +278,11 @@ describe("API Functions", () => {
         42,
         "basin",
         mockFetcher,
-        "oil-gas-fields",
+        "facilities",
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        new URL("http://localhost:8002/api/v1/oil-gas-fields/42?field=basin"),
+        new URL("http://localhost:8002/api/v1/facilities/42?field=basin"),
         { method: "GET" },
       );
       expect(result.value).toBe("Songliao Basin");
@@ -299,7 +299,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "oil-gas-fields"),
+        createLLMSuggestion(config, 42, "basin", mockFetcher, "facilities"),
       ).rejects.toMatchObject({
         message: "LLM upstream returned an invalid response",
         status: 502,
@@ -314,7 +314,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "oil-gas-fields"),
+        createLLMSuggestion(config, 42, "basin", mockFetcher, "facilities"),
       ).rejects.toMatchObject({
         message: "Service temporarily unavailable",
         status: 503,
@@ -336,11 +336,11 @@ describe("API Functions", () => {
         42,
         payload,
         mockFetcher,
-        "oil-gas-fields",
+        "facilities",
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/42/sources",
+        "http://localhost:8000/api/v1/facilities/42/sources",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -371,7 +371,7 @@ describe("API Functions", () => {
           42,
           { source: "llm" },
           mockFetcher,
-          "oil-gas-fields",
+          "facilities",
         ),
       ).rejects.toMatchObject({
         message: JSON.stringify(
@@ -404,7 +404,7 @@ describe("API Functions", () => {
           42,
           { source: "llm", name: null, country: null },
           mockFetcher,
-          "oil-gas-fields",
+          "facilities",
         ),
       ).rejects.toMatchObject({
         message: "No resource found for id: 42",
@@ -424,7 +424,7 @@ describe("API Functions", () => {
       await getMergeCandidates(config, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=1&page_size=50",
+        "http://localhost:8000/api/v1/facilities/merge-candidates?page=1&page_size=50",
       );
     });
 
@@ -435,7 +435,7 @@ describe("API Functions", () => {
         json: async () => ({ items: [] }),
       });
 
-      await getMergeCandidates(config, mockFetcher, "oil-gas-fields", {
+      await getMergeCandidates(config, mockFetcher, "facilities", {
         page: 2,
         page_size: 25,
         status: ["PENDING", "DENIED"],
@@ -444,7 +444,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=2&page_size=25&status=PENDING&status=DENIED&sort_by=reviewed_at&sort_order=asc",
+        "http://localhost:8000/api/v1/facilities/merge-candidates?page=2&page_size=25&status=PENDING&status=DENIED&sort_by=reviewed_at&sort_order=asc",
       );
     });
 
@@ -455,12 +455,12 @@ describe("API Functions", () => {
         json: async () => ({ items: [] }),
       });
 
-      await getMergeCandidates(config, mockFetcher, "oil-gas-fields", {
+      await getMergeCandidates(config, mockFetcher, "facilities", {
         q: "Block 2024",
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=1&page_size=50&q=Block+2024",
+        "http://localhost:8000/api/v1/facilities/merge-candidates?page=1&page_size=50&q=Block+2024",
       );
     });
 
@@ -486,12 +486,12 @@ describe("API Functions", () => {
         88,
         "approve",
         mockFetcher,
-        "oil-gas-fields",
+        "facilities",
         "Looks good",
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates/88/approve",
+        "http://localhost:8000/api/v1/facilities/merge-candidates/88/approve",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -517,7 +517,7 @@ describe("API Functions", () => {
           88,
           "approve",
           mockFetcher,
-          "oil-gas-fields",
+          "facilities",
         ),
       ).rejects.toMatchObject({
         message: JSON.stringify(
@@ -543,7 +543,7 @@ describe("API Functions", () => {
           88,
           "approve",
           mockFetcher,
-          "oil-gas-fields",
+          "facilities",
         ),
       ).rejects.toMatchObject({
         message: "Internal Server Error",

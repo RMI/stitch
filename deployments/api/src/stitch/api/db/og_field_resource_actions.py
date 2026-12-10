@@ -15,8 +15,8 @@ from stitch.api.db.errors import (
 from stitch.api.observability.context import named_query
 from stitch.api.entities import (
     FILTER_OPTION_FIELDS,
-    OGFieldFilterParams,
-    OGFieldQueryParams,
+    FacilityFilterParams,
+    FacilityQueryParams,
     User,
 )
 from stitch.api.db.og_field_source_actions import (
@@ -24,17 +24,17 @@ from stitch.api.db.og_field_source_actions import (
     get_or_create_sources,
 )
 from stitch.ogsi.model import (
-    OGFieldListItemView,
-    OGFieldResource,
-    OGFieldSourceValueView,
+    FacilityListItemView,
+    FacilityResource,
+    FacilitySourceValueView,
 )
-from stitch.ogsi.model.og_field import OilGasFieldBase
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model.og_field import WasteFacilityBase
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from .model import (
     MembershipModel,
     MembershipStatus,
-    OGFieldResourceSourcePriority,
+    FacilityResourceSourcePriority,
     ResourceModel,
 )
 from .model.oil_gas_field_source_value import (
@@ -58,10 +58,10 @@ from .utils import (
 )
 
 
-_ALL_SOURCES: frozenset[OGSISrcKey] = frozenset(get_args(OGSISrcKey))
+_ALL_SOURCES: frozenset[FacilitySrcKey] = frozenset(get_args(FacilitySrcKey))
 
 
-def profile_mask(licensed_sources: Collection[OGSISrcKey] | None) -> int:
+def profile_mask(licensed_sources: Collection[FacilitySrcKey] | None) -> int:
     """The read-model profile to answer from, or 403 if the caller has none.
 
     ``None`` comes only from internal callers and means every source, as it
@@ -82,19 +82,19 @@ def profile_mask(licensed_sources: Collection[OGSISrcKey] | None) -> int:
         reason = "it holds read access to a source that isn't supported yet"
     raise HTTPException(
         status_code=HTTP_403_FORBIDDEN,
-        detail=f"This account can't view oil & gas field data: {reason}. "
+        detail=f"This account can't view waste facility data: {reason}. "
         "Ask an administrator to update its source permissions.",
     )
 
 
 async def query(
     session: AsyncSession,
-    params: OGFieldQueryParams,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> tuple[list[OGFieldListItemView], int]:
+    params: FacilityQueryParams,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> tuple[list[FacilityListItemView], int]:
     """Query coalesced resource list items, restricted to licensed sources.
 
-    Served from the precomputed read model (``og_field_resource_state``) for
+    Served from the precomputed read model (``facility_resource_state``) for
     the caller's permission profile; 403 if they have none. The page's rows are
     read by the same statement that picks them, so a write that lands
     mid-request (e.g. a merge removing a resource's rows) can't remove a row
@@ -119,13 +119,13 @@ async def query(
     return [_state_row_to_list_item_view(row) for row in rows], total
 
 
-def _state_row_to_list_item_view(row: Any) -> OGFieldListItemView:
-    """Build the list item from a stored row: the same ``OilGasFieldBase``
+def _state_row_to_list_item_view(row: Any) -> FacilityListItemView:
+    """Build the list item from a stored row: the same ``WasteFacilityBase``
     inputs the detail view coalesces, and provenance keyed in attribute order
     (JSONB does not keep key order)."""
-    return OGFieldListItemView(
+    return FacilityListItemView(
         id=row.resource_id,
-        data=OilGasFieldBase(
+        data=WasteFacilityBase(
             **{field: getattr(row, field) for field in ATTRIBUTE_NAMES}
         ),
         provenance={field: row.provenance.get(field) for field in ATTRIBUTE_NAMES},
@@ -134,8 +134,8 @@ def _state_row_to_list_item_view(row: Any) -> OGFieldListItemView:
 
 async def filter_options(
     session: AsyncSession,
-    params: OGFieldFilterParams,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    params: FacilityFilterParams,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> dict[str, list[str]]:
     """Distinct coalesced values for every filterable field.
 
@@ -157,8 +157,8 @@ async def filter_options(
 async def get(
     session: AsyncSession,
     id: int,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> OGFieldResource:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> FacilityResource:
     with named_query("resources.detail"):
         stmt = (
             select(ResourceModel)
@@ -218,8 +218,8 @@ async def resolve_root_id(session: AsyncSession, id: int) -> int:
 async def get_resolved(
     session: AsyncSession,
     id: int,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> OGFieldResource:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> FacilityResource:
     """Return resource ``id``, following repoints to the terminal (root) resource.
 
     Read-only wrapper over ``resolve_root_id`` + ``get``; see ``resolve_root_id``
@@ -233,8 +233,8 @@ async def field_source_values(
     session: AsyncSession,
     id: int,
     field: str,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> list[OGFieldSourceValueView]:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> list[FacilitySourceValueView]:
     """Every source's value for one field of a resource, winner-first.
 
     Returns only sources that carry a value for ``field`` (unset omitted), in the
@@ -264,7 +264,7 @@ async def field_source_values(
             )
         ).all()
     return [
-        OGFieldSourceValueView(
+        FacilitySourceValueView(
             source=row.source,
             source_id=row.source_pk,
             value=materialize_value(
@@ -286,8 +286,8 @@ async def set_field_source_priority(
     id: int,
     field: str,
     ordered_source_pks: Sequence[int],
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> list[OGFieldSourceValueView]:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> list[FacilitySourceValueView]:
     """Persist a curator's per-field source ordering; return the new ranking.
 
     ``ordered_source_pks`` must cover *exactly* the source records that currently
@@ -356,14 +356,14 @@ async def set_field_source_priority(
     source_by_pk = {row.source_pk: row.source for row in rows}
     with named_query("resources.set_field_source_priority.persist"):
         await session.execute(
-            delete(OGFieldResourceSourcePriority).where(
-                OGFieldResourceSourcePriority.resource_id == id,
-                OGFieldResourceSourcePriority.colname == field,
+            delete(FacilityResourceSourcePriority).where(
+                FacilityResourceSourcePriority.resource_id == id,
+                FacilityResourceSourcePriority.colname == field,
             )
         )
         for priority, source_pk in enumerate(ordered_source_pks):
             session.add(
-                OGFieldResourceSourcePriority.create(
+                FacilityResourceSourcePriority.create(
                     created_by=user,
                     resource_id=id,
                     source=source_by_pk[source_pk],
@@ -379,8 +379,8 @@ async def set_field_source_priority(
 
 
 async def create(
-    session: AsyncSession, user: User, resource: OGFieldResource
-) -> OGFieldResource:
+    session: AsyncSession, user: User, resource: FacilityResource
+) -> FacilityResource:
     """
     Here we create a resource either from new source data or existing source data. It's also possible
     to create an empty resource with no reference to source data.
@@ -413,7 +413,7 @@ async def apply_resource_merge(
     session: AsyncSession,
     user: User,
     resource_ids: Sequence[int],
-) -> OGFieldResource:
+) -> FacilityResource:
     """Merge ``resource_ids`` into a brand-new resource.
 
     - Create a new resource and set every input resource's ``repointed_id`` to it.
@@ -456,7 +456,7 @@ async def apply_resource_merge(
     # all ids exist, none have already been repointed
     #
     # The merge target is a brand-new resource with no rows in
-    # og_field_resource_source_priority, so it resolves fields in the default
+    # facility_resource_source_priority, so it resolves fields in the default
     # global source order. Any per-field/per-resource priority overrides on the
     # originals are intentionally NOT carried over -- merging resets ordering to
     # default. (No-op reset today since the target is fresh; a later PR handles

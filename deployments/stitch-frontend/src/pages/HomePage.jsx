@@ -3,5 +3,5 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export default function HomePage() {
   useDocumentTitle("Resources");
-  return <ResourcesView endpoint="oil-gas-fields" />;
+  return <ResourcesView endpoint="facilities" />;
 }

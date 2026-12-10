@@ -90,7 +90,7 @@ describe("AuthGate", () => {
 
     beforeEach(() => {
       window.sessionStorage.clear();
-      window.history.pushState({}, "", "/oil-gas-fields/1?page=2");
+      window.history.pushState({}, "", "/facilities/1?page=2");
       loginWithRedirect = vi.fn();
       vi.mocked(useAuth0).mockReturnValue({
         ...auth0TestDefaults,
@@ -119,7 +119,7 @@ describe("AuthGate", () => {
 
         await waitFor(() => expect(loginWithRedirect).toHaveBeenCalledTimes(1));
         expect(loginWithRedirect).toHaveBeenCalledWith({
-          appState: { returnTo: "/oil-gas-fields/1?page=2" },
+          appState: { returnTo: "/facilities/1?page=2" },
         });
       },
     );

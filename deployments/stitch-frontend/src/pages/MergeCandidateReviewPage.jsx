@@ -21,7 +21,7 @@ import {
   useReviewMergeCandidate,
 } from "../hooks/useResources";
 
-const ENDPOINT = "oil-gas-fields";
+const ENDPOINT = "facilities";
 // Tailwind's md breakpoint, where the queue moves beside the decision panel
 // (the md: grid classes in the page layout below).
 const TWO_COLUMN_LAYOUT_QUERY = "(min-width: 48rem)";

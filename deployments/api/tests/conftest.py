@@ -14,7 +14,7 @@ from stitch.ogsi.model import SOURCE_PRIORITY
 
 from stitch.api.db.config import UnitOfWork, get_session_factory, get_uow
 from stitch.api.db.model import (
-    OGFieldSourcePriority,
+    FacilitySourcePriority,
     StitchBase,
     UserModel,
 )
@@ -23,7 +23,7 @@ from stitch.api.auth.permissions import ALL_PERMISSIONS
 from stitch.api.entities import User
 from stitch.api.main import app
 from stitch.api.settings import PostgresConfig, Settings, SqliteConfig, get_settings
-from .factories import OGFieldBaseFactory, ResourceFactory
+from .factories import FacilityBaseFactory, ResourceFactory
 from .utils import make_create_resource, make_resource, make_source
 
 
@@ -151,11 +151,11 @@ async def integration_engine():
 
     async with engine.begin() as conn:
         await conn.run_sync(StitchBase.metadata.create_all, tables=non_view_tables)
-        # Production seeds og_field_source_priority via Alembic; the test schema
+        # Production seeds facility_source_priority via Alembic; the test schema
         # is built with create_all, so seed the priority order here from the
         # canonical SOURCE_PRIORITY constant.
         await conn.execute(
-            insert(OGFieldSourcePriority),
+            insert(FacilitySourcePriority),
             [
                 {"source": source, "priority": i + 1}
                 for i, source in enumerate(SOURCE_PRIORITY)
@@ -217,34 +217,34 @@ async def client(
         yield ac
 
 
-register_fixture(ResourceFactory, name="og_field_resource_factory", scope="function")
-register_fixture(OGFieldBaseFactory, name="og_field_base_factory", scope="function")
+register_fixture(ResourceFactory, name="facility_resource_factory", scope="function")
+register_fixture(FacilityBaseFactory, name="facility_base_factory", scope="function")
 
 
 @pytest.fixture(scope="function")
-def source_maker(og_field_base_factory: OGFieldBaseFactory):
-    return partial(make_source, fact=og_field_base_factory)
+def source_maker(facility_base_factory: FacilityBaseFactory):
+    return partial(make_source, fact=facility_base_factory)
 
 
 @pytest.fixture(scope="function")
 def og_res_fact(
-    og_field_resource_factory: ResourceFactory,
-    og_field_base_factory: OGFieldBaseFactory,
+    facility_resource_factory: ResourceFactory,
+    facility_base_factory: FacilityBaseFactory,
 ):
     fact = partial(
-        make_resource, fact=og_field_resource_factory, base_fact=og_field_base_factory
+        make_resource, fact=facility_resource_factory, base_fact=facility_base_factory
     )
     return fact
 
 
 @pytest.fixture(scope="function")
 def og_create_res_fact(
-    og_field_resource_factory: ResourceFactory,
-    og_field_base_factory: OGFieldBaseFactory,
+    facility_resource_factory: ResourceFactory,
+    facility_base_factory: FacilityBaseFactory,
 ):
     fact = partial(
         make_create_resource,
-        factory=og_field_resource_factory,
-        base_factory=og_field_base_factory,
+        factory=facility_resource_factory,
+        base_factory=facility_base_factory,
     )
     return fact

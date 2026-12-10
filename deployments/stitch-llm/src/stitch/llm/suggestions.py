@@ -5,8 +5,8 @@ from typing import Any, Literal, get_args
 from pydantic import ValidationError
 
 from stitch.llm.errors import ModelOutputError
-from stitch.ogsi.model import OGFieldDetailView, OG_FIELD_SOURCE_VIEW_ADAPTER
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model import FacilityDetailView, FACILITY_SOURCE_VIEW_ADAPTER
+from stitch.ogsi.model.og_field import WasteFacilityBase
 from stitch.ogsi.model.types import (
     FieldStatus,
     LocationType,
@@ -65,9 +65,9 @@ def build_field_suggestion_input(
     *,
     resource_id: int,
     field: AllowedSuggestionField,
-    detail_view: OGFieldDetailView,
+    detail_view: FacilityDetailView,
 ) -> list[dict[str, str]]:
-    field_info = OilGasFieldBase.model_fields[field]
+    field_info = WasteFacilityBase.model_fields[field]
     field_description = field_info.description or field.replace("_", " ")
 
     payload = {
@@ -107,10 +107,10 @@ def build_field_suggestion_input(
 
 
 def _build_prompt_source_records(
-    detail_view: OGFieldDetailView,
+    detail_view: FacilityDetailView,
 ) -> list[dict[str, Any]]:
     return [
-        OG_FIELD_SOURCE_VIEW_ADAPTER.validate_python(source).model_dump(mode="json")
+        FACILITY_SOURCE_VIEW_ADAPTER.validate_python(source).model_dump(mode="json")
         for source in detail_view.source_data
     ]
 
@@ -160,7 +160,7 @@ def parse_field_suggestion_response(
 
 def sanitize_and_validate_suggested_value(
     *,
-    detail_data: OilGasFieldBase,
+    detail_data: WasteFacilityBase,
     field: AllowedSuggestionField,
     value: Any,
 ) -> Any:
@@ -168,7 +168,7 @@ def sanitize_and_validate_suggested_value(
     candidate = detail_data.model_copy(update={field: sanitized})
 
     try:
-        validated = OilGasFieldBase.model_validate(candidate.model_dump(mode="python"))
+        validated = WasteFacilityBase.model_validate(candidate.model_dump(mode="python"))
     except ValidationError as exc:
         raise ModelOutputError("Suggested value failed OGSI model validation.") from exc
 

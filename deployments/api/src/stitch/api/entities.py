@@ -7,17 +7,16 @@ from pydantic import BaseModel, EmailStr, Field, computed_field
 
 from stitch.ogsi.model import (
     SOURCE_PRIORITY,
-    OGFieldSourceValueView,
+    FacilitySourceValueView,
 )
 from stitch.ogsi.model.types import (
-    FieldStatus,
-    LocationType,
-    OGSISrcKey,
-    PrimaryHydrocarbonGroup,
-    ProductionConventionality,
+    FacilitySrcKey,
+    FacilityStatus,
+    FacilityType,
+    WasteDepth,
 )
 
-OGSI_SOURCE_DEFAULT: tuple[OGSISrcKey, ...] = SOURCE_PRIORITY
+FACILITY_SOURCE_DEFAULT: tuple[FacilitySrcKey, ...] = SOURCE_PRIORITY
 
 
 class Timestamped(BaseModel):
@@ -80,30 +79,28 @@ class PaginatedResponse[T](BaseModel):
 
 SortableField = Literal[
     "name",
-    "name_local",
-    "basin",
-    "state_province",
-    "region",
+    "name_translated",
     "id",
     "country",
-    "field_status",
-    "location_type",
-    "production_conventionality",
-    "primary_hydrocarbon_group",
-    "discovery_year",
-    "production_start_year",
-    "fid_year",
+    "operator",
+    "owner",
+    "facility_type",
+    "facility_status",
+    "waste_depth",
+    "year",
+    "opening_year",
+    "closing_year",
     "latitude",
     "longitude",
     "resource_id",
 ]
 
 
-class OGFieldFilterParams(BaseModel):
+class FacilityFilterParams(BaseModel):
     """Exact-match filters for the resource list.
 
     The fields the UI offers as multi-select dropdowns take a list: repeat the
-    param once per value (``?country=NOR&country=SAU``) to match any of them.
+    param once per value (``?country=USA&country=BRA``) to match any of them.
     A single value still works and arrives as a one-item list, so existing
     callers and bookmarked URLs are unaffected.
     """
@@ -111,38 +108,40 @@ class OGFieldFilterParams(BaseModel):
     q: str | None = None
     id: int | None = None
     name: str | None = None
-    name_local: str | None = None
-    basin: list[str] | None = None
-    state_province: list[str] | None = None
-    region: list[str] | None = None
+    name_translated: str | None = None
+    operator: list[str] | None = None
+    owner: list[str] | None = None
     country: list[str] | None = None
-    field_status: list[FieldStatus] | None = None
-    location_type: LocationType | None = None
-    production_conventionality: ProductionConventionality | None = None
-    primary_hydrocarbon_group: list[PrimaryHydrocarbonGroup] | None = None
+    facility_type: list[FacilityType] | None = None
+    facility_status: list[FacilityStatus] | None = None
+    waste_depth: list[WasteDepth] | None = None
 
 
-class OGFieldSortParams(BaseModel):
+class FacilitySortParams(BaseModel):
     sort_by: SortableField = "name"
     sort_order: Literal["asc", "desc"] = "asc"
 
 
-class OGFieldQueryParams(PaginationParams, OGFieldFilterParams, OGFieldSortParams):
-    source: list[OGSISrcKey] = Field(default_factory=lambda: list(OGSI_SOURCE_DEFAULT))
+class FacilityQueryParams(PaginationParams, FacilityFilterParams, FacilitySortParams):
+    source: list[FacilitySrcKey] = Field(
+        default_factory=lambda: list(FACILITY_SOURCE_DEFAULT)
+    )
 
 
-class OGFieldFilterOptionsResponse(BaseModel):
+class FacilityFilterOptionsResponse(BaseModel):
     """Every filterable field's distinct coalesced values, one list per field."""
 
-    basin: list[str]
     country: list[str]
-    field_status: list[str]
-    primary_hydrocarbon_group: list[str]
-    region: list[str]
-    state_province: list[str]
+    facility_status: list[str]
+    facility_type: list[str]
+    operator: list[str]
+    owner: list[str]
+    waste_depth: list[str]
 
 
-FILTER_OPTION_FIELDS: tuple[str, ...] = tuple(OGFieldFilterOptionsResponse.model_fields)
+FILTER_OPTION_FIELDS: tuple[str, ...] = tuple(
+    FacilityFilterOptionsResponse.model_fields
+)
 
 
 class MergeCandidateStatus(StrEnum):
@@ -210,7 +209,7 @@ class MergeCandidateFilterParams(BaseModel):
 
     ``q`` matches a candidate when any of its resources -- or, once approved,
     its merged resource -- matches the resource list's ``q`` search (substring
-    of the coalesced name, local name, basin, state/province or region). A
+    of the coalesced name, translated name, operator or owner). A
     purely numeric ``q`` also matches those resources' ids, including an
     approved candidate's merged-away originals, so searching an old resource
     id finds the candidate that merged it.
@@ -248,7 +247,7 @@ class MergeCandidatePage(PaginatedResponse[MergeCandidateListItemView]):
     status_counts: dict[MergeCandidateStatus, int]
 
 
-class ComparisonValueView(OGFieldSourceValueView):
+class ComparisonValueView(FacilitySourceValueView):
     """A source's value in a merge comparison, tagged with ``resource_id`` --
     the candidate resource the source is currently attached to.
 
@@ -280,7 +279,7 @@ class FieldComparisonView(BaseModel):
       value and another is null.
 
     Equality is Python ``==``, which errs toward ``different`` (exact float
-    equality; ordered ``owners``/``operators`` comparison).
+    equality).
 
     NOTE: ``values`` (and the derived ``status``) are a best guess at what the
     merge will persist -- overrides are dropped on merge, so the merged resource

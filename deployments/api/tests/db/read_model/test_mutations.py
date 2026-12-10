@@ -20,14 +20,14 @@ from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db import og_field_source_actions as source_actions
 from stitch.api.db.model import (
     MembershipModel,
-    OilGasFieldSourceValueModel,
+    FacilitySourceValueModel,
     ResourceModel,
 )
 from stitch.api.db.read_model import state
 from stitch.api.db.read_model.permissions import PERMISSION_MASKS
 from stitch.api.db.read_model.state import refresh_resource_states
 from stitch.api.entities import MergeCandidateCreateRequest, User
-from stitch.ogsi.model import GemSource, OGFieldResource, RMISource, WoodMacSource
+from stitch.ogsi.model import OSMSource, FacilityResource, GHGRPSource, LMOPSource
 
 from tests.utils import make_source_record
 
@@ -60,9 +60,9 @@ class TestWritesKeepStateInSync:
         created = await resource_actions.create(
             session,
             test_user,
-            OGFieldResource(
+            FacilityResource(
                 source_data=[
-                    GemSource(
+                    OSMSource(
                         name="Created",
                         country="BRA",
                         source_record=make_source_record(),
@@ -87,7 +87,7 @@ class TestWritesKeepStateInSync:
         created = await resource_actions.create(
             session,
             test_user,
-            OGFieldResource(source_data=[], constituents=frozenset()),
+            FacilityResource(source_data=[], constituents=frozenset()),
         )
         await session.commit()
 
@@ -104,7 +104,7 @@ class TestWritesKeepStateInSync:
         await source_actions.create_and_attach_source(
             session,
             test_user,
-            RMISource(
+            GHGRPSource(
                 name="Beta RMI", country="SAU", source_record=make_source_record()
             ),
             rebuilt.beta,
@@ -127,7 +127,7 @@ class TestWritesKeepStateInSync:
         alpha_gem = await session.scalar(
             select(MembershipModel.source_pk).where(
                 MembershipModel.resource_id == rebuilt.alpha,
-                MembershipModel.source == "gem",
+                MembershipModel.source == "osm",
             )
         )
         existing = (await source_actions.get_sources(session, [alpha_gem]))[0]
@@ -216,7 +216,7 @@ class TestWritesKeepStateInSync:
         await source_actions.create_and_attach_source(
             session,
             test_user,
-            WoodMacSource(
+            LMOPSource(
                 name="Never committed",
                 country="USA",
                 source_record=make_source_record(),
@@ -245,10 +245,10 @@ class TestInPlaceSourceValueEdit:
             )
         )
         await session.execute(
-            update(OilGasFieldSourceValueModel)
+            update(FacilitySourceValueModel)
             .where(
-                OilGasFieldSourceValueModel.source_pk == zeta_gem,
-                OilGasFieldSourceValueModel.colname == "country",
+                FacilitySourceValueModel.source_pk == zeta_gem,
+                FacilitySourceValueModel.colname == "country",
             )
             .values(value_text="PAK")
         )
@@ -319,7 +319,7 @@ class TestLockBeforeRecompute:
         await refresh_resource_states(session, [rebuilt.beta, rebuilt.alpha])
 
         assert events[0] == ("LOCK", sorted([rebuilt.alpha, rebuilt.beta]))
-        assert "FROM og_field_resources" in events[1]
+        assert "FROM facility_resources" in events[1]
 
     async def test_merge_locks_originals_in_id_order_before_reading_them(
         self,
@@ -358,7 +358,7 @@ class TestLockBeforeRecompute:
             await source_actions.create_and_attach_source(
                 session,
                 test_user,
-                RMISource(
+                GHGRPSource(
                     name="New", country="SAU", source_record=make_source_record()
                 ),
                 rebuilt.beta,
@@ -383,6 +383,6 @@ class TestLockBeforeRecompute:
         # instead of acting on what it read before.
         assert events[0] == ("LOCK", [resource_id])
         state_writes = [
-            e for e in events if isinstance(e, str) and "og_field_resource_state" in e
+            e for e in events if isinstance(e, str) and "facility_resource_state" in e
         ]
         assert state_writes, "the action did not touch the read model"

@@ -57,7 +57,7 @@ function grantWritePermissions() {
 function renderCard(props = {}) {
   return renderWithQueryClient(
     <ResourceFieldCard
-      endpoint="oil-gas-fields"
+      endpoint="facilities"
       resourceId={42}
       fieldKey="basin"
       label="Basin"
@@ -81,7 +81,7 @@ function RefetchHarness() {
     <>
       <button onClick={() => setTick((tick) => tick + 1)}>refetch</button>
       <ResourceFieldCard
-        endpoint="oil-gas-fields"
+        endpoint="facilities"
         resourceId={42}
         fieldKey="basin"
         label="Basin"
@@ -115,7 +115,7 @@ describe("ResourceFieldCard", () => {
     renderCard();
     // Closed on first render → query disabled.
     expect(useFieldSourceValues).toHaveBeenLastCalledWith(
-      "oil-gas-fields",
+      "facilities",
       42,
       "basin",
       false,
@@ -134,7 +134,7 @@ describe("ResourceFieldCard", () => {
     await openPanel(user);
 
     expect(useFieldSourceValues).toHaveBeenLastCalledWith(
-      "oil-gas-fields",
+      "facilities",
       42,
       "basin",
       true,
@@ -292,7 +292,7 @@ describe("ResourceFieldCard", () => {
     expect(call[1]).toBe(42);
     expect(call[2]).toBe("basin");
     expect(call[3]).toEqual([10, 20]);
-    expect(call[5]).toBe("oil-gas-fields");
+    expect(call[5]).toBe("facilities");
   });
 
   it("warns and blocks the save when the source set changes mid-edit", async () => {
@@ -387,7 +387,7 @@ describe("ResourceFieldCard", () => {
     await user.click(screen.getByRole("button"));
 
     expect(useFieldSourceValues).toHaveBeenLastCalledWith(
-      "oil-gas-fields",
+      "facilities",
       42,
       "basin",
       true,
@@ -487,13 +487,13 @@ describe("ResourceFieldCard", () => {
           }),
         }),
         expect.any(Function),
-        "oil-gas-fields",
+        "facilities",
       );
 
       // A save can change the coalesced winning value anywhere it appears
       // (list rows, detail, filter options), so the whole endpoint refreshes.
       expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ["oil-gas-fields"],
+        queryKey: ["facilities"],
       });
 
       // Form closes on success.
@@ -523,7 +523,7 @@ describe("ResourceFieldCard", () => {
           }),
         }),
         expect.any(Function),
-        "oil-gas-fields",
+        "facilities",
       );
     });
 
@@ -673,7 +673,7 @@ describe("ResourceFieldCard", () => {
             }),
           }),
           expect.any(Function),
-          "oil-gas-fields",
+          "facilities",
         );
       });
     });

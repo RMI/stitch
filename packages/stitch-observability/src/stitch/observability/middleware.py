@@ -58,7 +58,7 @@ scenario_var: ContextVar[str | None] = ContextVar("stitch_scenario", default=Non
 
 
 def _route_template(request: "Request") -> str:
-    """Return the matched route template (e.g. ``/oil-gas-fields/{id}``).
+    """Return the matched route template (e.g. ``/facilities/{id}``).
 
     Re-runs route matching against the app's routes — ``scope["route"]`` is not
     reliably populated across Starlette versions. Falls back to the raw path so

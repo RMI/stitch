@@ -151,7 +151,7 @@ describe("ResourcesTable", () => {
       for (const resource of multipleMockResources) {
         expect(
           screen.getByRole("link", { name: resource.data.name }),
-        ).toHaveAttribute("href", `/oil-gas-fields/${resource.id}`);
+        ).toHaveAttribute("href", `/facilities/${resource.id}`);
       }
     });
 
@@ -190,7 +190,7 @@ describe("ResourcesTable", () => {
       expect(rows).toHaveLength(multipleMockResources.length);
 
       rows.forEach((row, index) => {
-        const href = `/oil-gas-fields/${multipleMockResources[index].id}`;
+        const href = `/facilities/${multipleMockResources[index].id}`;
 
         for (const cell of row.querySelectorAll("td")) {
           const links = [...cell.querySelectorAll("a")];

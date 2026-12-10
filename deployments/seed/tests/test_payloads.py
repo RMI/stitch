@@ -5,7 +5,7 @@ import json
 import pytest
 from pydantic import TypeAdapter
 
-from stitch.ogsi.model import OGFieldSource
+from stitch.ogsi.model import FacilitySource
 from stitch.seed.payloads import REGIONS, iter_payloads
 
 
@@ -67,7 +67,7 @@ def test_faker_payloads_populate_region_and_ownership() -> None:
 
     # Everything generated must validate against the real model — including the
     # null-stake entries that the now-nullable `stake` permits.
-    adapter = TypeAdapter(OGFieldSource)
+    adapter = TypeAdapter(FacilitySource)
     for source in sources:
         adapter.validate_python(source)
 

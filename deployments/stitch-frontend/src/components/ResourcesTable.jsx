@@ -108,7 +108,7 @@ export default function ResourcesTable({
           </thead>
           <tbody>
             {sorted.map((resource) => {
-              const resourceHref = `/oil-gas-fields/${resource.id}`;
+              const resourceHref = `/facilities/${resource.id}`;
 
               const isSelected = selectable && selectedIds.has(resource.id);
               const isSelectionBlocked = selectionAtLimit && !isSelected;

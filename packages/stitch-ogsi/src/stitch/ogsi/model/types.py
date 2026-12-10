@@ -1,37 +1,26 @@
 from typing import Literal
 
-GEMSrcKey = Literal["gem"]
-WMSrcKey = Literal["wm"]
-RMISrcKey = Literal["rmi"]
+GHGRPSrcKey = Literal["ghgrp"]
+LMOPSrcKey = Literal["lmop"]
+WasteAtlasSrcKey = Literal["waste_atlas"]
+OSMSrcKey = Literal["osm"]
 LLMSrcKey = Literal["llm"]
-CCRSrcKey = Literal["ccr"]
-BCSrcKey = Literal["bc"]
-ALBSrcKey = Literal["alb"]
-NORSrcKey = Literal["nor"]
 
 
-OGSISrcKey = Literal["gem", "wm", "rmi", "llm", "ccr", "alb", "bc", "nor"]
+FacilitySrcKey = Literal["ghgrp", "lmop", "waste_atlas", "osm", "llm"]
 
-LocationType = Literal["Onshore", "Offshore", "Unknown"]
-
-
-ProductionConventionality = Literal[
-    "Conventional", "Unconventional", "Mixed", "Unknown"
+# Allowed values follow WasteMAP's StandardizedFacilityTableSpecification.md.
+FacilityType = Literal[
+    "Sanitary Landfill",
+    "Controlled Dumpsite",
+    "Dumpsite",
+    "Incineration Facility",
+    "Transfer Station",
+    "Recycling Center",
+    "Not a Waste Facility",
+    "Non-Municipal Waste Landfill",
 ]
 
+FacilityStatus = Literal["Active", "Inactive"]
 
-PrimaryHydrocarbonGroup = Literal[
-    "Ultra-Light Oil",
-    "Light Oil",
-    "Medium Oil",
-    "Heavy Oil",
-    "Extra-Heavy Oil",
-    "Dry Gas",
-    "Wet Gas",
-    "Acid Gas",
-    "Condensate",
-    "Mixed",
-    "Unknown",
-]
-
-FieldStatus = Literal["Producing", "Non-Producing", "Abandoned", "Planned"]
+WasteDepth = Literal["<=5m", ">5m"]

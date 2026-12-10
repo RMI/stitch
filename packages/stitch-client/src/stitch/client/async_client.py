@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from typing import Any
 
 import httpx
-from stitch.ogsi.model import OGFieldResource, OGSISrcKey
+from stitch.ogsi.model import FacilityResource, FacilitySrcKey
 
 from .errors import StitchAPIError
 
@@ -139,7 +139,7 @@ class AsyncStitchClient:
 
         raise RuntimeError(f"{operation} did not become ready in time")
 
-    async def list_oil_gas_fields_page(
+    async def list_facilities_page(
         self,
         *,
         page: int = 1,
@@ -164,13 +164,13 @@ class AsyncStitchClient:
             params["country"] = country
         payload = await self._request_json(
             method="GET",
-            path="/oil-gas-fields/",
-            operation="GET /oil-gas-fields/",
+            path="/facilities/",
+            operation="GET /facilities/",
             params=params,
         )
-        return self._expect_dict(payload, "GET /oil-gas-fields/")
+        return self._expect_dict(payload, "GET /facilities/")
 
-    async def iter_oil_gas_fields(
+    async def iter_facilities(
         self,
         *,
         start_page: int = 1,
@@ -182,10 +182,10 @@ class AsyncStitchClient:
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield oil-gas-field items one page at a time.
 
-        Bounded-memory counterpart to :meth:`collect_oil_gas_fields`: only a
+        Bounded-memory counterpart to :meth:`collect_facilities`: only a
         single page is held in memory at once, so callers can stream the whole
         result set without materializing it. Page-termination logic mirrors
-        ``collect_oil_gas_fields``.
+        ``collect_facilities``.
         """
         pages_fetched = 0
         page = start_page
@@ -194,7 +194,7 @@ class AsyncStitchClient:
             if max_pages is not None and pages_fetched >= max_pages:
                 return
 
-            payload = await self.list_oil_gas_fields_page(
+            payload = await self.list_facilities_page(
                 page=page,
                 page_size=page_size,
                 q=q,
@@ -223,7 +223,7 @@ class AsyncStitchClient:
 
             page += 1
 
-    async def collect_oil_gas_fields(
+    async def collect_facilities(
         self,
         *,
         start_page: int = 1,
@@ -241,7 +241,7 @@ class AsyncStitchClient:
             if max_pages is not None and pages_fetched >= max_pages:
                 break
 
-            payload = await self.list_oil_gas_fields_page(
+            payload = await self.list_facilities_page(
                 page=page,
                 page_size=page_size,
                 q=q,
@@ -271,16 +271,16 @@ class AsyncStitchClient:
 
         return items, pages_fetched
 
-    async def list_oil_gas_field_sources_page(
+    async def list_facility_sources_page(
         self,
         *,
         page: int = 1,
         page_size: int = 50,
-        source: Sequence[OGSISrcKey] | None = None,
+        source: Sequence[FacilitySrcKey] | None = None,
     ) -> dict[str, Any]:
         """One page of Oil & Gas Field *source* records.
 
-        Unlike :meth:`list_oil_gas_fields_page`, each item is a flat source view
+        Unlike :meth:`list_facilities_page`, each item is a flat source view
         -- every business field plus ``id`` and ``source`` -- not an
         ``{"id": ..., "data": {...}}`` resource envelope. ``source_record`` is
         never included; use the per-id detail route for that.
@@ -335,25 +335,25 @@ class AsyncStitchClient:
             params["source"] = source_keys
         payload = await self._request_json(
             method="GET",
-            path="/oil-gas-field-sources/",
-            operation="GET /oil-gas-field-sources/",
+            path="/facility-sources/",
+            operation="GET /facility-sources/",
             params=params,
         )
-        return self._expect_dict(payload, "GET /oil-gas-field-sources/")
+        return self._expect_dict(payload, "GET /facility-sources/")
 
-    async def iter_oil_gas_field_sources(
+    async def iter_facility_sources(
         self,
         *,
         start_page: int = 1,
         page_size: int = 50,
         max_pages: int | None = None,
-        source: Sequence[OGSISrcKey] | None = None,
+        source: Sequence[FacilitySrcKey] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield Oil & Gas Field source records one page at a time.
 
         Bounded-memory full scan: only a single page is held in memory at once,
         so callers can fold the whole result set without materializing it.
-        Page-termination logic mirrors :meth:`iter_oil_gas_fields`.
+        Page-termination logic mirrors :meth:`iter_facilities`.
         """
         pages_fetched = 0
         page = start_page
@@ -362,7 +362,7 @@ class AsyncStitchClient:
             if max_pages is not None and pages_fetched >= max_pages:
                 return
 
-            payload = await self.list_oil_gas_field_sources_page(
+            payload = await self.list_facility_sources_page(
                 page=page,
                 page_size=page_size,
                 source=source,
@@ -389,13 +389,13 @@ class AsyncStitchClient:
 
             page += 1
 
-    async def get_oil_gas_field_detail(self, resource_id: int) -> dict[str, Any]:
+    async def get_facility_detail(self, resource_id: int) -> dict[str, Any]:
         payload = await self._request_json(
             method="GET",
-            path=f"/oil-gas-fields/{resource_id}/detail",
-            operation=f"GET /oil-gas-fields/{resource_id}/detail",
+            path=f"/facilities/{resource_id}/detail",
+            operation=f"GET /facilities/{resource_id}/detail",
         )
-        return self._expect_dict(payload, f"GET /oil-gas-fields/{resource_id}/detail")
+        return self._expect_dict(payload, f"GET /facilities/{resource_id}/detail")
 
     async def get_auth_me(self) -> dict[str, Any]:
         payload = await self._request_json(
@@ -405,27 +405,27 @@ class AsyncStitchClient:
         )
         return self._expect_dict(payload, "GET /auth/me")
 
-    async def create_oil_gas_field(
+    async def create_facility(
         self,
-        payload: OGFieldResource | Mapping[str, Any],
+        payload: FacilityResource | Mapping[str, Any],
     ) -> dict[str, Any]:
-        validated_payload = self._validate_oil_gas_field_payload(payload)
+        validated_payload = self._validate_facility_payload(payload)
         response_payload = await self._request_json(
             method="POST",
-            path="/oil-gas-fields/",
-            operation="POST /oil-gas-fields/",
+            path="/facilities/",
+            operation="POST /facilities/",
             json=validated_payload.model_dump(mode="json", exclude_unset=True),
         )
-        return self._expect_dict(response_payload, "POST /oil-gas-fields/")
+        return self._expect_dict(response_payload, "POST /facilities/")
 
     async def create_merge_candidate(self, resource_ids: list[int]) -> dict[str, Any]:
         payload = await self._request_json(
             method="POST",
-            path="/oil-gas-fields/merge-candidates",
-            operation="POST /oil-gas-fields/merge-candidates",
+            path="/facilities/merge-candidates",
+            operation="POST /facilities/merge-candidates",
             json={"resource_ids": resource_ids},
         )
-        return self._expect_dict(payload, "POST /oil-gas-fields/merge-candidates")
+        return self._expect_dict(payload, "POST /facilities/merge-candidates")
 
     async def list_merge_candidates_page(
         self,
@@ -450,7 +450,7 @@ class AsyncStitchClient:
         params: dict[str, Any] = {
             "page": page,
             "page_size": page_size,
-            # Stable forward scan, as for ``list_oil_gas_field_sources_page``.
+            # Stable forward scan, as for ``list_facility_sources_page``.
             # The route defaults to newest first, under which a candidate
             # created mid-scan lands on page 1 and shifts every later page,
             # repeating rows. Oldest first (ties broken by id) appends new
@@ -475,11 +475,11 @@ class AsyncStitchClient:
             params["status"] = statuses
         payload = await self._request_json(
             method="GET",
-            path="/oil-gas-fields/merge-candidates",
-            operation="GET /oil-gas-fields/merge-candidates",
+            path="/facilities/merge-candidates",
+            operation="GET /facilities/merge-candidates",
             params=params,
         )
-        return self._expect_dict(payload, "GET /oil-gas-fields/merge-candidates")
+        return self._expect_dict(payload, "GET /facilities/merge-candidates")
 
     async def iter_merge_candidates(
         self,
@@ -489,7 +489,7 @@ class AsyncStitchClient:
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield every merge candidate, fetching one page at a time.
 
-        Page-termination logic mirrors ``iter_oil_gas_fields``.
+        Page-termination logic mirrors ``iter_facilities``.
 
         Not safe to review while iterating: pages are fetched by offset, so a
         candidate leaving an already-fetched page shifts later candidates
@@ -708,12 +708,12 @@ class AsyncStitchClient:
         return 0
 
     @staticmethod
-    def _validate_oil_gas_field_payload(
-        payload: OGFieldResource | Mapping[str, Any],
-    ) -> OGFieldResource:
-        if isinstance(payload, OGFieldResource):
+    def _validate_facility_payload(
+        payload: FacilityResource | Mapping[str, Any],
+    ) -> FacilityResource:
+        if isinstance(payload, FacilityResource):
             return payload
-        return OGFieldResource.model_validate(payload)
+        return FacilityResource.model_validate(payload)
 
     @staticmethod
     def _raise_for_status(response: httpx.Response, operation: str) -> None:

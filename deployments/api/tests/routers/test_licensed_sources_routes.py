@@ -17,29 +17,29 @@ GEM_NAME = "Gem Public Name"
 
 
 @pytest.fixture
-async def seeded(client: AsyncClient, og_field_resource_factory, source_maker):
+async def seeded(client: AsyncClient, facility_resource_factory, source_maker):
     """Create the resource with every permission.
 
     Returns the resource id and its source ids keyed by source.
     """
-    model = og_field_resource_factory.build(
+    model = facility_resource_factory.build(
         id=None,
         source_data=[
-            source_maker(source="wm", managed=False, name=WM_NAME),
-            source_maker(source="gem", managed=False, name=GEM_NAME),
+            source_maker(source="lmop", managed=False, name=WM_NAME),
+            source_maker(source="osm", managed=False, name=GEM_NAME),
         ],
         constituents=frozenset(),
         repointed_to=None,
         view=None,
         provenance={},
     )
-    resp = await client.post("/oil-gas-fields/", json=model.model_dump(mode="json"))
+    resp = await client.post("/facilities/", json=model.model_dump(mode="json"))
     assert resp.status_code == 200, resp.text
     resource_id = resp.json()["id"]
 
     # With every source, wm wins: hiding it below is what changes the name.
-    assert (await _get(client, f"/oil-gas-fields/{resource_id}"))["name"] == WM_NAME
-    detail = await _get(client, f"/oil-gas-fields/{resource_id}/detail")
+    assert (await _get(client, f"/facilities/{resource_id}"))["name"] == WM_NAME
+    detail = await _get(client, f"/facilities/{resource_id}/detail")
     return resource_id, {s["source"]: s["id"] for s in detail["source_data"]}
 
 
@@ -65,31 +65,31 @@ async def _get(client: AsyncClient, url: str, **params) -> dict:
 @pytest.mark.anyio
 async def test_resource_shows_licensed_value(client, seeded, public_only):
     resource_id, _ = seeded
-    body = await _get(client, f"/oil-gas-fields/{resource_id}")
+    body = await _get(client, f"/facilities/{resource_id}")
     assert body["name"] == GEM_NAME
 
 
 @pytest.mark.anyio
 async def test_detail_omits_unlicensed_source_data(client, seeded, public_only):
     resource_id, _ = seeded
-    body = await _get(client, f"/oil-gas-fields/{resource_id}/detail")
-    assert [s["source"] for s in body["source_data"]] == ["gem"]
-    assert (body["data"]["name"], body["provenance"]["name"]) == (GEM_NAME, "gem")
+    body = await _get(client, f"/facilities/{resource_id}/detail")
+    assert [s["source"] for s in body["source_data"]] == ["osm"]
+    assert (body["data"]["name"], body["provenance"]["name"]) == (GEM_NAME, "osm")
 
 
 @pytest.mark.anyio
 async def test_list_shows_licensed_value(client, seeded, public_only):
     resource_id, _ = seeded
-    body = await _get(client, "/oil-gas-fields/")
+    body = await _get(client, "/facilities/")
     [row] = [item for item in body["items"] if item["id"] == resource_id]
-    assert (row["data"]["name"], row["provenance"]["name"]) == (GEM_NAME, "gem")
+    assert (row["data"]["name"], row["provenance"]["name"]) == (GEM_NAME, "osm")
 
 
 @pytest.mark.anyio
 async def test_only_licensed_source_is_found(client, seeded, public_only):
     _, source_ids = seeded
-    gem = await _get(client, f"/oil-gas-field-sources/{source_ids['gem']}")
+    gem = await _get(client, f"/facility-sources/{source_ids['osm']}")
     assert gem["name"] == GEM_NAME
 
-    resp = await client.get(f"/oil-gas-field-sources/{source_ids['wm']}")
+    resp = await client.get(f"/facility-sources/{source_ids['lmop']}")
     assert resp.status_code == 404, resp.text

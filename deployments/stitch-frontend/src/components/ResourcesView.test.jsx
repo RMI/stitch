@@ -122,7 +122,7 @@ function ResourcesTabButton() {
 }
 
 describe("ResourcesView", () => {
-  const ENDPOINT = "oil-gas-fields";
+  const ENDPOINT = "facilities";
 
   it("renders heading and keeps endpoint information in diagnostics", () => {
     renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);

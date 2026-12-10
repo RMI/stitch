@@ -444,7 +444,7 @@ export default function ResourceFieldCard({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   // Creating + attaching a source needs both writes, matching
-  // POST /oil-gas-fields/{id}/sources. Call both hooks unconditionally.
+  // POST /facilities/{id}/sources. Call both hooks unconditionally.
   const canWriteSource = useHasPermission("source:write");
   const canWriteResource = useHasPermission("resource:write");
   const canEdit = canWriteSource && canWriteResource;

@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 import pytest
 from pydantic import ValidationError
-from stitch.ogsi.model import OGFieldResource
+from stitch.ogsi.model import FacilityResource
 
 from stitch.client import (
     AsyncStitchClient,
@@ -36,7 +36,7 @@ def make_client(
     return client, raw_client
 
 
-def make_valid_og_field_payload() -> dict[str, Any]:
+def make_valid_facility_payload() -> dict[str, Any]:
     return {
         "id": None,
         "source_data": [
@@ -67,7 +67,7 @@ async def test_injected_client_allows_omitting_base_url() -> None:
 
     client = AsyncStitchClient(client=raw_client)
 
-    payload = await client.list_oil_gas_fields_page()
+    payload = await client.list_facilities_page()
 
     assert payload == {"items": [], "total_pages": 1}
 
@@ -154,8 +154,8 @@ async def test_headers_provider_is_applied_to_each_request() -> None:
 
     client, raw_client = make_client(handler, headers_provider=headers_provider)
 
-    await client.list_oil_gas_fields_page()
-    await client.list_oil_gas_fields_page(page=2)
+    await client.list_facilities_page()
+    await client.list_facilities_page(page=2)
 
     assert captured == ["1", "2"]
 
@@ -178,7 +178,7 @@ async def test_env_bearer_token_mode_sends_token_on_requests(
         headers_provider=env_bearer_token_headers_provider(),
     )
 
-    await client.list_oil_gas_fields_page()
+    await client.list_facilities_page()
 
     assert captured == ["Bearer env-token-123"]
 
@@ -456,7 +456,7 @@ async def test_retry_after_header_is_honored(monkeypatch: pytest.MonkeyPatch) ->
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_fields_page_sends_expected_request() -> None:
+async def test_list_facilities_page_sends_expected_request() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -473,12 +473,12 @@ async def test_list_oil_gas_fields_page_sends_expected_request() -> None:
 
     client, raw_client = make_client(handler)
 
-    payload = await client.list_oil_gas_fields_page(page=3, page_size=25)
+    payload = await client.list_facilities_page(page=3, page_size=25)
 
     assert payload["items"][0]["id"] == 1
     assert captured == {
         "method": "GET",
-        "path": "/api/v1/oil-gas-fields/",
+        "path": "/api/v1/facilities/",
         "query": "page=3&page_size=25",
     }
 
@@ -486,7 +486,7 @@ async def test_list_oil_gas_fields_page_sends_expected_request() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_fields_page_sends_filter_params() -> None:
+async def test_list_facilities_page_sends_filter_params() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -495,7 +495,7 @@ async def test_list_oil_gas_fields_page_sends_filter_params() -> None:
 
     client, raw_client = make_client(handler)
 
-    await client.list_oil_gas_fields_page(
+    await client.list_facilities_page(
         page=1,
         page_size=50,
         q="Ghawar",
@@ -515,7 +515,7 @@ async def test_list_oil_gas_fields_page_sends_filter_params() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_fields_page_omits_unset_filters() -> None:
+async def test_list_facilities_page_omits_unset_filters() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -524,7 +524,7 @@ async def test_list_oil_gas_fields_page_omits_unset_filters() -> None:
 
     client, raw_client = make_client(handler)
 
-    await client.list_oil_gas_fields_page(q="Ghawar")
+    await client.list_facilities_page(q="Ghawar")
 
     assert captured["query"] == "page=1&page_size=50&q=Ghawar"
 
@@ -532,7 +532,7 @@ async def test_list_oil_gas_fields_page_omits_unset_filters() -> None:
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_fields_streams_items_across_pages() -> None:
+async def test_iter_facilities_streams_items_across_pages() -> None:
     calls: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -555,7 +555,7 @@ async def test_iter_oil_gas_fields_streams_items_across_pages() -> None:
 
     client, raw_client = make_client(handler)
 
-    collected = [item["id"] async for item in client.iter_oil_gas_fields(page_size=2)]
+    collected = [item["id"] async for item in client.iter_facilities(page_size=2)]
 
     assert calls == [1, 2]
     assert collected == [1, 2, 3]
@@ -564,7 +564,7 @@ async def test_iter_oil_gas_fields_streams_items_across_pages() -> None:
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_fields_respects_max_pages_and_forwards_q() -> None:
+async def test_iter_facilities_respects_max_pages_and_forwards_q() -> None:
     captured_q: list[str | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -582,7 +582,7 @@ async def test_iter_oil_gas_fields_respects_max_pages_and_forwards_q() -> None:
 
     collected = [
         item["id"]
-        async for item in client.iter_oil_gas_fields(
+        async for item in client.iter_facilities(
             start_page=1, page_size=2, max_pages=2, q="Alpha"
         )
     ]
@@ -615,7 +615,7 @@ async def test_list_merge_candidates_page_sends_expected_request() -> None:
     assert payload["page"] == 2
     assert captured == {
         "method": "GET",
-        "path": "/api/v1/oil-gas-fields/merge-candidates",
+        "path": "/api/v1/facilities/merge-candidates",
         "params": [
             ("page", "2"),
             ("page_size", "10"),
@@ -710,7 +710,7 @@ async def test_iter_merge_candidates_follows_total_pages() -> None:
 
 
 @pytest.mark.anyio
-async def test_collect_oil_gas_fields_follows_total_pages() -> None:
+async def test_collect_facilities_follows_total_pages() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         page = int(request.url.params["page"])
         payloads = {
@@ -732,7 +732,7 @@ async def test_collect_oil_gas_fields_follows_total_pages() -> None:
 
     client, raw_client = make_client(handler)
 
-    items, pages_fetched = await client.collect_oil_gas_fields(
+    items, pages_fetched = await client.collect_facilities(
         start_page=1,
         page_size=2,
     )
@@ -744,7 +744,7 @@ async def test_collect_oil_gas_fields_follows_total_pages() -> None:
 
 
 @pytest.mark.anyio
-async def test_collect_oil_gas_fields_stops_when_page_is_short() -> None:
+async def test_collect_facilities_stops_when_page_is_short() -> None:
     calls: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -767,7 +767,7 @@ async def test_collect_oil_gas_fields_stops_when_page_is_short() -> None:
 
     client, raw_client = make_client(handler)
 
-    items, pages_fetched = await client.collect_oil_gas_fields(
+    items, pages_fetched = await client.collect_facilities(
         start_page=5,
         page_size=2,
     )
@@ -780,7 +780,7 @@ async def test_collect_oil_gas_fields_stops_when_page_is_short() -> None:
 
 
 @pytest.mark.anyio
-async def test_collect_oil_gas_fields_treats_non_list_items_as_empty() -> None:
+async def test_collect_facilities_treats_non_list_items_as_empty() -> None:
     calls: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -789,7 +789,7 @@ async def test_collect_oil_gas_fields_treats_non_list_items_as_empty() -> None:
 
     client, raw_client = make_client(handler)
 
-    items, pages_fetched = await client.collect_oil_gas_fields()
+    items, pages_fetched = await client.collect_facilities()
 
     assert calls == [1]
     assert items == []
@@ -799,7 +799,7 @@ async def test_collect_oil_gas_fields_treats_non_list_items_as_empty() -> None:
 
 
 @pytest.mark.anyio
-async def test_collect_oil_gas_fields_does_not_stop_on_filtered_full_page() -> None:
+async def test_collect_facilities_does_not_stop_on_filtered_full_page() -> None:
     calls: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -824,7 +824,7 @@ async def test_collect_oil_gas_fields_does_not_stop_on_filtered_full_page() -> N
 
     client, raw_client = make_client(handler)
 
-    items, pages_fetched = await client.collect_oil_gas_fields(page_size=2)
+    items, pages_fetched = await client.collect_facilities(page_size=2)
 
     assert calls == [1, 2]
     assert pages_fetched == 2
@@ -834,7 +834,7 @@ async def test_collect_oil_gas_fields_does_not_stop_on_filtered_full_page() -> N
 
 
 @pytest.mark.anyio
-async def test_collect_oil_gas_fields_respects_max_pages() -> None:
+async def test_collect_facilities_respects_max_pages() -> None:
     calls: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -853,7 +853,7 @@ async def test_collect_oil_gas_fields_respects_max_pages() -> None:
 
     client, raw_client = make_client(handler)
 
-    items, pages_fetched = await client.collect_oil_gas_fields(
+    items, pages_fetched = await client.collect_facilities(
         start_page=2,
         page_size=2,
         max_pages=2,
@@ -867,7 +867,7 @@ async def test_collect_oil_gas_fields_respects_max_pages() -> None:
 
 
 @pytest.mark.anyio
-async def test_create_oil_gas_field_sends_expected_request() -> None:
+async def test_create_facility_sends_expected_request() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -878,13 +878,13 @@ async def test_create_oil_gas_field_sends_expected_request() -> None:
 
     client, raw_client = make_client(handler)
 
-    validated_payload = make_valid_og_field_payload()
-    payload = await client.create_oil_gas_field(validated_payload)
+    validated_payload = make_valid_facility_payload()
+    payload = await client.create_facility(validated_payload)
 
     assert payload == {"id": 7}
     assert captured == {
         "method": "POST",
-        "path": "/api/v1/oil-gas-fields/",
+        "path": "/api/v1/facilities/",
         "body": validated_payload,
     }
 
@@ -892,7 +892,7 @@ async def test_create_oil_gas_field_sends_expected_request() -> None:
 
 
 @pytest.mark.anyio
-async def test_create_oil_gas_field_accepts_typed_model() -> None:
+async def test_create_facility_accepts_typed_model() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -900,17 +900,17 @@ async def test_create_oil_gas_field_accepts_typed_model() -> None:
         return httpx.Response(200, json={"id": 7})
 
     client, raw_client = make_client(handler)
-    model_payload = OGFieldResource.model_validate(make_valid_og_field_payload())
+    model_payload = FacilityResource.model_validate(make_valid_facility_payload())
 
-    await client.create_oil_gas_field(model_payload)
+    await client.create_facility(model_payload)
 
-    assert captured["body"] == make_valid_og_field_payload()
+    assert captured["body"] == make_valid_facility_payload()
 
     await raw_client.aclose()
 
 
 @pytest.mark.anyio
-async def test_create_oil_gas_field_rejects_invalid_mapping_before_request() -> None:
+async def test_create_facility_rejects_invalid_mapping_before_request() -> None:
     called = False
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -921,7 +921,7 @@ async def test_create_oil_gas_field_rejects_invalid_mapping_before_request() -> 
     client, raw_client = make_client(handler)
 
     with pytest.raises(ValidationError):
-        await client.create_oil_gas_field(
+        await client.create_facility(
             {
                 "id": None,
                 "source_data": [
@@ -955,7 +955,7 @@ async def test_create_merge_candidate_sends_expected_request() -> None:
     assert payload == {"merged": True}
     assert captured == {
         "method": "POST",
-        "path": "/api/v1/oil-gas-fields/merge-candidates",
+        "path": "/api/v1/facilities/merge-candidates",
         "body": {"resource_ids": [7, 8]},
     }
 
@@ -964,7 +964,7 @@ async def test_create_merge_candidate_sends_expected_request() -> None:
 
 @pytest.mark.parametrize("page_size", [0, 201, 1000])
 @pytest.mark.anyio
-async def test_list_oil_gas_fields_page_rejects_out_of_range_page_size(
+async def test_list_facilities_page_rejects_out_of_range_page_size(
     page_size: int,
 ) -> None:
     """The resource list route shares the server's 1..200 cap."""
@@ -978,7 +978,7 @@ async def test_list_oil_gas_fields_page_rejects_out_of_range_page_size(
     client, raw_client = make_client(handler)
 
     with pytest.raises(ValueError) as exc_info:
-        await client.list_oil_gas_fields_page(page_size=page_size)
+        await client.list_facilities_page(page_size=page_size)
 
     assert "page_size must be between 1 and 200" in str(exc_info.value)
     assert called is False
@@ -987,7 +987,7 @@ async def test_list_oil_gas_fields_page_rejects_out_of_range_page_size(
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_fields_rejects_out_of_range_page_size() -> None:
+async def test_iter_facilities_rejects_out_of_range_page_size() -> None:
     """The guard reaches the iter_/collect_ wrappers through the page fetch."""
     called = False
 
@@ -999,7 +999,7 @@ async def test_iter_oil_gas_fields_rejects_out_of_range_page_size() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(ValueError):
-        [item async for item in client.iter_oil_gas_fields(page_size=201)]
+        [item async for item in client.iter_facilities(page_size=201)]
 
     assert called is False
 
@@ -1007,7 +1007,7 @@ async def test_iter_oil_gas_fields_rejects_out_of_range_page_size() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_fields_page_rejects_page_below_one() -> None:
+async def test_list_facilities_page_rejects_page_below_one() -> None:
     called = False
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1018,7 +1018,7 @@ async def test_list_oil_gas_fields_page_rejects_page_below_one() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(ValueError, match="page must be >= 1"):
-        await client.list_oil_gas_fields_page(page=0)
+        await client.list_facilities_page(page=0)
 
     assert called is False
 
@@ -1034,7 +1034,7 @@ def test_max_page_size_is_publicly_exported() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_sends_expected_request() -> None:
+async def test_list_facility_sources_page_sends_expected_request() -> None:
     """Path, method, and the stable-scan sort defaults reach the wire."""
     captured: dict[str, Any] = {}
 
@@ -1057,12 +1057,12 @@ async def test_list_oil_gas_field_sources_page_sends_expected_request() -> None:
 
     client, raw_client = make_client(handler)
 
-    payload = await client.list_oil_gas_field_sources_page()
+    payload = await client.list_facility_sources_page()
 
     assert payload["items"][0]["source"] == "gem"
     assert captured == {
         "method": "GET",
-        "path": "/api/v1/oil-gas-field-sources/",
+        "path": "/api/v1/facility-sources/",
         "query": "page=1&page_size=50&sort_by=id&sort_order=asc",
     }
 
@@ -1070,7 +1070,7 @@ async def test_list_oil_gas_field_sources_page_sends_expected_request() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_repeats_source_param() -> None:
+async def test_list_facility_sources_page_repeats_source_param() -> None:
     """A sequence of source keys serializes as repeated params, not a CSV value."""
     captured: dict[str, Any] = {}
 
@@ -1082,7 +1082,7 @@ async def test_list_oil_gas_field_sources_page_repeats_source_param() -> None:
 
     client, raw_client = make_client(handler)
 
-    await client.list_oil_gas_field_sources_page(source=["gem", "wm"])
+    await client.list_facility_sources_page(source=["gem", "wm"])
 
     assert captured["source"] == ["gem", "wm"]
     assert captured["query"].endswith("&source=gem&source=wm")
@@ -1091,7 +1091,7 @@ async def test_list_oil_gas_field_sources_page_repeats_source_param() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_omits_source_when_unset() -> None:
+async def test_list_facility_sources_page_omits_source_when_unset() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1100,7 +1100,7 @@ async def test_list_oil_gas_field_sources_page_omits_source_when_unset() -> None
 
     client, raw_client = make_client(handler)
 
-    await client.list_oil_gas_field_sources_page()
+    await client.list_facility_sources_page()
 
     assert "source" not in captured["query"]
 
@@ -1108,7 +1108,7 @@ async def test_list_oil_gas_field_sources_page_omits_source_when_unset() -> None
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_rejects_empty_source() -> None:
+async def test_list_facility_sources_page_rejects_empty_source() -> None:
     """An empty sequence vanishes from the query string and would select *every*
     source, so it is refused before the request goes out."""
     called = False
@@ -1121,7 +1121,7 @@ async def test_list_oil_gas_field_sources_page_rejects_empty_source() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(ValueError) as exc_info:
-        await client.list_oil_gas_field_sources_page(source=[])
+        await client.list_facility_sources_page(source=[])
 
     assert str(exc_info.value) == "source must not be empty when provided"
     assert called is False
@@ -1131,7 +1131,7 @@ async def test_list_oil_gas_field_sources_page_rejects_empty_source() -> None:
 
 @pytest.mark.parametrize("source", ["gem", b"gem"])
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_rejects_a_bare_string_source(
+async def test_list_facility_sources_page_rejects_a_bare_string_source(
     source: str | bytes,
 ) -> None:
     """A bare string is a Sequence, so list("gem") would send source=g&source=e
@@ -1147,7 +1147,7 @@ async def test_list_oil_gas_field_sources_page_rejects_a_bare_string_source(
     client, raw_client = make_client(handler)
 
     with pytest.raises(TypeError) as exc_info:
-        await client.list_oil_gas_field_sources_page(source=source)
+        await client.list_facility_sources_page(source=source)
 
     assert "not a bare" in str(exc_info.value)
     assert called is False
@@ -1156,7 +1156,7 @@ async def test_list_oil_gas_field_sources_page_rejects_a_bare_string_source(
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_field_sources_rejects_a_bare_string_source() -> None:
+async def test_iter_facility_sources_rejects_a_bare_string_source() -> None:
     """The guard reaches the streaming wrapper through the page fetch."""
     called = False
 
@@ -1168,7 +1168,7 @@ async def test_iter_oil_gas_field_sources_rejects_a_bare_string_source() -> None
     client, raw_client = make_client(handler)
 
     with pytest.raises(TypeError):
-        [item async for item in client.iter_oil_gas_field_sources(source="gem")]
+        [item async for item in client.iter_facility_sources(source="gem")]
 
     assert called is False
 
@@ -1177,7 +1177,7 @@ async def test_iter_oil_gas_field_sources_rejects_a_bare_string_source() -> None
 
 @pytest.mark.parametrize("page_size", [0, 201, 1000])
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_rejects_out_of_range_page_size(
+async def test_list_facility_sources_page_rejects_out_of_range_page_size(
     page_size: int,
 ) -> None:
     """The server caps page_size at 200; fail locally instead of on a 422."""
@@ -1191,7 +1191,7 @@ async def test_list_oil_gas_field_sources_page_rejects_out_of_range_page_size(
     client, raw_client = make_client(handler)
 
     with pytest.raises(ValueError) as exc_info:
-        await client.list_oil_gas_field_sources_page(page_size=page_size)
+        await client.list_facility_sources_page(page_size=page_size)
 
     assert "page_size must be between 1 and 200" in str(exc_info.value)
     assert called is False
@@ -1200,7 +1200,7 @@ async def test_list_oil_gas_field_sources_page_rejects_out_of_range_page_size(
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_accepts_max_page_size() -> None:
+async def test_list_facility_sources_page_accepts_max_page_size() -> None:
     captured: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1209,7 +1209,7 @@ async def test_list_oil_gas_field_sources_page_accepts_max_page_size() -> None:
 
     client, raw_client = make_client(handler)
 
-    await client.list_oil_gas_field_sources_page(page_size=MAX_PAGE_SIZE)
+    await client.list_facility_sources_page(page_size=MAX_PAGE_SIZE)
 
     assert captured["page_size"] == "200"
 
@@ -1217,7 +1217,7 @@ async def test_list_oil_gas_field_sources_page_accepts_max_page_size() -> None:
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_field_sources_streams_items_across_pages() -> None:
+async def test_iter_facility_sources_streams_items_across_pages() -> None:
     calls: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1244,7 +1244,7 @@ async def test_iter_oil_gas_field_sources_streams_items_across_pages() -> None:
 
     collected = [
         item["id"]
-        async for item in client.iter_oil_gas_field_sources(page_size=2, source=["gem"])
+        async for item in client.iter_facility_sources(page_size=2, source=["gem"])
     ]
 
     assert calls == [1, 2]
@@ -1254,7 +1254,7 @@ async def test_iter_oil_gas_field_sources_streams_items_across_pages() -> None:
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_field_sources_forwards_source_on_every_page() -> None:
+async def test_iter_facility_sources_forwards_source_on_every_page() -> None:
     """The source filter must survive into page 2+, not just the first request."""
     captured: list[list[str]] = []
 
@@ -1274,7 +1274,7 @@ async def test_iter_oil_gas_field_sources_forwards_source_on_every_page() -> Non
 
     collected = [
         item["id"]
-        async for item in client.iter_oil_gas_field_sources(
+        async for item in client.iter_facility_sources(
             page_size=2, max_pages=2, source=["gem"]
         )
     ]
@@ -1286,7 +1286,7 @@ async def test_iter_oil_gas_field_sources_forwards_source_on_every_page() -> Non
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_field_sources_yields_nothing_when_empty() -> None:
+async def test_iter_facility_sources_yields_nothing_when_empty() -> None:
     """An empty first page ends the walk without a second request."""
     calls: list[int] = []
 
@@ -1305,7 +1305,7 @@ async def test_iter_oil_gas_field_sources_yields_nothing_when_empty() -> None:
 
     client, raw_client = make_client(handler)
 
-    collected = [item async for item in client.iter_oil_gas_field_sources()]
+    collected = [item async for item in client.iter_facility_sources()]
 
     assert calls == [1]
     assert collected == []
@@ -1314,7 +1314,7 @@ async def test_iter_oil_gas_field_sources_yields_nothing_when_empty() -> None:
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_field_sources_stops_on_short_page() -> None:
+async def test_iter_facility_sources_stops_on_short_page() -> None:
     """Terminates on a short page even when total_pages is absent."""
     calls: list[int] = []
 
@@ -1330,7 +1330,7 @@ async def test_iter_oil_gas_field_sources_stops_on_short_page() -> None:
     client, raw_client = make_client(handler)
 
     collected = [
-        item["id"] async for item in client.iter_oil_gas_field_sources(page_size=2)
+        item["id"] async for item in client.iter_facility_sources(page_size=2)
     ]
 
     assert calls == [1, 2]
@@ -1340,7 +1340,7 @@ async def test_iter_oil_gas_field_sources_stops_on_short_page() -> None:
 
 
 @pytest.mark.anyio
-async def test_list_oil_gas_field_sources_page_raises_on_forbidden() -> None:
+async def test_list_facility_sources_page_raises_on_forbidden() -> None:
     """A token carrying no source:read:<key> gets a 403 the caller can branch on."""
     detail = "Missing required permission(s): source:read:gem"
 
@@ -1350,7 +1350,7 @@ async def test_list_oil_gas_field_sources_page_raises_on_forbidden() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(StitchAPIError) as exc_info:
-        await client.list_oil_gas_field_sources_page(source=["gem"])
+        await client.list_facility_sources_page(source=["gem"])
 
     assert exc_info.value.status_code == 403
     assert "source:read:" in (exc_info.value.response_text or "")
@@ -1359,7 +1359,7 @@ async def test_list_oil_gas_field_sources_page_raises_on_forbidden() -> None:
 
 
 @pytest.mark.anyio
-async def test_iter_oil_gas_field_sources_propagates_forbidden() -> None:
+async def test_iter_facility_sources_propagates_forbidden() -> None:
     """The 403 surfaces on first iteration rather than as an empty stream."""
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1368,7 +1368,7 @@ async def test_iter_oil_gas_field_sources_propagates_forbidden() -> None:
     client, raw_client = make_client(handler)
 
     with pytest.raises(StitchAPIError) as exc_info:
-        [item async for item in client.iter_oil_gas_field_sources(source=["gem"])]
+        [item async for item in client.iter_facility_sources(source=["gem"])]
 
     assert exc_info.value.status_code == 403
 
@@ -1378,9 +1378,9 @@ async def test_iter_oil_gas_field_sources_propagates_forbidden() -> None:
 @pytest.mark.parametrize(
     ("status_code", "text", "operation"),
     [
-        (500, "server exploded", "GET /oil-gas-fields/"),
-        (404, "missing", "GET /oil-gas-fields/123/detail"),
-        (400, "bad request", "POST /oil-gas-fields/merge"),
+        (500, "server exploded", "GET /facilities/"),
+        (404, "missing", "GET /facilities/123/detail"),
+        (400, "bad request", "POST /facilities/merge"),
     ],
 )
 def test_raise_for_status_raises_stitch_api_error(
@@ -1431,7 +1431,7 @@ async def test_transient_timeout_is_retried_then_succeeds() -> None:
 
     client, raw_client = _retry_client(handler)
 
-    payload = await client.list_oil_gas_fields_page()
+    payload = await client.list_facilities_page()
 
     assert payload == {"items": [], "total_pages": 1}
     assert calls == 2
@@ -1451,7 +1451,7 @@ async def test_persistent_transient_error_reraises_after_max_attempts() -> None:
     client, raw_client = _retry_client(handler, max_attempts=3)
 
     with pytest.raises(httpx.ReadTimeout):
-        await client.list_oil_gas_fields_page()
+        await client.list_facilities_page()
 
     assert calls == 3
 
@@ -1470,7 +1470,7 @@ async def test_status_error_is_not_retried() -> None:
     client, raw_client = _retry_client(handler)
 
     with pytest.raises(StitchAPIError) as exc_info:
-        await client.list_oil_gas_fields_page()
+        await client.list_facilities_page()
 
     assert exc_info.value.status_code == 404
     assert calls == 1
@@ -1490,7 +1490,7 @@ async def test_max_attempts_one_disables_retry() -> None:
     client, raw_client = _retry_client(handler, max_attempts=1)
 
     with pytest.raises(httpx.ReadTimeout):
-        await client.list_oil_gas_fields_page()
+        await client.list_facilities_page()
 
     assert calls == 1
 

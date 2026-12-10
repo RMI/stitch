@@ -1,16 +1,16 @@
-"""Unit tests for oil-gas-field-sources router."""
+"""Unit tests for facility-sources router."""
 
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from stitch.ogsi.model import GemSource
+from stitch.ogsi.model import OSMSource
 
 from stitch.api.db.errors import SourceNotFoundError
 from tests.utils import make_source_record
 
 
 class TestQuerySourcesUnit:
-    """Unit tests for GET /oil-gas-field-sources/ paginated endpoint."""
+    """Unit tests for GET /facility-sources/ paginated endpoint."""
 
     @pytest.mark.anyio
     async def test_returns_paginated_response(self, client, mock_uow):
@@ -19,7 +19,7 @@ class TestQuerySourcesUnit:
         ) as mock_repo:
             mock_repo.query = AsyncMock(return_value=([], 0))
 
-            response = await client.get("/oil-gas-field-sources/")
+            response = await client.get("/facility-sources/")
 
         assert response.status_code == 200
         data = response.json()
@@ -32,11 +32,11 @@ class TestQuerySourcesUnit:
 class TestSourceDetailUnit:
     @pytest.mark.anyio
     async def test_get_detail_returns_source_record(self, client, mock_uow):
-        source = GemSource(
+        source = OSMSource(
             id=1,
             name="Alpha",
             country="USA",
-            source_record=make_source_record({"source": "gem", "name": "Alpha"}),
+            source_record=make_source_record({"source": "osm", "name": "Alpha"}),
         )
 
         with patch(
@@ -44,19 +44,19 @@ class TestSourceDetailUnit:
         ) as mock_repo:
             mock_repo.get_source_detail = AsyncMock(return_value=source)
 
-            response = await client.get("/oil-gas-field-sources/1/detail")
+            response = await client.get("/facility-sources/1/detail")
 
         assert response.status_code == 200
         data = response.json()
-        assert data["source"] == "gem"
+        assert data["source"] == "osm"
         assert data["source_record"]["producer"] == "test-producer"
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
         ("path", "action"),
         [
-            ("/oil-gas-field-sources/1", "get_source"),
-            ("/oil-gas-field-sources/1/detail", "get_source_detail"),
+            ("/facility-sources/1", "get_source"),
+            ("/facility-sources/1/detail", "get_source_detail"),
         ],
     )
     async def test_hidden_or_missing_source_returns_404(
@@ -76,9 +76,9 @@ class TestCreateSourceUnit:
     @pytest.mark.anyio
     async def test_create_rejects_missing_source_record(self, client, mock_uow):
         response = await client.post(
-            "/oil-gas-field-sources/",
+            "/facility-sources/",
             json={
-                "source": "gem",
+                "source": "osm",
                 "name": "Alpha",
                 "country": "USA",
             },

@@ -107,7 +107,7 @@ function useResourceDetailReal(endpoint = "resources", id, enabled = true) {
 }
 
 function useSourceDetailReal(
-  endpoint = "oil-gas-field-sources",
+  endpoint = "facility-sources",
   id,
   enabled = true,
 ) {
@@ -119,7 +119,7 @@ function useSourceDetailReal(
 }
 
 function useFieldSourceValuesReal(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   id,
   field,
   enabled = true,
@@ -132,7 +132,7 @@ function useFieldSourceValuesReal(
 }
 
 function useMergeCandidatesReal(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   params = {},
   enabled = true,
 ) {
@@ -144,7 +144,7 @@ function useMergeCandidatesReal(
 }
 
 function useMergeCandidateReal(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   id,
   enabled = true,
 ) {
@@ -344,7 +344,7 @@ function useResourceDetailMock(endpoint = "resources", id, enabled = true) {
 }
 
 function useSourceDetailMock(
-  endpoint = "oil-gas-field-sources",
+  endpoint = "facility-sources",
   id,
   enabled = true,
 ) {
@@ -356,7 +356,7 @@ function useSourceDetailMock(
 }
 
 function useFieldSourceValuesMock(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   id,
   field,
   enabled = true,
@@ -372,7 +372,7 @@ function useFieldSourceValuesMock(
 }
 
 function useMergeCandidatesMock(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   params = {},
   enabled = true,
 ) {
@@ -394,7 +394,7 @@ function useMergeCandidatesMock(
 }
 
 function useMergeCandidateMock(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   id,
   enabled = true,
 ) {
@@ -414,7 +414,7 @@ function useMergeCandidateMock(
 // field-sources, filter-options, and merge-candidates all share the
 // `[endpoint]` key prefix — so any save refreshes whatever is on screen.
 
-export function useCreateSourceForResource(endpoint = "oil-gas-fields") {
+export function useCreateSourceForResource(endpoint = "facilities") {
   const config = useConfig();
   const queryClient = useQueryClient();
   return useAuthenticatedMutation({
@@ -428,7 +428,7 @@ export function useCreateSourceForResource(endpoint = "oil-gas-fields") {
   });
 }
 
-export function useCreateMergeCandidate(endpoint = "oil-gas-fields") {
+export function useCreateMergeCandidate(endpoint = "facilities") {
   const config = useConfig();
   const queryClient = useQueryClient();
   return useAuthenticatedMutation({
@@ -438,7 +438,7 @@ export function useCreateMergeCandidate(endpoint = "oil-gas-fields") {
   });
 }
 
-export function useReviewMergeCandidate(endpoint = "oil-gas-fields") {
+export function useReviewMergeCandidate(endpoint = "facilities") {
   const config = useConfig();
   const queryClient = useQueryClient();
   return useAuthenticatedMutation({

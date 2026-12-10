@@ -10,8 +10,8 @@ from stitch.api.db.model import (
     MembershipModel,
     MergeCandidateItemModel,
     MergeCandidateModel,
-    OilGasFieldSourceModel,
-    OilGasFieldSourceValueModel,
+    FacilitySourceModel,
+    FacilitySourceValueModel,
     ResourceModel,
 )
 from tests.db.link_actions_cases import (
@@ -49,7 +49,7 @@ async def build(session: AsyncSession, state: State) -> None:
     await session.flush()
 
     for rec in state.records:
-        header = OilGasFieldSourceModel(
+        header = FacilitySourceModel(
             source=rec.source,
             source_record={},
             created_by_id=SEEDED_USER_ID,
@@ -60,7 +60,7 @@ async def build(session: AsyncSession, state: State) -> None:
         for colname, value in (("name", rec.name), ("country", rec.country)):
             if value is not None:
                 session.add(
-                    OilGasFieldSourceValueModel(
+                    FacilitySourceValueModel(
                         source_pk=header.id, colname=colname, value_text=value
                     )
                 )

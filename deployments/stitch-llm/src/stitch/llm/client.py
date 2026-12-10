@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from stitch.client import AsyncStitchClient, env_bearer_token_headers_provider
-from stitch.ogsi.model import OGFieldDetailView
+from stitch.ogsi.model import FacilityDetailView
 from pydantic import ValidationError
 
 from stitch.llm.errors import ModelOutputError
@@ -40,10 +40,10 @@ class StitchApiClient:
     async def aclose(self) -> None:
         await self._client.aclose()
 
-    async def get_oil_gas_field_detail(self, resource_id: int) -> OGFieldDetailView:
-        payload = await self._client.get_oil_gas_field_detail(resource_id)
+    async def get_facility_detail(self, resource_id: int) -> FacilityDetailView:
+        payload = await self._client.get_facility_detail(resource_id)
         try:
-            return OGFieldDetailView.model_validate(payload)
+            return FacilityDetailView.model_validate(payload)
         except ValidationError as exc:
             raise ModelOutputError(
                 "Stitch API returned invalid detail payload."

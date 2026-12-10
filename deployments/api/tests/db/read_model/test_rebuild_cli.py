@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import insert, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from stitch.api.db.model import OGFieldResourceState
+from stitch.api.db.model import FacilityResourceState
 from stitch.api.db.read_model import rebuild as rebuild_cli
 from stitch.api.db.read_model.rebuild import ResourceStateRebuildError
 
@@ -68,8 +68,8 @@ class TestCommand:
 
     async def _corrupt(self, session: AsyncSession, resource_id: int) -> None:
         await session.execute(
-            update(OGFieldResourceState)
-            .where(OGFieldResourceState.resource_id == resource_id)
+            update(FacilityResourceState)
+            .where(FacilityResourceState.resource_id == resource_id)
             .values(name="corrupted")
         )
         await session.commit()
@@ -109,7 +109,7 @@ class TestCommand:
         caplog.set_level(logging.INFO)
         # A stale row for a merged-away resource gets removed.
         await seeded_integration_session.execute(
-            insert(OGFieldResourceState).values(
+            insert(FacilityResourceState).values(
                 resource_id=rebuilt.zeta_a, permission_mask=0, provenance={}
             )
         )

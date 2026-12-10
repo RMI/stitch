@@ -5,15 +5,15 @@ from typing import Any, Protocol
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 from stitch.ogsi.model import (
-    OGFieldDetailView,
-    OGFieldListItemView,
-    OGFieldResource,
-    OGFieldSource,
-    OGFieldSourceView,
-    OGFieldView,
-    OGSISrcKey,
+    FacilityDetailView,
+    FacilityListItemView,
+    FacilityResource,
+    FacilitySource,
+    FacilitySourceView,
+    FacilityView,
+    FacilitySrcKey,
 )
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model.og_field import WasteFacilityBase
 from stitch.api.db.errors import ResourceIntegrityError
 
 from .model import ResourceModel
@@ -22,20 +22,20 @@ from .queries import coalesced_candidate_rows
 
 # Per-field coalesced provenance: field -> (winning value, source key, source id),
 # or None when no source carries a value for the field.
-type ProvMap = dict[str, tuple[Any, OGSISrcKey, int] | None]
+type ProvMap = dict[str, tuple[Any, FacilitySrcKey, int] | None]
 
 # One flat ``rn == 1`` winner row: (colname, value_text, value_num, value_json,
 # source, source_pk). The ranking is done in SQL; these carry the chosen value.
-type WinnerRow = tuple[str, Any, Any, Any, OGSISrcKey, int]
+type WinnerRow = tuple[str, Any, Any, Any, FacilitySrcKey, int]
 
 
-OG_FIELD_SOURCE_VIEW_ADAPTER = TypeAdapter(OGFieldSourceView)
-OG_FIELD_SOURCE_ADAPTER = TypeAdapter(OGFieldSource)
+FACILITY_SOURCE_VIEW_ADAPTER = TypeAdapter(FacilitySourceView)
+FACILITY_SOURCE_ADAPTER = TypeAdapter(FacilitySource)
 
 
 def _view_and_provenance(
     winner_rows: Iterable[WinnerRow],
-) -> tuple[OilGasFieldBase, ProvMap]:
+) -> tuple[WasteFacilityBase, ProvMap]:
     """Build the coalesced view + provenance from already-ranked winner rows.
 
     ``winner_rows`` is the ``rn == 1`` set (one row per field). The ranking --
@@ -55,7 +55,7 @@ def _view_and_provenance(
             source,
             source_pk,
         )
-    view = OilGasFieldBase(
+    view = WasteFacilityBase(
         **{
             colname: (None if prov is None else prov[0])
             for colname, prov in provenance.items()
@@ -64,7 +64,7 @@ def _view_and_provenance(
     return view, provenance
 
 
-def _source_data_from_rows(rows: Sequence[Any]) -> list[OGFieldSource]:
+def _source_data_from_rows(rows: Sequence[Any]) -> list[FacilitySource]:
     """Rebuild the raw per-source entities from ranked candidate rows.
 
     Groups the flat rows by ``source_pk`` (rank ignored -- every candidate row is
@@ -96,7 +96,7 @@ def _source_data_from_rows(rows: Sequence[Any]) -> list[OGFieldSource]:
             value_json=r.value_json,
         )
     return [
-        OG_FIELD_SOURCE_ADAPTER.validate_python(entry) for entry in by_source.values()
+        FACILITY_SOURCE_ADAPTER.validate_python(entry) for entry in by_source.values()
     ]
 
 
@@ -121,8 +121,8 @@ def partition_by_id_none[T: Identified](
 async def coalesce_resources_with_sources(
     session: AsyncSession,
     resource_ids: Collection[int],
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> dict[int, OGFieldResource]:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> dict[int, FacilityResource]:
     """Detail-grade hydration for many resources in a SINGLE query.
 
     One ``coalesced_candidate_rows`` query returns every ranked value row (joined to
@@ -143,7 +143,7 @@ async def coalesce_resources_with_sources(
         for row in result.all():
             rows_by_id[row.resource_id].append(row)
 
-    out: dict[int, OGFieldResource] = {}
+    out: dict[int, FacilityResource] = {}
     for rid in ids:
         rows = rows_by_id[rid]
         winner_rows: list[WinnerRow] = [
@@ -152,7 +152,7 @@ async def coalesce_resources_with_sources(
             if r.rn == 1
         ]
         view, provenance = _view_and_provenance(winner_rows)
-        out[rid] = OGFieldResource(
+        out[rid] = FacilityResource(
             id=rid,
             view=view,
             provenance=provenance,
@@ -165,8 +165,8 @@ async def coalesce_resources_with_sources(
 async def resource_model_to_entity(
     session: AsyncSession,
     model: ResourceModel,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> OGFieldResource:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> FacilityResource:
     """Build the full detail entity for one resource.
 
     Hydrates view + provenance + ``source_data`` in a single query via
@@ -193,7 +193,7 @@ async def resource_model_to_entity(
     )
 
 
-def _require_view(resource: OGFieldResource) -> OilGasFieldBase:
+def _require_view(resource: FacilityResource) -> WasteFacilityBase:
     if resource.id is None:
         raise ResourceIntegrityError(
             f"Cannot create view for unmanaged resource: {repr(resource)}"
@@ -204,23 +204,23 @@ def _require_view(resource: OGFieldResource) -> OilGasFieldBase:
 
 
 def resource_to_view(
-    resource: OGFieldResource, requested_resource_id: int | None = None
-) -> OGFieldView:
+    resource: FacilityResource, requested_resource_id: int | None = None
+) -> FacilityView:
     view = _require_view(resource)
-    return OGFieldView(
+    return FacilityView(
         id=resource.id,
         requested_resource_id=requested_resource_id,
         **view.model_dump(),
     )
 
 
-def resource_to_list_item_view(resource: OGFieldResource) -> OGFieldListItemView:
+def resource_to_list_item_view(resource: FacilityResource) -> FacilityListItemView:
     view = _require_view(resource)
-    provenance: dict[str, OGSISrcKey | None] = {
+    provenance: dict[str, FacilitySrcKey | None] = {
         field_name: (None if prov is None else prov[1])
         for field_name, prov in resource.provenance.items()
     }
-    return OGFieldListItemView(
+    return FacilityListItemView(
         id=resource.id,
         data=view,
         provenance=provenance,
@@ -228,14 +228,14 @@ def resource_to_list_item_view(resource: OGFieldResource) -> OGFieldListItemView
 
 
 def resource_to_detail_view(
-    resource: OGFieldResource, requested_resource_id: int | None = None
-) -> OGFieldDetailView:
+    resource: FacilityResource, requested_resource_id: int | None = None
+) -> FacilityDetailView:
     base = resource_to_list_item_view(resource)
-    return OGFieldDetailView(
+    return FacilityDetailView(
         **base.model_dump(),
         requested_resource_id=requested_resource_id,
         source_data=[
-            OG_FIELD_SOURCE_VIEW_ADAPTER.validate_python(source)
+            FACILITY_SOURCE_VIEW_ADAPTER.validate_python(source)
             for source in resource.source_data
         ],
     )

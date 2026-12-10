@@ -35,7 +35,7 @@ describe("useCreateSourceForResource", () => {
       .mockResolvedValue({ id: 99, source: "rmi" });
     const { wrapper } = createWrapper();
     const { result } = renderHook(
-      () => useCreateSourceForResource("oil-gas-fields"),
+      () => useCreateSourceForResource("facilities"),
       { wrapper },
     );
 
@@ -53,7 +53,7 @@ describe("useCreateSourceForResource", () => {
       42,
       { source: "rmi", basin: "Deep Basin" },
       expect.any(Function),
-      "oil-gas-fields",
+      "facilities",
     );
   });
 
@@ -64,7 +64,7 @@ describe("useCreateSourceForResource", () => {
     const { wrapper, queryClient } = createWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHook(
-      () => useCreateSourceForResource("oil-gas-fields"),
+      () => useCreateSourceForResource("facilities"),
       { wrapper },
     );
 
@@ -73,7 +73,7 @@ describe("useCreateSourceForResource", () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["oil-gas-fields"],
+      queryKey: ["facilities"],
     });
   });
 
@@ -84,7 +84,7 @@ describe("useCreateSourceForResource", () => {
     const { wrapper, queryClient } = createWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHook(
-      () => useCreateSourceForResource("oil-gas-fields"),
+      () => useCreateSourceForResource("facilities"),
       { wrapper },
     );
 
@@ -105,7 +105,7 @@ describe("read-hook enabled defaults", () => {
       .mockResolvedValue({ id: 42 });
     const { wrapper } = createWrapper();
 
-    renderHook(() => useResource("oil-gas-fields", 42), { wrapper });
+    renderHook(() => useResource("facilities", 42), { wrapper });
 
     await vi.waitFor(() => expect(getResourceSpy).toHaveBeenCalled());
   });
@@ -114,7 +114,7 @@ describe("read-hook enabled defaults", () => {
     const getResourceSpy = vi.spyOn(apiModule, "getResource");
     const { wrapper } = createWrapper();
 
-    renderHook(() => useResource("oil-gas-fields", null), { wrapper });
+    renderHook(() => useResource("facilities", null), { wrapper });
 
     // Give any wrongly-scheduled fetch a chance to fire before asserting.
     await act(async () => {});
@@ -125,7 +125,7 @@ describe("read-hook enabled defaults", () => {
     const getResourceDetailSpy = vi.spyOn(apiModule, "getResourceDetail");
     const { wrapper } = createWrapper();
 
-    renderHook(() => useResourceDetail("oil-gas-fields", null), { wrapper });
+    renderHook(() => useResourceDetail("facilities", null), { wrapper });
 
     await act(async () => {});
     expect(getResourceDetailSpy).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe("useResourceFilterOptions", () => {
 
     const { result } = renderHook(
       () =>
-        useResourceFilterOptions("oil-gas-fields", {
+        useResourceFilterOptions("facilities", {
           filters: { country: ["CAN"], field_status: [] },
         }),
       { wrapper },
@@ -180,7 +180,7 @@ describe("useResourceFilterOptions", () => {
 
     const { result } = renderHook(
       () =>
-        useResourceFilterOptions("oil-gas-fields", {
+        useResourceFilterOptions("facilities", {
           filters: { country: [], field_status: [] },
         }),
       { wrapper },
@@ -198,7 +198,7 @@ describe("useReviewMergeCandidate", () => {
       .mockResolvedValue({ id: 7, status: "APPROVED" });
     const { wrapper } = createWrapper();
     const { result } = renderHook(
-      () => useReviewMergeCandidate("oil-gas-fields"),
+      () => useReviewMergeCandidate("facilities"),
       { wrapper },
     );
 
@@ -217,7 +217,7 @@ describe("useReviewMergeCandidate", () => {
       7,
       "approve",
       expect.any(Function),
-      "oil-gas-fields",
+      "facilities",
       "looks right",
     );
   });
@@ -230,7 +230,7 @@ describe("useReviewMergeCandidate", () => {
     const { wrapper, queryClient } = createWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHook(
-      () => useReviewMergeCandidate("oil-gas-fields"),
+      () => useReviewMergeCandidate("facilities"),
       { wrapper },
     );
 
@@ -243,7 +243,7 @@ describe("useReviewMergeCandidate", () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["oil-gas-fields"],
+      queryKey: ["facilities"],
     });
   });
 });

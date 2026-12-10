@@ -4,7 +4,7 @@ from enum import StrEnum
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from stitch.api.entities import User as UserEntity
 
@@ -20,21 +20,21 @@ class MembershipStatus(StrEnum):
 
 
 class MembershipModel(TimestampMixin, UserAuditMixin, Base):
-    __tablename__ = "og_field_memberships"
+    __tablename__ = "facility_memberships"
 
     id: Mapped[int] = mapped_column(
         PORTABLE_BIGINT, primary_key=True, autoincrement=True
     )
     resource_id: Mapped[int] = mapped_column(
-        ForeignKey("og_field_resources.id"), nullable=False
+        ForeignKey("facility_resources.id"), nullable=False
     )
-    source: Mapped[OGSISrcKey] = mapped_column(
-        String(10),
-        ForeignKey("og_field_source_priority.source"),
+    source: Mapped[FacilitySrcKey] = mapped_column(
+        String(32),
+        ForeignKey("facility_source_priority.source"),
         nullable=False,
     )
     source_pk: Mapped[int] = mapped_column(
-        ForeignKey("oil_gas_field_sources.id"), nullable=False
+        ForeignKey("facility_sources.id"), nullable=False
     )
     status: Mapped[MembershipStatus] = mapped_column(
         default=MembershipStatus.ACTIVE, nullable=False
@@ -51,7 +51,7 @@ class MembershipModel(TimestampMixin, UserAuditMixin, Base):
         cls,
         created_by: UserEntity,
         resource_id: int,
-        source: OGSISrcKey,
+        source: FacilitySrcKey,
         source_pk: int,
         status: MembershipStatus = MembershipStatus.ACTIVE,
     ):

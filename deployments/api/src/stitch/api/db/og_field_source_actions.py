@@ -10,13 +10,13 @@ from stitch.api.db.errors import (
     SourceNotFoundError,
 )
 from stitch.api.db.utils import partition_by_id_none
-from stitch.api.entities import OGFieldQueryParams, User
+from stitch.api.entities import FacilityQueryParams, User
 from stitch.api.observability.context import named_query
-from stitch.ogsi.model import OGFieldSource, OGFieldResource
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model import FacilitySource, FacilityResource
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from .model import (
-    OilGasFieldSourceModel,
+    FacilitySourceModel,
     ResourceModel,
     MembershipModel,
 )
@@ -30,12 +30,12 @@ from .utils import resource_model_to_entity
 async def create_source(
     session: AsyncSession,
     user: User,
-    source: OGFieldSource,
-) -> OGFieldSource:
+    source: FacilitySource,
+) -> FacilitySource:
     """Validate raw JSON into domain model, persist canonical + original."""
 
     # domain validation (pydantic)
-    model = OilGasFieldSourceModel.create_from_entity(source, created_by=user)
+    model = FacilitySourceModel.create_from_entity(source, created_by=user)
 
     session.add(model)
     with named_query("sources.create"):
@@ -74,9 +74,9 @@ async def _get_attachable_resource(
 async def create_and_attach_sources(
     session: AsyncSession,
     user: User,
-    sources: Sequence[OGFieldSource],
+    sources: Sequence[FacilitySource],
     resource_id: int,
-) -> Sequence[OGFieldSource]:
+) -> Sequence[FacilitySource]:
     """Create new sources and attach them to an existing resource.
 
     Each source is always created (never resolved by id here), then linked to
@@ -91,7 +91,7 @@ async def create_and_attach_sources(
         resource_id: the resource to attach the new sources to
 
     Returns:
-        The created OGFieldSources, each with its assigned id, in input order.
+        The created FacilitySources, each with its assigned id, in input order.
 
     Raises:
         SourceIntegrityError: if any source carries a non-None id.
@@ -115,9 +115,9 @@ async def create_and_attach_sources(
 async def create_and_attach_source(
     session: AsyncSession,
     user: User,
-    source: OGFieldSource,
+    source: FacilitySource,
     resource_id: int,
-) -> OGFieldSource:
+) -> FacilitySource:
     """Create a single source and attach it to an existing resource.
 
     Thin convenience wrapper over :func:`create_and_attach_sources` for the
@@ -135,8 +135,8 @@ async def create_and_attach_source(
 async def get_or_create_sources(
     session: AsyncSession,
     user: User,
-    data: Sequence[OGFieldSource],
-) -> Sequence[OGFieldSource]:
+    data: Sequence[FacilitySource],
+) -> Sequence[FacilitySource]:
 
     with named_query("sources.get_or_create"):
         models = await _get_or_create_source_models(session, user, data)
@@ -146,10 +146,10 @@ async def get_or_create_sources(
 async def _get_or_create_source_models(
     session: AsyncSession,
     user: User,
-    data: Sequence[OGFieldSource],
-) -> Sequence[OilGasFieldSourceModel]:
+    data: Sequence[FacilitySource],
+) -> Sequence[FacilitySourceModel]:
     new_, ex_ = partition_by_id_none(data)
-    src_models: list[OilGasFieldSourceModel] = [
+    src_models: list[FacilitySourceModel] = [
         *(await _create_source_models(session, user, new_)),
         *(await _get_source_models(session, ex_)),
     ]
@@ -159,35 +159,35 @@ async def _get_or_create_source_models(
 
 
 async def _create_source_models(
-    session: AsyncSession, user: User, sources: Sequence[OGFieldSource]
-) -> Sequence[OilGasFieldSourceModel]:
+    session: AsyncSession, user: User, sources: Sequence[FacilitySource]
+) -> Sequence[FacilitySourceModel]:
     if any((src.id is not None for src in sources)):
         existing = [src for src in sources if src.id is not None]
         raise SourceIntegrityError(
             f"Cannot create sources with non-None ids: {existing}"
         )
-    models = [OilGasFieldSourceModel.create_from_entity(src, user) for src in sources]
+    models = [FacilitySourceModel.create_from_entity(src, user) for src in sources]
     session.add_all(models)
     await session.flush()
     return models
 
 
 async def _get_source_models(
-    session: AsyncSession, sources: Sequence[OGFieldSource | int]
-) -> Sequence[OilGasFieldSourceModel]:
+    session: AsyncSession, sources: Sequence[FacilitySource | int]
+) -> Sequence[FacilitySourceModel]:
     ids = [
         id_
         for id_ in [s if isinstance(s, int) else s.id for s in sources]
         if id_ is not None
     ]
-    stmt = select(OilGasFieldSourceModel).where(OilGasFieldSourceModel.id.in_(ids))
+    stmt = select(FacilitySourceModel).where(FacilitySourceModel.id.in_(ids))
     return (await session.scalars(stmt)).all()
 
 
 async def _attach_source_models(
     session: AsyncSession,
     resource: ResourceModel,
-    src_models: Sequence[OilGasFieldSourceModel],
+    src_models: Sequence[FacilitySourceModel],
     user: User,
 ) -> None:
     """Create ACTIVE memberships linking each source model to ``resource``.
@@ -227,10 +227,10 @@ async def _attach_source_models(
 async def attach_sources_to_resource(
     session: AsyncSession,
     resource_id: int,
-    source_rows: Sequence[OGFieldSource],
+    source_rows: Sequence[FacilitySource],
     user: User,
-) -> OGFieldResource:
-    """Link an OG field source to a resource via membership."""
+) -> FacilityResource:
+    """Link a facility source to a resource via membership."""
     with named_query("sources.attach"):
         resource = await _get_attachable_resource(session, resource_id)
         if len(source_rows) < 1:
@@ -247,30 +247,30 @@ async def attach_sources_to_resource(
 async def get_source(
     session: AsyncSession,
     id: int,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> OGFieldSource:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> FacilitySource:
     with named_query("sources.detail"):
-        model = await session.get(OilGasFieldSourceModel, id)
+        model = await session.get(FacilitySourceModel, id)
     if model is None:
-        raise SourceNotFoundError(f"No OG Field Source found for id `{id}`")
+        raise SourceNotFoundError(f"No facility source found for id `{id}`")
     if licensed_sources is not None and model.source not in licensed_sources:
         # Hide existence of unlicensed source rows.
-        raise SourceNotFoundError(f"No OG Field Source found for id `{id}`")
+        raise SourceNotFoundError(f"No facility source found for id `{id}`")
     return model.as_entity()
 
 
 async def get_source_detail(
     session: AsyncSession,
     id: int,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> OGFieldSource:
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> FacilitySource:
     return await get_source(session=session, id=id, licensed_sources=licensed_sources)
 
 
 async def get_sources(
     session: AsyncSession, ids: Sequence[int]
-) -> Sequence[OGFieldSource]:
-    stmt = select(OilGasFieldSourceModel).where(OilGasFieldSourceModel.id.in_(ids))
+) -> Sequence[FacilitySource]:
+    stmt = select(FacilitySourceModel).where(FacilitySourceModel.id.in_(ids))
     with named_query("sources.get_by_ids"):
         models = (await session.scalars(stmt)).all()
     return [model.as_entity() for model in models]
@@ -278,9 +278,9 @@ async def get_sources(
 
 async def query(
     session: AsyncSession,
-    params: OGFieldQueryParams,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> tuple[Sequence[OGFieldSource], int]:
+    params: FacilityQueryParams,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
+) -> tuple[Sequence[FacilitySource], int]:
     """Filtered/sorted/paginated source records (id-ordered) plus total count."""
     stmt = base_source_query(params, licensed_sources)
     count_stmt = select(func.count()).select_from(stmt.subquery())
@@ -296,7 +296,7 @@ async def query(
     with named_query("sources.list_hydrate"):
         headers = (
             await session.scalars(
-                select(OilGasFieldSourceModel).where(OilGasFieldSourceModel.id.in_(ids))
+                select(FacilitySourceModel).where(FacilitySourceModel.id.in_(ids))
             )
         ).all()
     by_id = {h.id: h for h in headers}

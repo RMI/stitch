@@ -22,7 +22,7 @@ const mergedDetail = {
 
 function renderMergedView(resourceId = 201) {
   return renderWithQueryClient(
-    <MergedResourceView endpoint="oil-gas-fields" resourceId={resourceId} />,
+    <MergedResourceView endpoint="facilities" resourceId={resourceId} />,
   );
 }
 

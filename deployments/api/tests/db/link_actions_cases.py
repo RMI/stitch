@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 from stitch.ogsi.model import SOURCE_PRIORITY
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from stitch.api.db.model import MembershipStatus
 from stitch.api.entities import MergeCandidateStatus
 
-ALL_SOURCES: frozenset[OGSISrcKey] = frozenset(SOURCE_PRIORITY)
+ALL_SOURCES: frozenset[FacilitySrcKey] = frozenset(SOURCE_PRIORITY)
 
 Groups = list[tuple[int, ...]]
 Candidates = tuple[tuple[MergeCandidateStatus, tuple[int, ...]], ...]
@@ -30,7 +30,7 @@ class Rec:
     rid: int
     name: str | None
     country: str | None
-    source: OGSISrcKey = "gem"
+    source: FacilitySrcKey = "osm"
     status: MembershipStatus = MembershipStatus.ACTIVE
 
 
@@ -41,7 +41,7 @@ class State:
     records: tuple[Rec, ...] = ()
     repointed: Mapping[int, int] = field(default_factory=dict)
     candidates: Candidates = ()
-    licensed: Collection[OGSISrcKey] = ALL_SOURCES
+    licensed: Collection[FacilitySrcKey] = ALL_SOURCES
 
 
 def repointed(targets: Mapping[int, int]) -> Extra:
@@ -49,7 +49,7 @@ def repointed(targets: Mapping[int, int]) -> Extra:
     return ("repointed", targets)
 
 
-def licensed(*sources: OGSISrcKey) -> Extra:
+def licensed(*sources: FacilitySrcKey) -> Extra:
     """Restrict the caller's licences; no argument licenses nothing."""
     return ("licensed", frozenset(sources))
 
@@ -92,7 +92,7 @@ THREE_SHARING_A_KEY = (*TWO_SHARING_A_KEY, (3, "Troll", "NO"))
 FOUR_SHARING_A_KEY = (*THREE_SHARING_A_KEY, (4, "Troll", "NO"))
 
 LINKED_ONLY_BY_LOWEST_PRIORITY_SOURCE = (
-    (1, "Alpha", "NO", "rmi"),
+    (1, "Alpha", "NO", "ghgrp"),
     (1, "Troll", "NO", "llm"),
     (2, "Troll", "NO", "llm"),
 )
@@ -113,11 +113,11 @@ KEY_NORMALIZATION: Cases = {
 MEMBERSHIP_AND_RESOURCE_ELIGIBILITY: Cases = {
     "both-memberships-active": [TWO_SHARING_A_KEY, [(1, 2)]],
     "one-membership-inactive": [
-        [(1, "Troll", "NO"), (2, "Troll", "NO", "gem", MembershipStatus.INACTIVE)],
+        [(1, "Troll", "NO"), (2, "Troll", "NO", "osm", MembershipStatus.INACTIVE)],
         [],
     ],
     "one-membership-invalid": [
-        [(1, "Troll", "NO"), (2, "Troll", "NO", "gem", MembershipStatus.INVALID)],
+        [(1, "Troll", "NO"), (2, "Troll", "NO", "osm", MembershipStatus.INVALID)],
         [],
     ],
     "repointed-resource-with-active-membership": [
@@ -206,16 +206,16 @@ CANDIDATE_STATUS_GATING: Cases = {
 
 
 LICENSED_SOURCES: Cases = {
-    "both-records-licensed": [TWO_SHARING_A_KEY, [(1, 2)], licensed("gem")],
+    "both-records-licensed": [TWO_SHARING_A_KEY, [(1, 2)], licensed("osm")],
     "one-record-unlicensed": [
-        [(1, "Troll", "NO"), (2, "Troll", "NO", "rmi")],
+        [(1, "Troll", "NO"), (2, "Troll", "NO", "ghgrp")],
         [],
-        licensed("gem"),
+        licensed("osm"),
     ],
     "both-sources-licensed": [
-        [(1, "Troll", "NO"), (2, "Troll", "NO", "rmi")],
+        [(1, "Troll", "NO"), (2, "Troll", "NO", "ghgrp")],
         [(1, 2)],
-        licensed("gem", "rmi"),
+        licensed("osm", "ghgrp"),
     ],
     "links-through-lowest-priority-source": [
         LINKED_ONLY_BY_LOWEST_PRIORITY_SOURCE,
@@ -224,7 +224,7 @@ LICENSED_SOURCES: Cases = {
     "licensing-out-the-linking-record-breaks-the-group": [
         LINKED_ONLY_BY_LOWEST_PRIORITY_SOURCE,
         [],
-        licensed("rmi"),
+        licensed("ghgrp"),
     ],
     "licensing-only-the-linking-record-keeps-the-group": [
         LINKED_ONLY_BY_LOWEST_PRIORITY_SOURCE,

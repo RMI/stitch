@@ -32,7 +32,7 @@ from stitch.api.db.model import (
 )
 from stitch.api.db.read_model.state import refresh_resource_states
 from stitch.api.entities import User
-from stitch.ogsi.model import RMISource
+from stitch.ogsi.model import GHGRPSource
 
 from tests.utils import make_source_record
 
@@ -53,7 +53,7 @@ async def _seed_resources(factory: SessionFactory, user: User, count: int) -> li
         ids = []
         for i in range(count):
             rid = await new_resource(session, user)
-            await attach(session, user, rid, "gem", name=f"Seed {i}", country="USA")
+            await attach(session, user, rid, "osm", name=f"Seed {i}", country="USA")
             ids.append(rid)
         await refresh_resource_states(session, ids)
     return ids
@@ -69,7 +69,7 @@ async def _assert_matches_recompute(factory: SessionFactory) -> None:
 
 
 async def _attach_in_own_transaction(
-    factory: SessionFactory, user: User, rid: int, source: RMISource
+    factory: SessionFactory, user: User, rid: int, source: GHGRPSource
 ) -> None:
     async with factory.begin() as session:
         await source_actions.create_and_attach_source(session, user, source, rid)
@@ -166,7 +166,7 @@ async def test_attach_waiting_on_a_merge_sees_the_resource_was_merged(
                 pg_session_factory,
                 test_user,
                 a,
-                RMISource(
+                GHGRPSource(
                     name="Late", country="USA", source_record=make_source_record()
                 ),
             )
