@@ -63,7 +63,7 @@ def build_field_suggestion_input(
             "Use web search to find publicly available evidence for the requested value.",
             "If you cannot support the value with one or more public citations, return VALUE: null.",
             "Return VALUE: null when the value cannot be inferred from the provided data.",
-            "Do not use outside knowledge.",
+            "Do not rely on memory: every value must come from the provided data or a cited public source.",
             "Do not return a value for any field except the requested field.",
             "VALUE must follow value_format exactly.",
         ],
