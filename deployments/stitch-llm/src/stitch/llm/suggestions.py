@@ -57,6 +57,7 @@ def build_field_suggestion_input(
         "resource_id": resource_id,
         "field": field,
         "field_description": field_description,
+        "value_format": _value_format(field),
         "instructions": [
             "Use only the provided coalesced_resource and source_records.",
             "Use web search to find publicly available evidence for the requested value.",
@@ -64,6 +65,7 @@ def build_field_suggestion_input(
             "Return VALUE: null when the value cannot be inferred from the provided data.",
             "Do not use outside knowledge.",
             "Do not return a value for any field except the requested field.",
+            "VALUE must follow value_format exactly.",
         ],
         "coalesced_resource": detail_view.data.model_dump(mode="json"),
         "source_records": _build_prompt_source_records(detail_view),
@@ -86,6 +88,19 @@ def build_field_suggestion_input(
             "content": _serialize_prompt_payload(payload),
         },
     ]
+
+
+def _value_format(field: AllowedSuggestionField) -> str:
+    """How VALUE must be written, so it passes validation as returned."""
+    enum_values = ENUM_VALUES_BY_FIELD.get(field)
+    if enum_values is not None:
+        allowed = ", ".join(f'"{value}"' for value in enum_values)
+        return f"Exactly one of: {allowed}."
+    if field in BOOL_FIELDS:
+        return "true or false."
+    if field in YEAR_FIELDS:
+        return "A four-digit year, e.g. 1987."
+    return "Plain text."
 
 
 def _build_prompt_source_records(
@@ -199,7 +214,7 @@ def _sanitize_value(*, field: AllowedSuggestionField, value: Any) -> Any:
             return by_casefold[cleaned.casefold()]
         except KeyError as exc:
             raise ModelOutputError(
-                f"Suggested value for `{field}` is not an allowed value."
+                f"Suggested value for `{field}` is not an allowed value: {cleaned!r}."
             ) from exc
 
     raise AssertionError(f"Unsupported suggestion field: {field}")
