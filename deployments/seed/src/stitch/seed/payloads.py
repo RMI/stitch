@@ -1,39 +1,193 @@
+"""Seed payloads: fake waste facilities, plus any static JSON payloads.
+
+The generated data is obviously fake (Faker place and company names) but shaped
+like the real sources WasteMAP ingests:
+
+* ``ghgrp`` (EPA GHGRP) and ``lmop`` (EPA LMOP) report US landfills only.
+  GHGRP is dense, LMOP fills gaps GHGRP leaves (notably ``owner``).
+* ``waste_atlas`` and ``osm`` report facilities worldwide, sparsely, and often
+  under the facility's local-language name.
+* ``lmop`` and ``waste_atlas`` are licensed (restricted) sources, so hiding them
+  either removes a facility outright or falls back to another source's value.
+
+Some facilities are reported by several sources. Those are posted one of three
+ways, to give each demo flow something to work with:
+
+* ``exact``: one resource per source, same name (ignoring case) and country,
+  so the link-all action finds them as merge candidates.
+* ``fuzzy``: one resource per source with a slightly different name, left for
+  manual merge review.
+* ``merged``: one resource carrying every source, to show per-field
+  provenance and source priority.
+"""
+
 from __future__ import annotations
 
+from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
+import json
 import logging
+from pathlib import Path
 import random
-from typing import Any, Iterable, get_args, Iterator
+from typing import Any, Callable, Iterable, Iterator
 from uuid import uuid4
 
 from faker import Faker
-
-import json
-from pathlib import Path
-
-from stitch.ogsi.model.types import (
-    FieldStatus,
-    LocationType,
-    PrimaryHydrocarbonGroup,
-    ProductionConventionality,
-)
 
 logger = logging.getLogger("stitch.seed")
 
 PRODUCER_NAME = "stitch-seed"
 
-# The canonical Region vocabulary the ETL emits (derived there from ISO3 country).
-# Seeding from the same set keeps the Region filter dropdown coherent locally.
-REGIONS = (
-    "Africa",
-    "Asia-Pacific",
-    "Europe",
-    "Latin America",
-    "Middle East",
-    "North America",
-    "Russia and Caspian Sea",
+US_BOUNDS = (30.0, 47.0, -120.0, -75.0)
+
+
+@dataclass(frozen=True)
+class Country:
+    code: str
+    faker_locale: str
+    weight: int
+    # (min_lat, max_lat, min_lon, max_lon): a rough box inside the country.
+    bounds: tuple[float, float, float, float]
+    # Local-language name templates by facility type; English is the fallback.
+    local_names: dict[str, str] | None = None
+
+
+_PT_NAMES = {
+    "Sanitary Landfill": "Aterro Sanitário de {place}",
+    "Controlled Dumpsite": "Aterro Controlado de {place}",
+    "Dumpsite": "Lixão de {place}",
+}
+_ES_NAMES = {
+    "Sanitary Landfill": "Relleno Sanitario de {place}",
+    "Controlled Dumpsite": "Relleno Controlado de {place}",
+    "Dumpsite": "Tiradero de {place}",
+}
+_TR_NAMES = {
+    "Sanitary Landfill": "{place} Düzenli Depolama Sahası",
+    "Dumpsite": "{place} Çöplüğü",
+}
+
+# Countries WasteMAP covers outside the US, weighted toward the larger ones.
+# XKX (Kosovo) is one of the non-ISO codes the spec allows.
+GLOBAL_COUNTRIES = (
+    Country("BRA", "pt_BR", 4, (-30.0, -3.0, -60.0, -36.0), _PT_NAMES),
+    Country("MEX", "es_MX", 3, (17.0, 30.0, -110.0, -90.0), _ES_NAMES),
+    Country("IND", "en_IN", 4, (10.0, 30.0, 72.0, 88.0)),
+    Country("NGA", "en_NG", 3, (5.0, 13.0, 3.0, 14.0)),
+    Country("KEN", "en_KE", 2, (-4.0, 4.0, 34.0, 41.0)),
+    Country("PHL", "fil_PH", 2, (7.0, 18.0, 118.0, 126.0)),
+    Country("TUR", "tr_TR", 2, (37.0, 41.0, 27.0, 44.0), _TR_NAMES),
+    Country("XKX", "en_US", 1, (42.2, 43.2, 20.2, 21.6)),
 )
+
+# English name suffix per facility type.
+TYPE_SUFFIX = {
+    "Sanitary Landfill": "Sanitary Landfill",
+    "Controlled Dumpsite": "Controlled Dumpsite",
+    "Dumpsite": "Dumpsite",
+    "Incineration Facility": "Waste-to-Energy Plant",
+    "Transfer Station": "Transfer Station",
+    "Recycling Center": "Recycling Center",
+    "Not a Waste Facility": "Depot",
+    "Non-Municipal Waste Landfill": "Industrial Landfill",
+}
+
+GLOBAL_TYPE_WEIGHTS = {
+    "Dumpsite": 30,
+    "Controlled Dumpsite": 20,
+    "Sanitary Landfill": 30,
+    "Transfer Station": 7,
+    "Recycling Center": 5,
+    "Incineration Facility": 5,
+    "Not a Waste Facility": 3,
+}
+
+LANDFILL_TYPES = {
+    "Sanitary Landfill",
+    "Controlled Dumpsite",
+    "Dumpsite",
+    "Non-Municipal Waste Landfill",
+}
+
+# How a multi-source facility is posted (see the module docstring).
+POSTING_WEIGHTS = {"exact": 20, "fuzzy": 15, "merged": 65}
+
+# Probability that a source reports each optional attribute. ``name`` and
+# ``country`` are always reported (the model requires them).
+COVERAGE: dict[str, dict[str, float]] = {
+    "ghgrp": {
+        "coords": 1.0,
+        "operator": 0.95,
+        "owner": 0.4,
+        "facility_type": 1.0,
+        "facility_status": 1.0,
+        "waste_depth": 0.8,
+        "year": 1.0,
+        "opening_year": 0.9,
+        "closing_year": 0.9,
+    },
+    "lmop": {
+        "coords": 0.9,
+        "operator": 0.8,
+        "owner": 0.9,
+        "facility_type": 1.0,
+        "facility_status": 0.9,
+        "waste_depth": 0.0,
+        "year": 1.0,
+        "opening_year": 0.9,
+        "closing_year": 0.9,
+    },
+    "waste_atlas": {
+        "coords": 1.0,
+        "operator": 0.4,
+        "owner": 0.3,
+        "facility_type": 1.0,
+        "facility_status": 0.8,
+        "waste_depth": 0.5,
+        "year": 1.0,
+        "opening_year": 0.6,
+        "closing_year": 0.5,
+    },
+    "osm": {
+        "coords": 1.0,
+        "operator": 0.3,
+        "owner": 0.0,
+        "facility_type": 0.9,
+        "facility_status": 0.3,
+        "waste_depth": 0.0,
+        "year": 0.0,
+        "opening_year": 0.1,
+        "closing_year": 0.0,
+    },
+}
+
+# Data ("reporting") year each source's values apply to.
+DATA_YEARS = {
+    "ghgrp": (2023, 2023),
+    "lmop": (2024, 2024),
+    "waste_atlas": (2013, 2016),
+    "osm": (2025, 2025),
+}
+
+
+@dataclass(frozen=True)
+class Facility:
+    """One real-world (fake) facility, before any source reports on it."""
+
+    name: str
+    local_name: str | None
+    country: str
+    latitude: float
+    longitude: float
+    facility_type: str
+    facility_status: str
+    waste_depth: str | None
+    opening_year: int
+    closing_year: int | None
+    operator: str
+    owner: str
 
 
 def _producer() -> str:
@@ -43,224 +197,266 @@ def _producer() -> str:
         return f"{PRODUCER_NAME}/unknown"
 
 
-def _seed(random_seed: int | None) -> int | None:
-    if random_seed is None:
-        return None
-    return int(random_seed)
-
-
-def _source_key(seed_source: str, rng: random.Random) -> str:
-    """
-    Choose which discriminator `source` to use in source_data.
-    Env: SEED_SOURCE=gem|wm|rmi|llm|mixed
-    """
-    if seed_source == "mixed":
-        return rng.choice(["gem", "wm", "rmi", "llm"])
-    if seed_source in {"gem", "wm", "rmi", "llm"}:
-        return seed_source
-    return "gem"
-
-
-def _year_triplet(rng: random.Random) -> tuple[int | None, int | None, int | None]:
-    """
-    Keep within [1800, 2100] and order roughly: discovery <= start <= fid.
-    Allow occasional None to keep variety (schema says years may be nullable).
-    """
-    if rng.random() < 0.1:
-        return None, None, None
-
-    discovery = rng.randint(1800, 2090)
-    production_start = min(2100, discovery + rng.randint(0, 20))
-    fid = min(2100, production_start + rng.randint(0, 10))
-    return discovery, production_start, fid
-
-
 def _company(fake: Faker) -> str:
     # Faker likes commas in company names; drop them to keep values simple.
     return fake.company().replace(",", "")
 
 
-def _fake_companyish(fake: Faker, rng: random.Random) -> str:
-    # Faker company names can be long; keep it a bit field-like.
-    suffix = rng.choice(["Field", "Oil Field", "Gas Field", "Asset"])
-    return f"{_company(fake)} {suffix}"
-
-
-def _stakes(rng: random.Random, count: int) -> list[float]:
-    """Split 100% across `count` parties, each > 0, summing to exactly 100."""
-    weights = [rng.randint(1, 100) for _ in range(count)]
-    total = sum(weights)
-    shares = [round(w * 100 / total, 2) for w in weights]
-    shares[-1] = round(100.0 - sum(shares[:-1]), 2)
-    return shares
-
-
-def _parties(
-    fake: Faker, rng: random.Random, *, stated_stakes: bool
-) -> list[dict[str, Any]]:
-    """
-    Ownership entries as `[{name, stake}]`.
-
-    `stake` is nullable upstream because most provider data is a bare company
-    name with no percentage; `stated_stakes=False` reproduces that shape.
-    """
-    count = rng.randint(1, 3)
-    names = [_company(fake) for _ in range(count)]
-    if not stated_stakes:
-        return [{"name": name, "stake": None} for name in names]
-    return [
-        {"name": name, "stake": stake}
-        for name, stake in zip(names, _stakes(rng, count))
-    ]
-
-
-def _null_probability(prob) -> float:
-    try:
-        p = float(prob)
-    except ValueError:
-        p = 0.2
-    return max(0.0, min(1.0, p))
-
-
-def _maybe(value_fn, *, rng: random.Random, allow_null: bool = True, null_prob: float):
-    """
-    value_fn: callable producing a value
-    Returns None with probability NULL_PROBABILITY if allow_null=True.
-    """
-    if allow_null and rng.random() < _null_probability(null_prob):
-        return None
-    return value_fn()
-
-
-def build_og_field(
-    *, fake: Faker, seed_source: str, rng: random.Random, null_prob: float
-) -> dict[str, Any]:
-    country = fake.country_code(representation="alpha-3")
-    name = _fake_companyish(fake, rng)
-
-    discovery_year, production_start_year, fid_year = _year_triplet(rng)
-
-    return {
-        # REQUIRED
-        "name": name,
-        "country": country,
-        # OPTIONAL — allow None
-        "latitude": _maybe(
-            lambda: float(fake.latitude()), rng=rng, null_prob=null_prob
-        ),
-        "longitude": _maybe(
-            lambda: float(fake.longitude()), rng=rng, null_prob=null_prob
-        ),
-        "name_local": _maybe(
-            lambda: " ".join(fake.words()).title(), rng=rng, null_prob=null_prob
-        ),
-        "state_province": _maybe(lambda: fake.state(), rng=rng, null_prob=null_prob),
-        "region": _maybe(lambda: rng.choice(REGIONS), rng=rng, null_prob=null_prob),
-        "basin": _maybe(
-            lambda: f"{fake.word().title()} Basin", rng=rng, null_prob=null_prob
-        ),
-        # Owners carry stated percentages, operators are names only — the two
-        # shapes real providers publish, so both `stake` paths get exercised.
-        "owners": _maybe(
-            lambda: _parties(fake, rng, stated_stakes=True),
-            rng=rng,
-            null_prob=null_prob,
-        ),
-        "operators": _maybe(
-            lambda: _parties(fake, rng, stated_stakes=False),
-            rng=rng,
-            null_prob=null_prob,
-        ),
-        "location_type": _maybe(
-            lambda: rng.choice(list(get_args(LocationType))),
-            rng=rng,
-            null_prob=null_prob,
-        ),
-        "production_conventionality": _maybe(
-            lambda: rng.choice(list(get_args(ProductionConventionality))),
-            rng=rng,
-            null_prob=null_prob,
-        ),
-        "primary_hydrocarbon_group": _maybe(
-            lambda: rng.choice(list(get_args(PrimaryHydrocarbonGroup))),
-            rng=rng,
-            null_prob=null_prob,
-        ),
-        "reservoir_formation": _maybe(
-            lambda: f"{fake.word().title()} Formation", rng=rng, null_prob=null_prob
-        ),
-        "discovery_year": discovery_year,
-        "production_start_year": production_start_year,
-        "fid_year": fid_year,
-        "field_status": _maybe(
-            lambda: rng.choice(list(get_args(FieldStatus))),
-            rng=rng,
-            null_prob=null_prob,
-        ),
-        "source": _source_key(seed_source=seed_source, rng=rng),
-    }
-
-
-def build_payload(
-    *,
-    fake: Faker,
-    seed_source: str,
-    rng: random.Random,
-    null_prob: float,
-    random_seed: int | None,
-    run_id: str,
-    index: int,
-) -> dict[str, Any]:
-    """
-    POST body is Resource-Input (OpenAPI), which requires id.
-    """
-    src = build_og_field(
-        fake=fake, seed_source=seed_source, rng=rng, null_prob=null_prob
+def _coords(
+    rng: random.Random, bounds: tuple[float, float, float, float]
+) -> tuple[float, float]:
+    min_lat, max_lat, min_lon, max_lon = bounds
+    return (
+        round(rng.uniform(min_lat, max_lat), 5),
+        round(rng.uniform(min_lon, max_lon), 5),
     )
-    original_source = dict(src)
-    src["source_record"] = {
-        "record_id": f"faker:{index}:1",
-        "run_id": run_id,
-        "observed_at": datetime.now(UTC).isoformat(),
-        "producer": _producer(),
-        "payload": {
-            "kind": "seed_faker",
-            "source": original_source,
-            "random_seed": random_seed,
-            "index": index,
-            "seed_source": seed_source,
-            "null_probability": _null_probability(null_prob),
-        },
-    }
-
-    return {
-        "id": 0,
-        "source_data": [src],
-        "constituents": [],
-    }
 
 
-def _iter_faker_payload(
-    fake: Faker,
-    faker_count: int,
-    seed_source: str,
-    rng: random.Random,
-    null_prob: float,
-    random_seed: int | None,
-    run_id: str,
-) -> Iterator[dict[str, Any]]:
-    logger.info("Seeding random payloads")
-    for i in range(1, faker_count + 1):
-        logger.debug("Random payload %s", i)
-        yield build_payload(
-            fake=fake,
-            seed_source=seed_source,
-            rng=rng,
-            null_prob=null_prob,
-            random_seed=random_seed,
-            run_id=run_id,
-            index=i,
+def _jitter(rng: random.Random, value: float) -> float:
+    """Move a coordinate by up to ~500 m, as two sources rarely agree exactly."""
+    return round(value + rng.uniform(-0.0045, 0.0045), 5)
+
+
+def _waste_depth(rng: random.Random, facility_type: str) -> str | None:
+    if facility_type not in LANDFILL_TYPES:
+        return None
+    deep_probability = 0.15 if "Dumpsite" in facility_type else 0.85
+    return ">5m" if rng.random() < deep_probability else "<=5m"
+
+
+def _lifecycle(rng: random.Random) -> tuple[str, int, int | None]:
+    opening_year = rng.randint(1955, 2018)
+    if rng.random() < 0.2:
+        closing_year = rng.randint(max(opening_year + 5, 1990), 2024)
+        return "Inactive", opening_year, closing_year
+    return "Active", opening_year, None
+
+
+def _us_facility(fakers: dict[str, Faker], rng: random.Random) -> Facility:
+    fake = fakers["en_US"]
+    facility_type = (
+        "Sanitary Landfill" if rng.random() < 0.85 else "Non-Municipal Waste Landfill"
+    )
+    if facility_type == "Sanitary Landfill":
+        name = rng.choice(
+            [
+                f"{fake.city()} Landfill",
+                f"{fake.city()} Regional Landfill",
+                f"{fake.last_name()} County Sanitary Landfill",
+            ]
         )
+    else:
+        name = f"{fake.last_name()} Industrial Landfill"
+    status, opening_year, closing_year = _lifecycle(rng)
+    latitude, longitude = _coords(rng, US_BOUNDS)
+    operator = (
+        f"{fake.last_name()} Waste Services"
+        if rng.random() < 0.6
+        else f"City of {fake.city()}"
+    )
+    owner = operator if rng.random() < 0.5 else f"{fake.last_name()} County"
+    return Facility(
+        name=name,
+        local_name=None,
+        country="USA",
+        latitude=latitude,
+        longitude=longitude,
+        facility_type=facility_type,
+        facility_status=status,
+        waste_depth=_waste_depth(rng, facility_type),
+        opening_year=opening_year,
+        closing_year=closing_year,
+        operator=operator,
+        owner=owner,
+    )
+
+
+def _global_facility(fakers: dict[str, Faker], rng: random.Random) -> Facility:
+    country = rng.choices(
+        GLOBAL_COUNTRIES, weights=[c.weight for c in GLOBAL_COUNTRIES]
+    )[0]
+    fake = fakers[country.faker_locale]
+    # en_IN's city() returns real city names; a surname keeps it obviously fake.
+    place = (
+        f"{fake.last_name()} Nagar" if country.code == "IND" else fake.city().strip()
+    )
+    facility_type = rng.choices(
+        list(GLOBAL_TYPE_WEIGHTS), weights=list(GLOBAL_TYPE_WEIGHTS.values())
+    )[0]
+    name = f"{place} {TYPE_SUFFIX[facility_type]}"
+    local_template = (country.local_names or {}).get(facility_type)
+    local_name = local_template.format(place=place) if local_template else None
+    status, opening_year, closing_year = _lifecycle(rng)
+    latitude, longitude = _coords(rng, country.bounds)
+    operator = (
+        f"Municipality of {place}"
+        if rng.random() < 0.7
+        else f"{_company(fakers['en_US'])} Environmental"
+    )
+    return Facility(
+        name=name,
+        local_name=local_name,
+        country=country.code,
+        latitude=latitude,
+        longitude=longitude,
+        facility_type=facility_type,
+        facility_status=status,
+        waste_depth=_waste_depth(rng, facility_type),
+        opening_year=opening_year,
+        closing_year=closing_year,
+        operator=operator,
+        owner=f"Municipality of {place}",
+    )
+
+
+def _reporting_sources(facility: Facility, rng: random.Random) -> list[str]:
+    """Which sources report this facility, in priority order."""
+    if facility.country == "USA":
+        sources = []
+        if rng.random() < 0.9:
+            sources.append("ghgrp")
+        if facility.facility_type == "Sanitary Landfill" and rng.random() < 0.45:
+            sources.append("lmop")
+        if rng.random() < 0.3:
+            sources.append("osm")
+        return sources or ["ghgrp"]
+    sources = []
+    if rng.random() < 0.6:
+        sources.append("waste_atlas")
+    if rng.random() < 0.65:
+        sources.append("osm")
+    return sources or ["waste_atlas"]
+
+
+def _fuzzy_variant(name: str, rng: random.Random) -> str:
+    """A name a different source might plausibly use for the same facility."""
+    rewrites = [
+        (" Sanitary Landfill", " SLF"),
+        (" Regional Landfill", " Landfill"),
+        (" County ", " Co. "),
+        (" Landfill", " LF"),
+        (" Dumpsite", " Dump"),
+        (" Waste-to-Energy Plant", " WtE"),
+        (" Transfer Station", " TS"),
+    ]
+    applicable = [(old, new) for old, new in rewrites if old in name]
+    if applicable:
+        old, new = rng.choice(applicable)
+        return name.replace(old, new, 1)
+    return f"{name} (Municipal)"
+
+
+def _report(
+    facility: Facility,
+    source: str,
+    *,
+    name: str,
+    rng: random.Random,
+) -> dict[str, Any]:
+    """What ``source`` says about ``facility``: a subset, with small disagreements."""
+    coverage = COVERAGE[source]
+
+    def covered(attribute: str) -> bool:
+        return rng.random() < coverage[attribute]
+
+    record: dict[str, Any] = {"source": source, "name": name}
+    if source == "waste_atlas" and name == facility.local_name:
+        record["name_translated"] = facility.name
+    record["country"] = facility.country
+    if covered("coords"):
+        record["latitude"] = _jitter(rng, facility.latitude)
+        record["longitude"] = _jitter(rng, facility.longitude)
+    if covered("operator"):
+        record["operator"] = (
+            facility.operator.upper() if source == "ghgrp" else facility.operator
+        )
+    if covered("owner"):
+        record["owner"] = facility.owner
+    if covered("facility_type"):
+        # OSM tags are coarse: everything landfill-like is a "landfill".
+        record["facility_type"] = (
+            "Sanitary Landfill"
+            if source == "osm" and facility.facility_type in LANDFILL_TYPES
+            else facility.facility_type
+        )
+    if covered("facility_status"):
+        record["facility_status"] = facility.facility_status
+    if facility.waste_depth is not None and covered("waste_depth"):
+        record["waste_depth"] = facility.waste_depth
+    if covered("year"):
+        record["year"] = rng.randint(*DATA_YEARS[source])
+    if covered("opening_year"):
+        # Sources disagree on opening year now and then.
+        drift = rng.choice([0, 0, 0, -1, 1])
+        record["opening_year"] = facility.opening_year + drift
+    if facility.closing_year is not None and covered("closing_year"):
+        record["closing_year"] = facility.closing_year
+    return record
+
+
+def _source_names(
+    facility: Facility, sources: list[str], posting: str, rng: random.Random
+) -> list[str]:
+    """The name each source reports, depending on how the facility is posted."""
+    base = facility.local_name or facility.name
+    if posting == "exact":
+        # Same name up to case: GHGRP publishes names in upper case.
+        return [base.upper() if source == "ghgrp" else base for source in sources]
+    names = []
+    for index, source in enumerate(sources):
+        if source == "ghgrp":
+            names.append(facility.name.upper())
+        elif posting == "fuzzy" and index > 0:
+            # A local-language name vs its English form is the common fuzzy case.
+            names.append(
+                facility.name
+                if facility.local_name is not None
+                else _fuzzy_variant(facility.name, rng)
+            )
+        else:
+            names.append(base)
+    return names
+
+
+def build_facility_payloads(
+    count: int,
+    *,
+    rng: random.Random,
+    fakers: dict[str, Faker],
+) -> Iterator[tuple[str, list[dict[str, Any]]]]:
+    """Yield ``(posting, payloads)`` for ``count`` fake facilities.
+
+    Each payload is a Resource-Input POST body without source records attached.
+    """
+    for _ in range(count):
+        facility = (
+            _us_facility(fakers, rng)
+            if rng.random() < 0.4
+            else _global_facility(fakers, rng)
+        )
+        sources = _reporting_sources(facility, rng)
+        posting = (
+            rng.choices(list(POSTING_WEIGHTS), weights=list(POSTING_WEIGHTS.values()))[
+                0
+            ]
+            if len(sources) > 1
+            else "single"
+        )
+        names = _source_names(facility, sources, posting, rng)
+        records = [
+            _report(facility, source, name=name, rng=rng)
+            for source, name in zip(sources, names)
+        ]
+        if posting in {"exact", "fuzzy"}:
+            payloads = [_resource([record]) for record in records]
+        else:
+            payloads = [_resource(records)]
+        yield posting, payloads
+
+
+def _resource(source_data: list[dict[str, Any]]) -> dict[str, Any]:
+    # POST body is Resource-Input (OpenAPI), which requires id.
+    return {"id": 0, "source_data": source_data, "constituents": []}
 
 
 def _attach_source_record(
@@ -268,7 +464,7 @@ def _attach_source_record(
     payload: dict[str, Any],
     run_id: str,
     record_prefix: str,
-    source_payload_factory,
+    source_payload_factory: Callable[[dict[str, Any], int], dict[str, Any]],
 ) -> dict[str, Any]:
     source_data = payload.get("source_data")
     if not isinstance(source_data, list):
@@ -290,6 +486,43 @@ def _attach_source_record(
             "payload": source_payload_factory(original_source, source_index),
         }
     return payload
+
+
+def _iter_faker_payloads(
+    *,
+    facility_count: int,
+    rng: random.Random,
+    fakers: dict[str, Faker],
+    random_seed: int | None,
+    run_id: str,
+) -> Iterator[dict[str, Any]]:
+    logger.info("Generating %d fake waste facilities", facility_count)
+    postings: Counter[str] = Counter()
+    index = 0
+    for facility_index, (posting, payloads) in enumerate(
+        build_facility_payloads(facility_count, rng=rng, fakers=fakers), start=1
+    ):
+        postings[posting] += 1
+        for payload in payloads:
+            index += 1
+            yield _attach_source_record(
+                payload=payload,
+                run_id=run_id,
+                record_prefix=f"faker:{index}",
+                source_payload_factory=lambda original_source, _source_index, *, _facility_index=facility_index, _posting=posting: {
+                    "kind": "seed_faker",
+                    "source": original_source,
+                    "random_seed": random_seed,
+                    "facility_index": _facility_index,
+                    "posting": _posting,
+                },
+            )
+    logger.info(
+        "Generated %d resources for %d facilities (postings: %s)",
+        index,
+        facility_count,
+        dict(postings),
+    )
 
 
 def _iter_static_payloads(
@@ -365,30 +598,31 @@ def _iter_static_payloads(
             )
 
 
+def _fakers(random_seed: int | None) -> dict[str, Faker]:
+    locales = sorted({"en_US", *(c.faker_locale for c in GLOBAL_COUNTRIES)})
+    fakers = {locale: Faker(locale) for locale in locales}
+    for offset, locale in enumerate(locales):
+        if random_seed is not None:
+            fakers[locale].seed_instance(random_seed + offset)
+    return fakers
+
+
 def iter_payloads(
     static_payload_dir: str | None,
-    faker_count: int | None,
+    facility_count: int | None,
     random_seed: int | None,
-    seed_source: str,
-    null_prob: float,
 ) -> Iterable[dict[str, Any]]:
-    seed = _seed(random_seed)
-    rng = random.Random(seed)
-    fake = Faker()
+    rng = random.Random(random_seed)
     run_id = str(uuid4())
-    if seed is not None:
-        Faker.seed(seed)
 
     if static_payload_dir is not None:
         yield from _iter_static_payloads(static_payload_dir, run_id)
 
-    if faker_count is not None and faker_count > 0:
-        yield from _iter_faker_payload(
-            fake=fake,
-            faker_count=faker_count,
-            seed_source=seed_source,
+    if facility_count is not None and facility_count > 0:
+        yield from _iter_faker_payloads(
+            facility_count=facility_count,
             rng=rng,
-            null_prob=null_prob,
-            random_seed=seed,
+            fakers=_fakers(random_seed),
+            random_seed=random_seed,
             run_id=run_id,
         )

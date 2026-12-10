@@ -1,0 +1,42 @@
+[
+  {
+    "id": 0,
+    "source_data": [
+      {
+        "source": "osm",
+        "name": "Puente Hills Landfill",
+        "country": "USA",
+        "latitude": 34.026,
+        "longitude": -118.012
+      }
+    ],
+    "constituents": []
+  },
+  {
+    "id": 0,
+    "source_data": [
+      {
+        "source": "osm",
+        "name": "TPST Bantar Gebang",
+        "name_translated": "Bantar Gebang Integrated Waste Processing Site",
+        "country": "IDN",
+        "latitude": -6.352,
+        "longitude": 106.996
+      }
+    ],
+    "constituents": []
+  },
+  {
+    "id": 0,
+    "source_data": [
+      {
+        "source": "osm",
+        "name": "Dandora Dumpsite",
+        "country": "KEN",
+        "latitude": -1.252,
+        "longitude": 36.898
+      }
+    ],
+    "constituents": []
+  }
+]

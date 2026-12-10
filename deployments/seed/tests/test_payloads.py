@@ -1,26 +1,24 @@
 from __future__ import annotations
 
 import json
+from collections import Counter, defaultdict
 
 import pytest
 from pydantic import TypeAdapter
 
 from stitch.ogsi.model import FacilitySource
-from stitch.seed.payloads import REGIONS, iter_payloads
+from stitch.seed.payloads import iter_payloads
+
+
+def _faker_payloads(count: int = 200) -> list[dict]:
+    return list(
+        iter_payloads(static_payload_dir=None, facility_count=count, random_seed=7)
+    )
 
 
 def test_iter_payloads_adds_source_record_to_faker_payloads() -> None:
-    payloads = list(
-        iter_payloads(
-            static_payload_dir=None,
-            faker_count=1,
-            random_seed=7,
-            seed_source="mixed",
-            null_prob=0.1,
-        )
-    )
+    payloads = _faker_payloads(count=1)
 
-    assert len(payloads) == 1
     source = payloads[0]["source_data"][0]
     source_record = source["source_record"]
 
@@ -29,47 +27,85 @@ def test_iter_payloads_adds_source_record_to_faker_payloads() -> None:
     assert source_record["producer"].startswith("stitch-seed/")
     assert source_record["payload"]["kind"] == "seed_faker"
     assert source_record["payload"]["random_seed"] == 7
-    assert source_record["payload"]["index"] == 1
-    assert source_record["payload"]["seed_source"] == "mixed"
-    assert source_record["payload"]["null_probability"] == 0.1
+    assert source_record["payload"]["facility_index"] == 1
 
     original_source = dict(source)
     original_source.pop("source_record")
     assert source_record["payload"]["source"] == original_source
 
 
-def test_faker_payloads_populate_region_and_ownership() -> None:
-    payloads = list(
-        iter_payloads(
-            static_payload_dir=None,
-            faker_count=40,
-            random_seed=7,
-            seed_source="mixed",
-            null_prob=0.2,
-        )
-    )
-    sources = [payload["source_data"][0] for payload in payloads]
-
-    regions = {source["region"] for source in sources} - {None}
-    assert regions
-    assert regions <= set(REGIONS)
-
-    owner_lists = [source["owners"] for source in sources if source["owners"]]
-    operator_lists = [source["operators"] for source in sources if source["operators"]]
-    assert owner_lists
-    assert operator_lists
-
-    for owners in owner_lists:
-        assert all(owner["stake"] is not None for owner in owners)
-        assert sum(owner["stake"] for owner in owners) == pytest.approx(100.0)
-    for operators in operator_lists:
-        assert all(operator["stake"] is None for operator in operators)
-
-    # Everything generated must validate against the real model — including the
-    # null-stake entries that the now-nullable `stake` permits.
+def test_faker_payloads_validate_against_the_model() -> None:
     adapter = TypeAdapter(FacilitySource)
-    for source in sources:
-        adapter.validate_python(source)
+    for payload in _faker_payloads():
+        for source in payload["source_data"]:
+            adapter.validate_python(source)
+
+
+def test_faker_payloads_are_reproducible_for_a_seed() -> None:
+    def strip_records(payloads: list[dict]) -> list[list[dict]]:
+        return [
+            [
+                {k: v for k, v in source.items() if k != "source_record"}
+                for source in payload["source_data"]
+            ]
+            for payload in payloads
+        ]
+
+    assert strip_records(_faker_payloads(50)) == strip_records(_faker_payloads(50))
+
+
+def test_faker_payloads_include_both_restricted_sources() -> None:
+    sources = Counter(
+        source["source"]
+        for payload in _faker_payloads()
+        for source in payload["source_data"]
+    )
+
+    assert set(sources) == {"ghgrp", "lmop", "waste_atlas", "osm"}
+    assert sources["waste_atlas"] / sources.total() > 0.15
+    assert sources["lmop"] / sources.total() > 0.05
+
+
+def test_us_only_sources_report_us_facilities() -> None:
+    for payload in _faker_payloads():
+        for source in payload["source_data"]:
+            if source["source"] in {"ghgrp", "lmop"}:
+                assert source["country"] == "USA"
+
+
+def test_faker_payloads_include_every_posting_style() -> None:
+    postings = Counter(
+        payload["source_data"][0]["source_record"]["payload"]["posting"]
+        for payload in _faker_payloads()
+    )
+
+    assert set(postings) == {"single", "exact", "fuzzy", "merged"}
+
+
+def test_exact_clusters_share_name_and_country_so_link_all_finds_them() -> None:
+    clusters: dict[int, list[dict]] = defaultdict(list)
+    for payload in _faker_payloads():
+        record = payload["source_data"][0]["source_record"]["payload"]
+        if record["posting"] == "exact":
+            clusters[record["facility_index"]].append(payload["source_data"][0])
+
+    assert len(clusters) >= 5
+    for sources in clusters.values():
+        assert len(sources) >= 2
+        assert len({source["name"].casefold() for source in sources}) == 1
+        assert len({source["country"] for source in sources}) == 1
+
+
+def test_fuzzy_clusters_use_different_names() -> None:
+    clusters: dict[int, list[dict]] = defaultdict(list)
+    for payload in _faker_payloads():
+        record = payload["source_data"][0]["source_record"]["payload"]
+        if record["posting"] == "fuzzy":
+            clusters[record["facility_index"]].append(payload["source_data"][0])
+
+    assert clusters
+    for sources in clusters.values():
+        assert len({source["name"].casefold() for source in sources}) > 1
 
 
 def test_iter_payloads_adds_source_record_to_static_payloads(tmp_path) -> None:
@@ -78,7 +114,7 @@ def test_iter_payloads_adds_source_record_to_static_payloads(tmp_path) -> None:
         json.dumps(
             {
                 "id": 1,
-                "source_data": [{"source": "gem", "name": "Alpha", "country": "USA"}],
+                "source_data": [{"source": "osm", "name": "Alpha", "country": "USA"}],
                 "constituents": [],
             }
         ),
@@ -88,10 +124,8 @@ def test_iter_payloads_adds_source_record_to_static_payloads(tmp_path) -> None:
     payloads = list(
         iter_payloads(
             static_payload_dir=str(tmp_path),
-            faker_count=0,
+            facility_count=0,
             random_seed=7,
-            seed_source="gem",
-            null_prob=0.1,
         )
     )
 
@@ -102,7 +136,7 @@ def test_iter_payloads_adds_source_record_to_static_payloads(tmp_path) -> None:
     assert source_record["record_id"] == "static:source.json:1:1"
     assert source_record["payload"] == {
         "kind": "seed_static",
-        "source": {"source": "gem", "name": "Alpha", "country": "USA"},
+        "source": {"source": "osm", "name": "Alpha", "country": "USA"},
         "path": str(payload_file),
         "item_index": 1,
         "source_index": 1,
@@ -119,7 +153,7 @@ def test_iter_payloads_rejects_preexisting_source_record_in_static_payloads(
                 "id": 1,
                 "source_data": [
                     {
-                        "source": "gem",
+                        "source": "osm",
                         "name": "Alpha",
                         "country": "USA",
                         "source_record": {"producer": "already-there"},
@@ -135,9 +169,7 @@ def test_iter_payloads_rejects_preexisting_source_record_in_static_payloads(
         list(
             iter_payloads(
                 static_payload_dir=str(tmp_path),
-                faker_count=0,
+                facility_count=0,
                 random_seed=7,
-                seed_source="gem",
-                null_prob=0.1,
             )
         )

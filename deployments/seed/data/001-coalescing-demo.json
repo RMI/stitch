@@ -1,0 +1,57 @@
+[
+  {
+    "id": 0,
+    "source_data": [
+      {
+        "source": "rmi",
+        "name": "Coalescing Demo Landfill",
+        "country": "USA",
+        "facility_status": "Active"
+      },
+      {
+        "source": "ghgrp",
+        "name": "COALESCING DEMO LANDFILL",
+        "country": "USA",
+        "latitude": 39.7392,
+        "longitude": -104.9903,
+        "operator": "DEMO WASTE SERVICES",
+        "facility_type": "Sanitary Landfill",
+        "facility_status": "Inactive",
+        "waste_depth": ">5m",
+        "year": 2023,
+        "opening_year": 1971
+      },
+      {
+        "source": "lmop",
+        "name": "Coalescing Demo Regional Landfill",
+        "country": "USA",
+        "latitude": 39.741,
+        "longitude": -104.988,
+        "operator": "Demo Waste Services",
+        "owner": "Demo County",
+        "facility_type": "Sanitary Landfill",
+        "facility_status": "Active",
+        "year": 2024,
+        "opening_year": 1972,
+        "closing_year": 2041
+      },
+      {
+        "source": "osm",
+        "name": "Coalescing Demo LF",
+        "country": "USA",
+        "latitude": 39.7388,
+        "longitude": -104.9921,
+        "facility_type": "Sanitary Landfill"
+      },
+      {
+        "source": "llm",
+        "name": "Coalescing Demo Landfill (LLM)",
+        "country": "USA",
+        "operator": "Demo Environmental (guess)",
+        "owner": "City of Demo (guess)",
+        "opening_year": 1970
+      }
+    ],
+    "constituents": []
+  }
+]

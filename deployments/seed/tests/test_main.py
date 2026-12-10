@@ -43,12 +43,10 @@ class FakeAsyncStitchClient:
 def make_config() -> SeedConfig:
     return SeedConfig(
         api_base_url="http://example.test/api/v1",
-        faker_post_count=2,
+        facility_count=2,
         http_timeout_seconds=12.5,
         static_payload_dir=None,
         random_seed=7,
-        seed_source="mixed",
-        null_probability=0.1,
     )
 
 
