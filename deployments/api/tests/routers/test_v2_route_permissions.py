@@ -37,6 +37,8 @@ EXPECTED: dict[tuple[str, str], frozenset[str]] = {
 
 
 def test_every_v2_route_requires_its_expected_permissions():
+    # Health and /auth/me reuse v1's routers, so test_route_permissions covers
+    # them; this test checks the routes written for v2.
     actual = {
         (method, route.path_format): _required_permissions(route.dependant)
         for route in oil_gas_fields.router.routes

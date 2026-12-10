@@ -4,6 +4,7 @@ v2 calls the same db actions as v1, so most checks compare a v2 response with
 its v1 equivalent rather than re-testing the behavior behind it.
 """
 
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 from httpx import AsyncClient
@@ -11,6 +12,7 @@ import pytest
 
 from tests.factories import ResourceCreateFactory
 from stitch.api.db import link_actions
+from stitch.api.main import app
 
 # ``client`` is based at /api/v1; an absolute URL reaches the v2 app.
 V2 = "http://test/api/v2/oil-gas-fields"
@@ -22,6 +24,29 @@ async def _create_resource(
     resp = await client.post(V2, json=fact(name=name).model_dump(mode="json"))
     assert resp.status_code == 200, resp.text
     return resp.json()["id"]
+
+
+class TestHealthAndAuth:
+    @pytest.mark.anyio
+    async def test_auth_me_matches_v1(self, client: AsyncClient):
+        v1 = await client.get("/auth/me")
+        v2 = await client.get("http://test/api/v2/auth/me")
+
+        assert v2.status_code == 200, v2.text
+        assert v2.json() == v1.json()
+
+    @pytest.mark.anyio
+    async def test_health_details_sees_the_app_start_time(
+        self, client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    ):
+        started_at = datetime(2026, 1, 1, tzinfo=UTC)
+        monkeypatch.setattr(app.state, "started_at", started_at, raising=False)
+
+        resp = await client.get("http://test/api/v2/health/details")
+
+        # Status is 503 here (the endpoint pings a real database the tests
+        # don't have); only the shared start time matters.
+        assert resp.json()["runtime"]["started_at"] == started_at.isoformat()
 
 
 class TestResources:
