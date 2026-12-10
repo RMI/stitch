@@ -172,7 +172,7 @@ describe("ColophonPanel", () => {
     expect(screen.getByText("Runtime Info")).toBeInTheDocument();
 
     expect(
-      screen.getByText("http://localhost:8000/api/v1"),
+      screen.getByText("http://localhost:8000/api/v2"),
     ).toBeInTheDocument();
     expect(screen.getByText("local-build")).toBeInTheDocument();
     expect(screen.getByText("abcdef1")).toBeInTheDocument();
@@ -370,17 +370,13 @@ describe("ColophonPanel", () => {
     const link = screen.getByRole("link", { name: "API docs" });
 
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute("href", "http://localhost:8000/docs");
-    expect(screen.getByRole("link", { name: "API v2 docs" })).toHaveAttribute(
-      "href",
-      "http://localhost:8000/api/v2/docs",
-    );
+    expect(link).toHaveAttribute("href", "http://localhost:8000/api/v2/docs");
   });
 
   it("renders unavailable state when API docs URL cannot be derived", async () => {
     setConfigForTests({
       ...createMockConfig(),
-      apiBaseUrl: "http://localhost:8000",
+      apiV2BaseUrl: "http://localhost:8000",
     });
     vi.mocked(useAuth0).mockReturnValue({
       isAuthenticated: false,
@@ -423,7 +419,7 @@ describe("ColophonPanel", () => {
     const copiedText = clipboardSpy.mock.calls[0][0];
     expect(copiedText).toContain("Bearer Token: [redacted - use Copy token]");
     expect(copiedText).toContain("### Frontend Build Info ###");
-    expect(copiedText).toContain("API Base URL: http://localhost:8000/api/v1");
+    expect(copiedText).toContain("API Base URL: http://localhost:8000/api/v2");
     expect(copiedText).toContain("App Version: 0.0.0");
     expect(copiedText).toContain("Git SHA: abcdef1");
     expect(copiedText).toContain("### Backend Diagnostics ###");

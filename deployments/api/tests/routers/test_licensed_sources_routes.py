@@ -33,13 +33,15 @@ async def seeded(client: AsyncClient, og_field_resource_factory, source_maker):
         view=None,
         provenance={},
     )
-    resp = await client.post("/oil-gas-fields/", json=model.model_dump(mode="json"))
+    resp = await client.post("/oil-gas-fields", json=model.model_dump(mode="json"))
     assert resp.status_code == 200, resp.text
     resource_id = resp.json()["id"]
 
     # With every source, wm wins: hiding it below is what changes the name.
-    assert (await _get(client, f"/oil-gas-fields/{resource_id}"))["name"] == WM_NAME
-    detail = await _get(client, f"/oil-gas-fields/{resource_id}/detail")
+    assert (await _get(client, f"/oil-gas-fields/{resource_id}"))["data"][
+        "name"
+    ] == WM_NAME
+    detail = await _get(client, f"/oil-gas-fields/{resource_id}")
     return resource_id, {s["source"]: s["id"] for s in detail["source_data"]}
 
 
@@ -66,13 +68,13 @@ async def _get(client: AsyncClient, url: str, **params) -> dict:
 async def test_resource_shows_licensed_value(client, seeded, public_only):
     resource_id, _ = seeded
     body = await _get(client, f"/oil-gas-fields/{resource_id}")
-    assert body["name"] == GEM_NAME
+    assert body["data"]["name"] == GEM_NAME
 
 
 @pytest.mark.anyio
 async def test_detail_omits_unlicensed_source_data(client, seeded, public_only):
     resource_id, _ = seeded
-    body = await _get(client, f"/oil-gas-fields/{resource_id}/detail")
+    body = await _get(client, f"/oil-gas-fields/{resource_id}")
     assert [s["source"] for s in body["source_data"]] == ["gem"]
     assert (body["data"]["name"], body["provenance"]["name"]) == (GEM_NAME, "gem")
 
@@ -80,7 +82,7 @@ async def test_detail_omits_unlicensed_source_data(client, seeded, public_only):
 @pytest.mark.anyio
 async def test_list_shows_licensed_value(client, seeded, public_only):
     resource_id, _ = seeded
-    body = await _get(client, "/oil-gas-fields/")
+    body = await _get(client, "/oil-gas-fields")
     [row] = [item for item in body["items"] if item["id"] == resource_id]
     assert (row["data"]["name"], row["provenance"]["name"]) == (GEM_NAME, "gem")
 
@@ -88,8 +90,8 @@ async def test_list_shows_licensed_value(client, seeded, public_only):
 @pytest.mark.anyio
 async def test_only_licensed_source_is_found(client, seeded, public_only):
     _, source_ids = seeded
-    gem = await _get(client, f"/oil-gas-field-sources/{source_ids['gem']}")
+    gem = await _get(client, f"/oil-gas-fields/sources/{source_ids['gem']}")
     assert gem["name"] == GEM_NAME
 
-    resp = await client.get(f"/oil-gas-field-sources/{source_ids['wm']}")
+    resp = await client.get(f"/oil-gas-fields/sources/{source_ids['wm']}")
     assert resp.status_code == 404, resp.text

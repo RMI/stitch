@@ -10,7 +10,6 @@ from stitch.ogsi.model import (
     OGFieldResource,
     OGFieldSource,
     OGFieldSourceView,
-    OGFieldView,
     OGSISrcKey,
 )
 from stitch.ogsi.model.og_field import OilGasFieldBase
@@ -201,17 +200,6 @@ def _require_view(resource: OGFieldResource) -> OilGasFieldBase:
     if resource.view is None:
         raise ResourceIntegrityError(f"Resource {resource.id} has no coalesced view.")
     return resource.view
-
-
-def resource_to_view(
-    resource: OGFieldResource, requested_resource_id: int | None = None
-) -> OGFieldView:
-    view = _require_view(resource)
-    return OGFieldView(
-        id=resource.id,
-        requested_resource_id=requested_resource_id,
-        **view.model_dump(),
-    )
 
 
 def resource_to_list_item_view(resource: OGFieldResource) -> OGFieldListItemView:

@@ -1,4 +1,4 @@
-"""Every v2 route is wired to exactly the permissions it should require."""
+"""Every route is wired to exactly the permissions it should require."""
 
 from stitch.api.auth.permissions import (
     MERGE_CANDIDATE_CREATE as MC_CREATE,
@@ -10,11 +10,19 @@ from stitch.api.auth.permissions import (
     SOURCE_READ_PERMISSIONS,
     SOURCE_WRITE,
 )
+import inspect
+
+from fastapi.dependencies.models import Dependant
+
+from stitch.api.routers import auth, health
 from stitch.api.v2 import oil_gas_fields
 
-from .test_route_permissions import _required_permissions
+PUBLIC = None
 
-EXPECTED: dict[tuple[str, str], frozenset[str]] = {
+EXPECTED: dict[tuple[str, str], frozenset[str] | None] = {
+    ("GET", "/health"): PUBLIC,
+    ("GET", "/health/details"): PUBLIC,
+    ("GET", "/auth/me"): frozenset(),
     ("GET", "/oil-gas-fields"): {RESOURCE_READ},
     ("POST", "/oil-gas-fields"): {RESOURCE_WRITE},
     ("GET", "/oil-gas-fields/filter-options"): frozenset(),
@@ -36,12 +44,22 @@ EXPECTED: dict[tuple[str, str], frozenset[str]] = {
 }
 
 
+def _required_permissions(dependant: Dependant) -> frozenset[str] | None:
+    for sub in dependant.dependencies:
+        if getattr(sub.call, "__qualname__", "") == "require_auth.<locals>.dependency":
+            return frozenset(inspect.getclosurevars(sub.call).nonlocals["permissions"])
+        found = _required_permissions(sub)
+        if found is not None:
+            return found
+    return None
+
+
 def test_every_v2_route_requires_its_expected_permissions():
-    # Health and /auth/me reuse v1's routers, so test_route_permissions covers
-    # them; this test checks the routes written for v2.
     actual = {
         (method, route.path_format): _required_permissions(route.dependant)
-        for route in oil_gas_fields.router.routes
+        for module in (auth, health, oil_gas_fields)
+        for route in module.router.routes
         for method in route.methods
     }
-    assert actual == {key: frozenset(v) for key, v in EXPECTED.items()}
+    expected = {key: None if v is None else frozenset(v) for key, v in EXPECTED.items()}
+    assert actual == expected

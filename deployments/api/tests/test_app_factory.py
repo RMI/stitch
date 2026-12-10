@@ -11,12 +11,13 @@ import pytest
 from opentelemetry.sdk.trace import TracerProvider
 from sqlalchemy.exc import OperationalError
 
-from stitch.api.main import create_app, db_unavailable_handler
+from stitch.api.main import create_app
+from stitch.api.v2 import create_v2_app, db_unavailable_handler
 from stitch.api.settings import get_settings
 
 
-def test_create_app_registers_db_unavailable_handler() -> None:
-    app = create_app(get_settings(), tracer_provider=None)
+def test_v2_app_registers_db_unavailable_handler() -> None:
+    app = create_v2_app()
     assert app.exception_handlers.get(OperationalError) is db_unavailable_handler
 
 

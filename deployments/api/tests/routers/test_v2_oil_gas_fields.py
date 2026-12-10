@@ -1,7 +1,6 @@
-"""v2 oil & gas field routes (real SQLite).
+"""Behavior that is new in v2 (real SQLite).
 
-v2 calls the same db actions as v1, so most checks compare a v2 response with
-its v1 equivalent rather than re-testing the behavior behind it.
+The other router tests cover the behavior v2 kept from v1.
 """
 
 from datetime import UTC, datetime
@@ -14,7 +13,6 @@ from tests.factories import ResourceCreateFactory
 from stitch.api.db import link_actions
 from stitch.api.main import app
 
-# ``client`` is based at /api/v1; an absolute URL reaches the v2 app.
 V2 = "http://test/api/v2/oil-gas-fields"
 
 
@@ -28,12 +26,11 @@ async def _create_resource(
 
 class TestHealthAndAuth:
     @pytest.mark.anyio
-    async def test_auth_me_matches_v1(self, client: AsyncClient):
-        v1 = await client.get("/auth/me")
-        v2 = await client.get("http://test/api/v2/auth/me")
+    async def test_auth_me_returns_the_callers_claims(self, client: AsyncClient):
+        resp = await client.get("http://test/api/v2/auth/me")
 
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["claims"]["sub"] == "test|user-1"
 
     @pytest.mark.anyio
     async def test_health_details_sees_the_app_start_time(
@@ -50,44 +47,6 @@ class TestHealthAndAuth:
 
 
 class TestResources:
-    @pytest.mark.anyio
-    async def test_list_matches_v1(
-        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
-    ):
-        await _create_resource(client, og_create_res_fact, "Ghawar")
-        await _create_resource(client, og_create_res_fact, "Burgan")
-
-        v1 = await client.get("/oil-gas-fields/")
-        v2 = await client.get(V2)
-
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
-        assert v2.json()["total_count"] == 2
-
-    @pytest.mark.anyio
-    async def test_filter_options_match_v1(
-        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
-    ):
-        await _create_resource(client, og_create_res_fact, "Ghawar")
-
-        v1 = await client.get("/oil-gas-fields/filter-options")
-        v2 = await client.get(f"{V2}/filter-options")
-
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
-
-    @pytest.mark.anyio
-    async def test_get_returns_v1_detail_view(
-        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
-    ):
-        resource_id = await _create_resource(client, og_create_res_fact, "Ghawar")
-
-        v1 = await client.get(f"/oil-gas-fields/{resource_id}/detail")
-        v2 = await client.get(f"{V2}/{resource_id}")
-
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
-
     @pytest.mark.anyio
     async def test_get_unknown_id_returns_404(self, client: AsyncClient):
         resp = await client.get(f"{V2}/999")
@@ -123,15 +82,13 @@ class TestResourceSources:
         assert sources.status_code == 200, sources.text
         assert attached.json()["id"] in {s["id"] for s in sources.json()}
 
-        field_url = f"{resource_id}/fields/name/sources"
-        v1 = await client.get(f"/oil-gas-fields/{field_url}")
-        v2 = await client.get(f"{V2}/{field_url}")
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
+        field_url = f"{V2}/{resource_id}/fields/name/sources"
+        values = await client.get(field_url)
+        assert values.status_code == 200, values.text
 
-        reversed_pks = [value["source_id"] for value in reversed(v2.json())]
+        reversed_pks = [value["source_id"] for value in reversed(values.json())]
         reordered = await client.put(
-            f"{V2}/{field_url}/priority", json={"ordered_source_pks": reversed_pks}
+            f"{field_url}/priority", json={"ordered_source_pks": reversed_pks}
         )
         assert reordered.status_code == 200, reordered.text
         assert [value["source_id"] for value in reordered.json()] == reversed_pks
@@ -141,25 +98,6 @@ class TestResourceSources:
         resp = await client.post(f"{V2}/999/sources", json=_source_body("Nowhere"))
 
         assert resp.status_code == 404
-
-
-class TestSources:
-    @pytest.mark.anyio
-    async def test_list_and_get_match_v1(
-        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
-    ):
-        await _create_resource(client, og_create_res_fact, "Ghawar")
-
-        v1 = await client.get("/oil-gas-field-sources/")
-        v2 = await client.get(f"{V2}/sources")
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
-
-        source_id = v2.json()["items"][0]["id"]
-        v1 = await client.get(f"/oil-gas-field-sources/{source_id}/detail")
-        v2 = await client.get(f"{V2}/sources/{source_id}")
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
 
 
 class TestMerges:
@@ -188,25 +126,6 @@ class TestMerges:
         resp = await client.post(f"{V2}/merges", json=[{"resource_ids": [998, 999]}])
 
         assert resp.status_code == 404
-
-    @pytest.mark.anyio
-    async def test_list_and_get_match_v1(
-        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
-    ):
-        a = await _create_resource(client, og_create_res_fact, "Ghawar")
-        b = await _create_resource(client, og_create_res_fact, "Burgan")
-        created = await client.post(f"{V2}/merges", json=[{"resource_ids": [a, b]}])
-        merge_id = created.json()["created"][0]["id"]
-
-        v1 = await client.get("/oil-gas-fields/merge-candidates")
-        v2 = await client.get(f"{V2}/merges")
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
-
-        v1 = await client.get(f"/oil-gas-fields/merge-candidates/{merge_id}")
-        v2 = await client.get(f"{V2}/merges/{merge_id}")
-        assert v2.status_code == 200, v2.text
-        assert v2.json() == v1.json()
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("status", ["APPROVED", "DENIED"])

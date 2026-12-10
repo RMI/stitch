@@ -1,12 +1,10 @@
-"""Version 2 of the Stitch API, mounted at ``/api/v2``.
+"""The Stitch API, version 2, mounted at ``/api/v2``.
 
 v2 is a separate FastAPI app so it has its own OpenAPI document (and so its own
-generated SDK), and so it can change without touching v1. Its routes call the
-same ``stitch.api.db`` actions as v1; there are no v2-specific tables.
+generated SDK), and so a later version can be mounted beside it.
 
 A mounted app does not inherit the parent's exception handlers, so the ones v2
-needs are registered here. Health and ``/auth/me`` reuse v1's routers, so the
-frontend can talk to v2 alone. The parent's middleware (CORS, request timing,
+needs are registered here. The parent's middleware (CORS, request timing,
 tracing) wraps the mount, so it applies to v2 as-is.
 """
 
@@ -47,7 +45,7 @@ async def _domain_error_handler(_request: Request, exc: Exception) -> JSONRespon
     )
 
 
-async def _db_unavailable_handler(
+async def db_unavailable_handler(
     _request: Request, _exc: OperationalError
 ) -> JSONResponse:
     return JSONResponse(
@@ -63,5 +61,5 @@ def create_v2_app() -> FastAPI:
     application.include_router(oil_gas_fields_router)
     for error_type in _ERROR_STATUS:
         application.add_exception_handler(error_type, _domain_error_handler)
-    application.add_exception_handler(OperationalError, _db_unavailable_handler)
+    application.add_exception_handler(OperationalError, db_unavailable_handler)
     return application

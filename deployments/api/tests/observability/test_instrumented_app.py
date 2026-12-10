@@ -36,7 +36,7 @@ async def instrumented_client() -> AsyncIterator[AsyncClient]:
     app = create_app(get_settings(), tracer_provider=TracerProvider())
     async with AsyncClient(
         transport=ASGITransport(app=app),
-        base_url="http://test/api/v1",
+        base_url="http://test/api/v2",
     ) as ac:
         yield ac
 
@@ -53,7 +53,7 @@ async def test_instrumented_partial_match_does_not_crash(
 ):
     """A bare OPTIONS to a GET-only route must route normally, not 500.
 
-    ``OPTIONS /api/v1/auth/me`` with no ``Access-Control-Request-Method`` header
+    ``OPTIONS /api/v2/auth/me`` with no ``Access-Control-Request-Method`` header
     is not a CORS preflight, so ``CORSMiddleware`` does not short-circuit it and
     it reaches the OpenTelemetry middleware regardless of middleware order,
     producing a *partial* route match. Pre-fix this raised the

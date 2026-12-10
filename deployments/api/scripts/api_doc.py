@@ -11,7 +11,18 @@ from pathlib import Path
 
 import click
 
-from stitch.api.main import app
+from stitch.api.v2 import create_v2_app
+
+V2_PREFIX = "/api/v2"
+
+
+def v2_openapi() -> dict:
+    """v2's schema, with paths as clients call them (v2 is mounted at /api/v2)."""
+    openapi = create_v2_app().openapi()
+    openapi["paths"] = {
+        f"{V2_PREFIX}{path}": item for path, item in openapi["paths"].items()
+    }
+    return openapi
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
@@ -176,7 +187,7 @@ def get_doc_endpoints(doc_path: Path) -> set[str]:
 
 def get_openapi_endpoints() -> set[str]:
     """Extract endpoint signatures from the OpenAPI schema."""
-    openapi = app.openapi()
+    openapi = v2_openapi()
     endpoints = set()
     for path, methods in openapi.get("paths", {}).items():
         for method in methods:
@@ -209,7 +220,7 @@ def gen(output: str | None, new: bool):
     if output and new:
         raise click.UsageError("--output and --new are mutually exclusive.")
 
-    openapi = app.openapi()
+    openapi = v2_openapi()
     md = generate_markdown(openapi)
 
     if new:
