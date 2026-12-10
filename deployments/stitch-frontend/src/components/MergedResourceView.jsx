@@ -6,6 +6,7 @@ import {
   MERGE_COMPARISON_OTHER_FIELDS,
 } from "../constants/fieldMeta";
 import { isEmptyValue } from "../utils/mergeComparison";
+import { formatValue } from "../utils/resourceDisplay";
 
 function MergedFieldRow({ fieldKey, value }) {
   return (
@@ -22,7 +23,7 @@ function MergedFieldRow({ fieldKey, value }) {
           {isEmptyValue(value) ? (
             <span className="text-ink-muted">—</span>
           ) : (
-            String(value)
+            formatValue(value)
           )}
         </div>
       </div>

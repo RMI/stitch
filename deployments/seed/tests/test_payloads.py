@@ -85,6 +85,23 @@ def test_faker_payloads_include_every_measurement() -> None:
     assert reported == set(MEASUREMENT_FIELDS)
 
 
+def test_faker_payloads_include_both_values_of_every_boolean() -> None:
+    booleans = (
+        "is_location_exact",
+        "is_year_exact",
+        "has_landfill_gas_collection",
+        "has_cover",
+    )
+    seen: dict[str, set] = {field: set() for field in booleans}
+    for payload in _faker_payloads():
+        for source in payload["source_data"]:
+            for field in booleans:
+                if field in source:
+                    seen[field].add(source[field])
+
+    assert seen == {field: {True, False} for field in booleans}
+
+
 def test_faker_payloads_include_every_posting_style() -> None:
     postings = Counter(
         payload["source_data"][0]["source_record"]["payload"]["posting"]

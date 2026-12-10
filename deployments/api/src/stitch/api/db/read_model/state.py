@@ -102,12 +102,22 @@ async def _compute_state_rows(
         winners = await session.execute(
             coalesced_winner_rows(resource_ids, visible_sources_for_mask(mask))
         )
-        for rid, colname, value_text, value_num, value_json, source, _ in winners:
+        for (
+            rid,
+            colname,
+            value_text,
+            value_num,
+            value_bool,
+            value_json,
+            source,
+            _,
+        ) in winners:
             row = by_id[rid]
             row[colname] = materialize_value(
                 colname,
                 value_text=value_text,
                 value_num=value_num,
+                value_bool=value_bool,
                 value_json=value_json,
             )
             row["provenance"][colname] = source

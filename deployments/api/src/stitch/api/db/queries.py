@@ -18,10 +18,12 @@ from typing import Any, Final, Literal
 from sqlalchemy import (
     CTE,
     ColumnElement,
+    Integer,
     Select,
     and_,
     asc,
     case,
+    cast,
     desc,
     func,
     or_,
@@ -38,7 +40,11 @@ from stitch.api.db.model import (
     FacilitySourceValueModel,
     ResourceModel,
 )
-from stitch.api.db.model.oil_gas_field_source_value import value_attr_for
+from stitch.api.db.model.oil_gas_field_source_value import (
+    ATTRIBUTE_KINDS,
+    ValueKind,
+    value_attr_for,
+)
 from stitch.api.entities import (
     FILTER_OPTION_FIELDS,
     FacilityFilterParams,
@@ -143,6 +149,7 @@ def construct_base_query_statement(
             v.colname.label("colname"),
             v.value_text,
             v.value_num,
+            v.value_bool,
             v.value_json,
         )
         .select_from(m)
@@ -261,6 +268,7 @@ def coalesced_winner_rows(
         winners.c.colname,
         winners.c.value_text,
         winners.c.value_num,
+        winners.c.value_bool,
         winners.c.value_json,
         winners.c.source,
         winners.c.source_pk,
@@ -291,6 +299,7 @@ def field_source_candidates(
             c.source_pk,
             c.value_text,
             c.value_num,
+            c.value_bool,
             c.value_json,
             c.override_priority.is_not(None).label("is_override"),
         )
@@ -331,6 +340,7 @@ def coalesced_candidate_rows(
             ranked.c.colname,
             ranked.c.value_text,
             ranked.c.value_num,
+            ranked.c.value_bool,
             ranked.c.value_json,
             ranked.c.source,
             ranked.c.source_pk,
@@ -452,10 +462,12 @@ def _add_pivot_columns(
     coalesced CTE); ``colname_col`` is the colname column on the same row.
     """
     for field_name in fields:
+        value = value_col_for(field_name)
+        # Postgres has no max(boolean); pivot booleans as 0/1, which sorts the same.
+        if ATTRIBUTE_KINDS.get(field_name) is ValueKind.BOOL:
+            value = cast(value, Integer)
         stmt = stmt.add_columns(
-            func.max(
-                case((colname_col == field_name, value_col_for(field_name)))
-            ).label(field_name)
+            func.max(case((colname_col == field_name, value))).label(field_name)
         )
     return stmt
 

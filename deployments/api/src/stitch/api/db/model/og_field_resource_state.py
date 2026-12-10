@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -45,7 +46,7 @@ class FacilityResourceState(Base):
     permission_mask: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
 
     # --- Coalesced values, one column per WasteFacilityBase field ---
-    # Column types follow ATTRIBUTE_KINDS (text / int / float / json).
+    # Column types follow ATTRIBUTE_KINDS (text / int / float / bool / json).
     name: Mapped[str | None] = mapped_column(String, nullable=True)
     name_translated: Mapped[str | None] = mapped_column(String, nullable=True)
     country: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -74,6 +75,12 @@ class FacilityResourceState(Base):
     gccs_collection_efficiency: Mapped[float | None] = mapped_column(
         PORTABLE_FLOAT, nullable=True
     )
+    is_location_exact: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    is_year_exact: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    has_landfill_gas_collection: Mapped[bool | None] = mapped_column(
+        Boolean, nullable=True
+    )
+    has_cover: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     # field -> winning source key (or None). Returned with list items; never
     # filtered or sorted on.

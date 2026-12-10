@@ -142,7 +142,7 @@ describe("MergeSourceComparison", () => {
       screen.queryByRole("group", { name: "Opening Year" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("Other attributes (13)"));
+    await user.click(screen.getByText("Other attributes (17)"));
 
     const row = screen.getByRole("group", { name: "Opening Year" });
     expect(within(row).getAllByText("Match")).toHaveLength(2);

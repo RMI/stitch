@@ -25,6 +25,13 @@ describe("FieldCard", () => {
     expect(screen.getByText("1938")).toBeInTheDocument();
   });
 
+  it("renders booleans as Yes and No", () => {
+    const { rerender } = render(<FieldCard label="Covered?" value={true} />);
+    expect(screen.getByText("Yes")).toBeInTheDocument();
+    rerender(<FieldCard label="Covered?" value={false} />);
+    expect(screen.getByText("No")).toBeInTheDocument();
+  });
+
   it("renders an em dash for null value", () => {
     render(<FieldCard label="Operator" value={null} />);
     expect(screen.getByText("—")).toBeInTheDocument();

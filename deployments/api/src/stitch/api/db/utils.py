@@ -26,7 +26,7 @@ type ProvMap = dict[str, tuple[Any, FacilitySrcKey, int] | None]
 
 # One flat ``rn == 1`` winner row: (colname, value_text, value_num, value_json,
 # source, source_pk). The ranking is done in SQL; these carry the chosen value.
-type WinnerRow = tuple[str, Any, Any, Any, FacilitySrcKey, int]
+type WinnerRow = tuple[str, Any, Any, Any, Any, FacilitySrcKey, int]
 
 
 FACILITY_SOURCE_VIEW_ADAPTER = TypeAdapter(FacilitySourceView)
@@ -44,12 +44,21 @@ def _view_and_provenance(
     winning row stay ``None``.
     """
     provenance: ProvMap = {colname: None for colname in ATTRIBUTE_NAMES}
-    for colname, value_text, value_num, value_json, source, source_pk in winner_rows:
+    for (
+        colname,
+        value_text,
+        value_num,
+        value_bool,
+        value_json,
+        source,
+        source_pk,
+    ) in winner_rows:
         provenance[colname] = (
             materialize_value(
                 colname,
                 value_text=value_text,
                 value_num=value_num,
+                value_bool=value_bool,
                 value_json=value_json,
             ),
             source,
@@ -93,6 +102,7 @@ def _source_data_from_rows(rows: Sequence[Any]) -> list[FacilitySource]:
             r.colname,
             value_text=r.value_text,
             value_num=r.value_num,
+            value_bool=r.value_bool,
             value_json=r.value_json,
         )
     return [
@@ -147,7 +157,15 @@ async def coalesce_resources_with_sources(
     for rid in ids:
         rows = rows_by_id[rid]
         winner_rows: list[WinnerRow] = [
-            (r.colname, r.value_text, r.value_num, r.value_json, r.source, r.source_pk)
+            (
+                r.colname,
+                r.value_text,
+                r.value_num,
+                r.value_bool,
+                r.value_json,
+                r.source,
+                r.source_pk,
+            )
             for r in rows
             if r.rn == 1
         ]

@@ -62,7 +62,7 @@ describe("MergedResourceView", () => {
       screen.queryByRole("group", { name: "Opening Year" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("Other attributes (13)"));
+    await user.click(screen.getByText("Other attributes (17)"));
 
     const row = screen.getByRole("group", { name: "Opening Year" });
     expect(within(row).getByText("1938")).toBeInTheDocument();

@@ -1,7 +1,7 @@
 """Schema and drift guards for ``facility_resource_state``."""
 
 import pytest
-from sqlalchemy import JSON, Float, Integer, String
+from sqlalchemy import JSON, Boolean, Float, Integer, String
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +20,7 @@ _EXPECTED_TYPE: dict[ValueKind, type] = {
     ValueKind.TEXT: String,
     ValueKind.INT: Integer,
     ValueKind.FLOAT: Float,
+    ValueKind.BOOL: Boolean,
     ValueKind.JSON: JSON,
 }
 

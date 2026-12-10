@@ -18,6 +18,12 @@ export function isPrimitive(value) {
   );
 }
 
+// Text for a single field value: booleans read as Yes/No, the rest as-is.
+export function formatValue(value) {
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return String(value);
+}
+
 export function deriveProvenance(resource) {
   if (resource?.provenance) return resource.provenance;
   if (!resource?.source_data) return {};

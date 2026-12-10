@@ -30,16 +30,20 @@ describe("merge comparison field constants", () => {
       "facility_type",
       "facility_status",
       "name_translated",
+      "is_location_exact",
       "owner",
       "opening_year",
       "closing_year",
       "year",
+      "is_year_exact",
       "waste_depth",
       "area_square_meters",
       "annual_incoming_waste_metric_tonnes",
       "waste_in_place_metric_tonnes",
       "ch4_emissions_metric_tonnes",
+      "has_landfill_gas_collection",
       "gccs_collection_efficiency",
+      "has_cover",
     ]);
   });
 

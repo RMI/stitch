@@ -6,7 +6,8 @@
  * manual edit offers a dropdown instead of free text. These must match the
  * Literal types in packages/stitch-ogsi/src/stitch/ogsi/model/types.py --
  * a value missing here cannot be chosen, and a value the API no longer
- * accepts would be rejected on save.
+ * accepts would be rejected on save. Yes/No fields are booleans; the API
+ * reads "Yes"/"No" as true/false.
  */
 export const FIELD_META = {
   // Identity & Location
@@ -15,6 +16,11 @@ export const FIELD_META = {
   country: { label: "Country", section: "identity" },
   latitude: { label: "Latitude", section: "identity" },
   longitude: { label: "Longitude", section: "identity" },
+  is_location_exact: {
+    label: "Exact Location?",
+    section: "identity",
+    options: ["Yes", "No"],
+  },
 
   // Operations
   facility_type: {
@@ -43,6 +49,11 @@ export const FIELD_META = {
 
   // Waste
   year: { label: "Data Year", section: "waste" },
+  is_year_exact: {
+    label: "Exact Data Year?",
+    section: "waste",
+    options: ["Yes", "No"],
+  },
   waste_depth: {
     label: "Waste Depth",
     section: "waste",
@@ -61,10 +72,16 @@ export const FIELD_META = {
     label: "CH₄ Emissions (t/yr)",
     section: "waste",
   },
+  has_landfill_gas_collection: {
+    label: "Landfill Gas Collection?",
+    section: "waste",
+    options: ["Yes", "No"],
+  },
   gccs_collection_efficiency: {
     label: "Gas Collection Efficiency (0–1)",
     section: "waste",
   },
+  has_cover: { label: "Covered?", section: "waste", options: ["Yes", "No"] },
 };
 
 /**

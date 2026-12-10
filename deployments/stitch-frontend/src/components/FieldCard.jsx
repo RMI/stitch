@@ -5,6 +5,7 @@ import {
   UNKNOWN_SOURCE_LABEL,
   DEFAULT_FIELD_COLOR,
 } from "../constants/sourceMeta";
+import { formatValue } from "../utils/resourceDisplay";
 
 // Used to display a single field value in a card, as seen in the ResourceDetailPage.
 // Pass `source` (a key of SOURCE_LABELS in constants/sourceMeta.js) to tint the left border by data source.
@@ -24,7 +25,7 @@ export function FieldCard({
   const display =
     value === null || value === undefined || value === ""
       ? null
-      : String(value);
+      : formatValue(value);
   const borderColor = SOURCE_COLORS[source] ?? DEFAULT_FIELD_COLOR;
   const hasSource = source !== null && source !== undefined && source !== "";
   const sourceLabel = hasSource

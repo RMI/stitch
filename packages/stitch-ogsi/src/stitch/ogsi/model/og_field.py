@@ -40,6 +40,9 @@ class WasteFacilityBase(BaseModel):
     longitude: Longitude | None = None
     """Longitude in WGS84 coordinate system."""
 
+    is_location_exact: bool | None = None
+    """Whether the coordinates are the facility's own, not an approximation."""
+
     operator: str | None = None
     """Organization that runs the facility day to day."""
 
@@ -57,6 +60,9 @@ class WasteFacilityBase(BaseModel):
 
     year: Year | None = None
     """The year the facility's values apply to (latest available)."""
+
+    is_year_exact: bool | None = None
+    """Whether ``year`` is the year the values were measured, not an estimate."""
 
     opening_year: Year | None = None
     """Year the facility opened."""
@@ -78,6 +84,12 @@ class WasteFacilityBase(BaseModel):
 
     gccs_collection_efficiency: Ratio01 | None = None
     """Share of generated landfill gas the gas collection system captures (0-1)."""
+
+    has_landfill_gas_collection: bool | None = None
+    """Whether the facility has a landfill gas collection system."""
+
+    has_cover: bool | None = None
+    """Whether the waste is covered (daily, intermediate or final cover)."""
 
 
 # Canonical names of the coalesced ``WasteFacilityBase`` fields, as a Literal so
@@ -106,6 +118,10 @@ FacilityAttributeName = Literal[
     "waste_in_place_metric_tonnes",
     "ch4_emissions_metric_tonnes",
     "gccs_collection_efficiency",
+    "is_location_exact",
+    "is_year_exact",
+    "has_landfill_gas_collection",
+    "has_cover",
 ]
 
 if set(get_args(FacilityAttributeName)) != set(WasteFacilityBase.model_fields):

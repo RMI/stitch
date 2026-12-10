@@ -24,6 +24,7 @@ import {
   DEFAULT_FIELD_COLOR,
 } from "../constants/sourceMeta";
 import { FIELD_META } from "../constants/fieldMeta";
+import { formatValue } from "../utils/resourceDisplay";
 
 const RESOURCE_WRITE = "resource:write";
 // Reordering rewrites the whole per-field override set, so the API requires read
@@ -72,8 +73,8 @@ function SourceValueRow({
     sourceId !== null && sourceId !== undefined
       ? `${sourceLabel} · #${sourceId}`
       : sourceLabel;
-  // Quote strings to set text values apart; render numbers/booleans bare.
-  const display = typeof value === "string" ? `"${value}"` : String(value);
+  // Quote strings to set text values apart; render numbers bare, booleans Yes/No.
+  const display = typeof value === "string" ? `"${value}"` : formatValue(value);
 
   return (
     <div

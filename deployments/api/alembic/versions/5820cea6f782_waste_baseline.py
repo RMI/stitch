@@ -261,7 +261,7 @@ def upgrade() -> None:
         sa.Column("created_by_id", sa.Integer(), nullable=False),
         sa.Column("last_updated_by_id", sa.Integer(), nullable=False),
         sa.CheckConstraint(
-            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes', 'gccs_collection_efficiency')",
+            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes', 'gccs_collection_efficiency', 'is_location_exact', 'is_year_exact', 'has_landfill_gas_collection', 'has_cover')",
             name="ck_field_priority_colname",
         ),
         sa.ForeignKeyConstraint(
@@ -354,6 +354,10 @@ def upgrade() -> None:
             .with_variant(sa.REAL(), "sqlite"),
             nullable=True,
         ),
+        sa.Column("is_location_exact", sa.Boolean(), nullable=True),
+        sa.Column("is_year_exact", sa.Boolean(), nullable=True),
+        sa.Column("has_landfill_gas_collection", sa.Boolean(), nullable=True),
+        sa.Column("has_cover", sa.Boolean(), nullable=True),
         sa.Column(
             "provenance",
             sa.JSON().with_variant(
@@ -443,6 +447,7 @@ def upgrade() -> None:
             .with_variant(sa.REAL(), "sqlite"),
             nullable=True,
         ),
+        sa.Column("value_bool", sa.Boolean(), nullable=True),
         sa.Column(
             "value_json",
             sa.JSON(none_as_null=True).with_variant(
@@ -451,12 +456,12 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.CheckConstraint(
-            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes', 'gccs_collection_efficiency')",
+            "colname IN ('name', 'name_translated', 'country', 'operator', 'owner', 'facility_type', 'facility_status', 'waste_depth', 'latitude', 'longitude', 'year', 'opening_year', 'closing_year', 'area_square_meters', 'annual_incoming_waste_metric_tonnes', 'waste_in_place_metric_tonnes', 'ch4_emissions_metric_tonnes', 'gccs_collection_efficiency', 'is_location_exact', 'is_year_exact', 'has_landfill_gas_collection', 'has_cover')",
             name="ck_source_value_colname",
         ),
         sa.CheckConstraint("value_text <> ''", name="ck_source_value_text_nonempty"),
         sa.CheckConstraint(
-            "(CASE WHEN value_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_num IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_json IS NOT NULL THEN 1 ELSE 0 END) = 1",
+            "(CASE WHEN value_text IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_num IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_bool IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN value_json IS NOT NULL THEN 1 ELSE 0 END) = 1",
             name="ck_source_value_exactly_one",
         ),
         sa.ForeignKeyConstraint(

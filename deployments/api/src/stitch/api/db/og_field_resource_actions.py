@@ -271,6 +271,7 @@ async def field_source_values(
                 field,
                 value_text=row.value_text,
                 value_num=row.value_num,
+                value_bool=row.value_bool,
                 value_json=row.value_json,
             ),
             priority=rank,

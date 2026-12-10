@@ -133,6 +133,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "waste_in_place_metric_tonnes": 0.7,
         "ch4_emissions_metric_tonnes": 1.0,
         "gccs_collection_efficiency": 0.9,
+        "is_location_exact": 1.0,
+        "is_year_exact": 1.0,
+        "has_landfill_gas_collection": 1.0,
+        "has_cover": 0.5,
     },
     "lmop": {
         "coords": 0.9,
@@ -149,6 +153,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "waste_in_place_metric_tonnes": 0.8,
         "ch4_emissions_metric_tonnes": 0.0,
         "gccs_collection_efficiency": 0.6,
+        "is_location_exact": 0.8,
+        "is_year_exact": 1.0,
+        "has_landfill_gas_collection": 1.0,
+        "has_cover": 0.0,
     },
     "waste_atlas": {
         "coords": 1.0,
@@ -165,6 +173,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "waste_in_place_metric_tonnes": 0.4,
         "ch4_emissions_metric_tonnes": 0.0,
         "gccs_collection_efficiency": 0.0,
+        "is_location_exact": 0.7,
+        "is_year_exact": 0.7,
+        "has_landfill_gas_collection": 0.3,
+        "has_cover": 0.6,
     },
     "osm": {
         "coords": 1.0,
@@ -181,6 +193,10 @@ COVERAGE: dict[str, dict[str, float]] = {
         "waste_in_place_metric_tonnes": 0.0,
         "ch4_emissions_metric_tonnes": 0.0,
         "gccs_collection_efficiency": 0.0,
+        "is_location_exact": 0.5,
+        "is_year_exact": 0.0,
+        "has_landfill_gas_collection": 0.0,
+        "has_cover": 0.0,
     },
 }
 
@@ -199,6 +215,19 @@ GAS_COLLECTION_PROBABILITY = {
     "Controlled Dumpsite": 0.1,
     "Dumpsite": 0.02,
 }
+
+# Chance a landfill of each type covers its waste.
+COVER_PROBABILITY = {
+    "Sanitary Landfill": 0.9,
+    "Non-Municipal Waste Landfill": 0.8,
+    "Controlled Dumpsite": 0.6,
+    "Dumpsite": 0.1,
+}
+
+# How likely each source's coordinates and data year are exact rather than
+# approximated (a geocoded town centre, a year range collapsed to one year).
+EXACT_LOCATION_PROBABILITY = {"ghgrp": 1.0, "lmop": 0.9, "waste_atlas": 0.6, "osm": 1.0}
+EXACT_YEAR_PROBABILITY = {"ghgrp": 1.0, "lmop": 1.0, "waste_atlas": 0.3, "osm": 1.0}
 
 # Data ("reporting") year each source's values apply to.
 DATA_YEARS = {
@@ -225,6 +254,7 @@ class Facility:
     closing_year: int | None
     # MEASUREMENT_FIELDS -> value, None where it doesn't apply to the type.
     measurements: dict[str, float | None]
+    has_cover: bool | None
     operator: str
     owner: str
 
@@ -353,6 +383,11 @@ def _us_facility(fakers: dict[str, Faker], rng: random.Random) -> Facility:
         measurements=_measurements(
             rng, facility_type, status, opening_year, closing_year
         ),
+        has_cover=(
+            rng.random() < COVER_PROBABILITY[facility_type]
+            if facility_type in LANDFILL_TYPES
+            else None
+        ),
         operator=operator,
         owner=owner,
     )
@@ -393,6 +428,11 @@ def _global_facility(fakers: dict[str, Faker], rng: random.Random) -> Facility:
         closing_year=closing_year,
         measurements=_measurements(
             rng, facility_type, status, opening_year, closing_year
+        ),
+        has_cover=(
+            rng.random() < COVER_PROBABILITY[facility_type]
+            if facility_type in LANDFILL_TYPES
+            else None
         ),
         operator=operator,
         owner=f"Municipality of {place}",
@@ -456,6 +496,10 @@ def _report(
     if covered("coords"):
         record["latitude"] = _jitter(rng, facility.latitude)
         record["longitude"] = _jitter(rng, facility.longitude)
+        if covered("is_location_exact"):
+            record["is_location_exact"] = (
+                rng.random() < EXACT_LOCATION_PROBABILITY[source]
+            )
     if covered("operator"):
         record["operator"] = (
             facility.operator.upper() if source == "ghgrp" else facility.operator
@@ -475,12 +519,21 @@ def _report(
         record["waste_depth"] = facility.waste_depth
     if covered("year"):
         record["year"] = rng.randint(*DATA_YEARS[source])
+        if covered("is_year_exact"):
+            record["is_year_exact"] = rng.random() < EXACT_YEAR_PROBABILITY[source]
     if covered("opening_year"):
         # Sources disagree on opening year now and then.
         drift = rng.choice([0, 0, 0, -1, 1])
         record["opening_year"] = facility.opening_year + drift
     if facility.closing_year is not None and covered("closing_year"):
         record["closing_year"] = facility.closing_year
+    if facility.facility_type in LANDFILL_TYPES and covered(
+        "has_landfill_gas_collection"
+    ):
+        efficiency = facility.measurements["gccs_collection_efficiency"]
+        record["has_landfill_gas_collection"] = efficiency is not None
+    if facility.has_cover is not None and covered("has_cover"):
+        record["has_cover"] = facility.has_cover
     for field, value in facility.measurements.items():
         if value is not None and covered(field):
             # Sources estimate these independently, so they rarely agree.

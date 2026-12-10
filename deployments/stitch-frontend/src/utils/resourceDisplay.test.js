@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveProvenance,
+  formatValue,
   getResourceField,
   isPrimitive,
   normalizeResourceListItem,
 } from "./resourceDisplay";
 
 describe("resourceDisplay utilities", () => {
+  it("formats booleans as Yes/No and other values as text", () => {
+    expect(formatValue(true)).toBe("Yes");
+    expect(formatValue(false)).toBe("No");
+    expect(formatValue(0.75)).toBe("0.75");
+    expect(formatValue("Active")).toBe("Active");
+  });
+
   it("derives field provenance using source order for duplicate matches", () => {
     const resource = {
       data: {
