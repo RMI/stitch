@@ -32,16 +32,16 @@ vi.mock("../queries/api", () => ({
 
 const TWO_SOURCES = [
   {
-    source: "wm",
+    source: "lmop",
     source_id: 20,
-    value: "Foo Basin",
+    value: "Foo Operator",
     priority: 0,
     is_override: false,
   },
   {
-    source: "gem",
+    source: "osm",
     source_id: 10,
-    value: "Bar Basin",
+    value: "Bar Operator",
     priority: 1,
     is_override: false,
   },
@@ -59,17 +59,17 @@ function renderCard(props = {}) {
     <ResourceFieldCard
       endpoint="facilities"
       resourceId={42}
-      fieldKey="basin"
-      label="Basin"
-      value="Foo Basin"
-      source="wm"
+      fieldKey="operator"
+      label="Operator"
+      value="Foo Operator"
+      source="lmop"
       {...props}
     />,
   );
 }
 
 async function openPanel(user) {
-  await user.click(screen.getByRole("button", { name: /Foo Basin/i }));
+  await user.click(screen.getByRole("button", { name: /Foo Operator/i }));
 }
 
 // Renders the card plus a button that forces a parent re-render -- standing in for
@@ -83,10 +83,10 @@ function RefetchHarness() {
       <ResourceFieldCard
         endpoint="facilities"
         resourceId={42}
-        fieldKey="basin"
-        label="Basin"
-        value="Foo Basin"
-        source="wm"
+        fieldKey="operator"
+        label="Operator"
+        value="Foo Operator"
+        source="lmop"
       />
     </>
   );
@@ -117,7 +117,7 @@ describe("ResourceFieldCard", () => {
     expect(useFieldSourceValues).toHaveBeenLastCalledWith(
       "facilities",
       42,
-      "basin",
+      "operator",
       false,
     );
   });
@@ -136,13 +136,13 @@ describe("ResourceFieldCard", () => {
     expect(useFieldSourceValues).toHaveBeenLastCalledWith(
       "facilities",
       42,
-      "basin",
+      "operator",
       true,
     );
     expect(screen.getByText("All sources")).toBeInTheDocument();
-    expect(screen.getByText('"Foo Basin"')).toBeInTheDocument();
-    expect(screen.getByText('"Bar Basin"')).toBeInTheDocument();
-    expect(screen.getByText(`${SOURCE_LABELS.wm} · #20`)).toBeInTheDocument();
+    expect(screen.getByText('"Foo Operator"')).toBeInTheDocument();
+    expect(screen.getByText('"Bar Operator"')).toBeInTheDocument();
+    expect(screen.getByText(`${SOURCE_LABELS.lmop} · #20`)).toBeInTheDocument();
   });
 
   it("highlights the first (winning) row and diminishes the rest", async () => {
@@ -155,12 +155,12 @@ describe("ResourceFieldCard", () => {
     renderCard();
     await openPanel(user);
 
-    expect(screen.getByText('"Foo Basin"').closest(".border-l-4")).toHaveClass(
-      "bg-surface",
-    );
-    expect(screen.getByText('"Bar Basin"').closest(".border-l-4")).toHaveClass(
-      "bg-panel",
-    );
+    expect(
+      screen.getByText('"Foo Operator"').closest(".border-l-4"),
+    ).toHaveClass("bg-surface");
+    expect(
+      screen.getByText('"Bar Operator"').closest(".border-l-4"),
+    ).toHaveClass("bg-panel");
   });
 
   it("shows a loading state while fetching", async () => {
@@ -224,7 +224,7 @@ describe("ResourceFieldCard", () => {
     ).toBeInTheDocument();
     // ...but a lone source cannot be reordered: no move arrows, no reorder Save.
     expect(
-      screen.queryByRole("button", { name: `Move ${SOURCE_LABELS.wm} up` }),
+      screen.queryByRole("button", { name: `Move ${SOURCE_LABELS.lmop} up` }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Save" }),
@@ -253,7 +253,7 @@ describe("ResourceFieldCard", () => {
     ).toBeInTheDocument();
     // ...but the reorder affordances are withheld.
     expect(
-      screen.queryByRole("button", { name: `Move ${SOURCE_LABELS.gem} up` }),
+      screen.queryByRole("button", { name: `Move ${SOURCE_LABELS.osm} up` }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Save" }),
@@ -279,7 +279,7 @@ describe("ResourceFieldCard", () => {
 
     // Promote the second source (gem) above the winner.
     await user.click(
-      screen.getByRole("button", { name: `Move ${SOURCE_LABELS.gem} up` }),
+      screen.getByRole("button", { name: `Move ${SOURCE_LABELS.osm} up` }),
     );
 
     const saveButton = screen.getByRole("button", { name: "Save" });
@@ -290,7 +290,7 @@ describe("ResourceFieldCard", () => {
     const call = updateFieldSourcePriority.mock.calls[0];
     // (config, id, field, orderedSourcePks, fetcher, endpoint)
     expect(call[1]).toBe(42);
-    expect(call[2]).toBe("basin");
+    expect(call[2]).toBe("operator");
     expect(call[3]).toEqual([10, 20]);
     expect(call[5]).toBe("facilities");
   });
@@ -307,7 +307,7 @@ describe("ResourceFieldCard", () => {
 
     renderWithQueryClient(<RefetchHarness />);
 
-    await user.click(screen.getByRole("button", { name: /Foo Basin/i }));
+    await user.click(screen.getByRole("button", { name: /Foo Operator/i }));
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
     // A source is added under the open panel, so the working order no longer
@@ -316,9 +316,9 @@ describe("ResourceFieldCard", () => {
       data: [
         ...TWO_SOURCES,
         {
-          source: "ccr",
+          source: "waste_atlas",
           source_id: 30,
-          value: "Baz Basin",
+          value: "Baz Operator",
           priority: 2,
           is_override: false,
         },
@@ -343,7 +343,7 @@ describe("ResourceFieldCard", () => {
     });
     renderWithQueryClient(<RefetchHarness />);
 
-    await user.click(screen.getByRole("button", { name: /Foo Basin/i }));
+    await user.click(screen.getByRole("button", { name: /Foo Operator/i }));
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
     // Someone else reorders the *same* sources while the panel is open and the
@@ -370,7 +370,7 @@ describe("ResourceFieldCard", () => {
     renderCard();
     await openPanel(user);
 
-    const winnerRow = screen.getByText('"Foo Basin"').closest(".border-l-4");
+    const winnerRow = screen.getByText('"Foo Operator"').closest(".border-l-4");
     expect(within(winnerRow).getByText("curated")).toBeInTheDocument();
   });
 
@@ -389,7 +389,7 @@ describe("ResourceFieldCard", () => {
     expect(useFieldSourceValues).toHaveBeenLastCalledWith(
       "facilities",
       42,
-      "basin",
+      "operator",
       true,
     );
     expect(
@@ -401,7 +401,7 @@ describe("ResourceFieldCard", () => {
   describe("overwrite action", () => {
     beforeEach(() => {
       useFieldSourceValues.mockReturnValue({
-        data: [{ source: "wm", source_id: 20, value: "Foo Basin" }],
+        data: [{ source: "lmop", source_id: 20, value: "Foo Operator" }],
         isLoading: false,
         isError: false,
       });
@@ -459,7 +459,7 @@ describe("ResourceFieldCard", () => {
       await user.click(screen.getByRole("button")); // open panel
       await user.click(screen.getByRole("button", { name: /^edit$/i }));
       await user.click(screen.getByRole("button", { name: /add value/i }));
-      await user.type(screen.getByLabelText("New value"), "Deep Basin");
+      await user.type(screen.getByLabelText("New value"), "Deep Operator");
       await user.type(screen.getByLabelText("Note"), "checked the map");
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
@@ -472,7 +472,7 @@ describe("ResourceFieldCard", () => {
           source: "rmi",
           name: null,
           country: null,
-          basin: "Deep Basin",
+          operator: "Deep Operator",
           source_record: expect.objectContaining({
             record_id: null,
             run_id: null,
@@ -480,8 +480,8 @@ describe("ResourceFieldCard", () => {
             observed_at: expect.any(String),
             payload: {
               action: "field_overwrite",
-              field: "basin",
-              value: "Deep Basin",
+              field: "operator",
+              value: "Deep Operator",
               note: "checked the map",
             },
           }),
@@ -511,7 +511,7 @@ describe("ResourceFieldCard", () => {
       await user.click(screen.getByRole("button"));
       await user.click(screen.getByRole("button", { name: /^edit$/i }));
       await user.click(screen.getByRole("button", { name: /add value/i }));
-      await user.type(screen.getByLabelText("New value"), "Deep Basin");
+      await user.type(screen.getByLabelText("New value"), "Deep Operator");
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(createSourceForResource).toHaveBeenCalledWith(
@@ -536,12 +536,12 @@ describe("ResourceFieldCard", () => {
       await user.click(screen.getByRole("button"));
       await user.click(screen.getByRole("button", { name: /^edit$/i }));
       await user.click(screen.getByRole("button", { name: /add value/i }));
-      await user.type(screen.getByLabelText("New value"), "Deep Basin");
+      await user.type(screen.getByLabelText("New value"), "Deep Operator");
       await user.click(screen.getByRole("button", { name: /^save$/i }));
 
       expect(await screen.findByText("overwrite failed")).toBeInTheDocument();
       // Draft is preserved so the user can retry.
-      expect(screen.getByLabelText("New value")).toHaveValue("Deep Basin");
+      expect(screen.getByLabelText("New value")).toHaveValue("Deep Operator");
     });
 
     it("keeps the Save button disabled until a value is entered", async () => {
@@ -553,7 +553,7 @@ describe("ResourceFieldCard", () => {
       await user.click(screen.getByRole("button", { name: /add value/i }));
 
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
-      await user.type(screen.getByLabelText("New value"), "Deep Basin");
+      await user.type(screen.getByLabelText("New value"), "Deep Operator");
       expect(
         screen.getByRole("button", { name: /^save$/i }),
       ).not.toBeDisabled();
@@ -580,26 +580,17 @@ describe("ResourceFieldCard", () => {
       // the frontend lists against the backend's Literal types in
       // packages/stitch-ogsi/src/stitch/ogsi/model/types.py.
       const FIXED_VALUE_FIELDS = {
-        production_conventionality: [
-          "Conventional",
-          "Unconventional",
-          "Mixed",
-          "Unknown",
-        ],
-        location_type: ["Onshore", "Offshore", "Unknown"],
-        field_status: ["Producing", "Non-Producing", "Abandoned", "Planned"],
-        primary_hydrocarbon_group: [
-          "Ultra-Light Oil",
-          "Light Oil",
-          "Medium Oil",
-          "Heavy Oil",
-          "Extra-Heavy Oil",
-          "Dry Gas",
-          "Wet Gas",
-          "Acid Gas",
-          "Condensate",
-          "Mixed",
-          "Unknown",
+        waste_depth: ["<=5m", ">5m"],
+        facility_status: ["Active", "Inactive"],
+        facility_type: [
+          "Sanitary Landfill",
+          "Controlled Dumpsite",
+          "Dumpsite",
+          "Incineration Facility",
+          "Transfer Station",
+          "Recycling Center",
+          "Not a Waste Facility",
+          "Non-Municipal Waste Landfill",
         ],
       };
 
@@ -635,7 +626,7 @@ describe("ResourceFieldCard", () => {
       );
 
       it("starts on a placeholder and keeps Save disabled until a value is chosen", async () => {
-        const user = await openValueForm("production_conventionality");
+        const user = await openValueForm("facility_status");
 
         const select = screen.getByRole("combobox", { name: "New value" });
         expect(select).toHaveValue("");
@@ -644,7 +635,7 @@ describe("ResourceFieldCard", () => {
         ).toBeDisabled();
         expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
 
-        await user.selectOptions(select, "Mixed");
+        await user.selectOptions(select, "Inactive");
         expect(
           screen.getByRole("button", { name: /^save$/i }),
         ).not.toBeDisabled();
@@ -652,11 +643,11 @@ describe("ResourceFieldCard", () => {
 
       it("saves the chosen value", async () => {
         createSourceForResource.mockResolvedValue({ id: 101, source: "rmi" });
-        const user = await openValueForm("production_conventionality");
+        const user = await openValueForm("facility_status");
 
         await user.selectOptions(
           screen.getByRole("combobox", { name: "New value" }),
-          "Mixed",
+          "Inactive",
         );
         await user.click(screen.getByRole("button", { name: /^save$/i }));
 
@@ -664,11 +655,11 @@ describe("ResourceFieldCard", () => {
           expect.anything(),
           42,
           expect.objectContaining({
-            production_conventionality: "Mixed",
+            facility_status: "Inactive",
             source_record: expect.objectContaining({
               payload: expect.objectContaining({
-                field: "production_conventionality",
-                value: "Mixed",
+                field: "facility_status",
+                value: "Inactive",
               }),
             }),
           }),

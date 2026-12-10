@@ -143,11 +143,7 @@ function useMergeCandidatesReal(
   });
 }
 
-function useMergeCandidateReal(
-  endpoint = "facilities",
-  id,
-  enabled = true,
-) {
+function useMergeCandidateReal(endpoint = "facilities", id, enabled = true) {
   const config = useConfig();
   return useAuthenticatedQuery({
     ...resourceQueries.mergeCandidate(config, endpoint, id),
@@ -198,13 +194,7 @@ function compareMockResources(a, b, field, sortOrder = "asc") {
   return String(aValue).localeCompare(String(bValue)) * direction;
 }
 
-const MOCK_SEARCH_FIELDS = [
-  "name",
-  "name_local",
-  "basin",
-  "state_province",
-  "region",
-];
+const MOCK_SEARCH_FIELDS = ["name", "name_translated", "operator", "owner"];
 
 function applyMockSearch(resources, q) {
   const term = q?.trim().toLowerCase();
@@ -393,11 +383,7 @@ function useMergeCandidatesMock(
   });
 }
 
-function useMergeCandidateMock(
-  endpoint = "facilities",
-  id,
-  enabled = true,
-) {
+function useMergeCandidateMock(endpoint = "facilities", id, enabled = true) {
   return useQuery({
     ...resourceQueries.mergeCandidate(UNUSED_MOCK_CONFIG, endpoint, id),
     queryFn: () => Promise.resolve(null),

@@ -24,7 +24,7 @@ describe("resourceQueries key prefixes", () => {
     ["detail", () => resourceQueries.detail(config, endpoint, 42)],
     [
       "fieldSources",
-      () => resourceQueries.fieldSources(config, endpoint, 42, "basin"),
+      () => resourceQueries.fieldSources(config, endpoint, 42, "operator"),
     ],
     ["view", () => resourceQueries.view(config, endpoint, 42)],
     [

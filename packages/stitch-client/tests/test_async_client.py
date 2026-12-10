@@ -1329,9 +1329,7 @@ async def test_iter_facility_sources_stops_on_short_page() -> None:
 
     client, raw_client = make_client(handler)
 
-    collected = [
-        item["id"] async for item in client.iter_facility_sources(page_size=2)
-    ]
+    collected = [item["id"] async for item in client.iter_facility_sources(page_size=2)]
 
     assert calls == [1, 2]
     assert collected == [1, 2, 3]

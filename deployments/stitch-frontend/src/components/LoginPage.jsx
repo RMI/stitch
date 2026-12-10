@@ -11,19 +11,13 @@ export default function LoginPage() {
           Stitch
         </h1>
         <p className="mt-1 font-mono text-xs text-ink-muted">
-          oil-and-gas asset data platform
+          waste facility data platform (demo)
         </p>
         <p className="mb-6 mt-5 text-sm leading-6 text-ink-muted">
           Integrate diverse datasets, apply AI-driven enrichment with human
           review, and deliver curated, trustworthy data.
         </p>
         <Button onClick={() => loginWithRedirect()}>Log in to continue</Button>
-        <p className="mt-4 text-sm text-ink-muted">
-          New to Stitch?{" "}
-          <a href="/guide.html" className="text-primary underline">
-            Read the user guide
-          </a>
-        </p>
       </div>
     </div>
   );

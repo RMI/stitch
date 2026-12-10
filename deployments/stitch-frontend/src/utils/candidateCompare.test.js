@@ -3,7 +3,7 @@ import { compareEntry, valueEntryForResource } from "./candidateCompare";
 
 function val(resourceId, value, priority) {
   return {
-    source: "gem",
+    source: "osm",
     source_id: priority + 1,
     value,
     priority,

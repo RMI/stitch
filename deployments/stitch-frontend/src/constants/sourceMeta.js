@@ -1,25 +1,21 @@
-export const SOURCES = ["rmi", "wm", "ccr", "bc", "alb", "nor", "gem", "llm"];
+export const SOURCES = ["rmi", "ghgrp", "lmop", "waste_atlas", "osm", "llm"];
 
 export const SOURCE_COLORS = {
-  gem: "#45cfcc", // energy teal
-  wm: "#7b76ad", // RMI purple
-  ccr: "#f2994a", // amber
-  alb: "#eb5757", // red
-  bc: "#27ae60", // green
-  nor: "#c14ea3", // magenta
-  rmi: "#ffcb00", // solar
+  rmi: "#c14ea3", // magenta
+  ghgrp: "#ffcb00", // solar
+  lmop: "#7b76ad", // RMI purple
+  waste_atlas: "#f2994a", // amber
+  osm: "#45cfcc", // energy teal
   llm: "#529cba", // RMI blue
 };
 
 export const SOURCE_LABELS = {
+  rmi: "RMI (manual entry)",
+  ghgrp: "EPA GHGRP",
+  lmop: "EPA LMOP",
+  waste_atlas: "Waste Atlas",
+  osm: "OpenStreetMap",
   llm: "LLM",
-  gem: "GEM",
-  wm: "Woodmac",
-  ccr: "C&C Reservoirs",
-  alb: "Alberta Energy Regulator",
-  bc: "BC Energy Regulator",
-  nor: "Norwegian Offshore Directorate",
-  rmi: "RMI",
 };
 
 export const UNKNOWN_SOURCE_LABEL = "Source unavailable";

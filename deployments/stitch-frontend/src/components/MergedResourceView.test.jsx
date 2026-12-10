@@ -13,10 +13,10 @@ const mergedDetail = {
   data: {
     name: "Burgan Consolidated",
     country: "Kuwait",
-    region: "Middle East",
-    basin: "Arabian",
-    state_province: null,
-    discovery_year: 1938,
+    latitude: 29.1,
+    longitude: null,
+    operator: "Arabian",
+    opening_year: 1938,
   },
 };
 
@@ -47,7 +47,7 @@ describe("MergedResourceView", () => {
     renderMergedView();
 
     const row = await screen.findByRole("group", {
-      name: "State / Province",
+      name: "Longitude",
     });
     expect(within(row).getByText("—")).toBeInTheDocument();
   });
@@ -59,12 +59,12 @@ describe("MergedResourceView", () => {
 
     await screen.findByRole("group", { name: "Name" });
     expect(
-      screen.queryByRole("group", { name: "Discovery Year" }),
+      screen.queryByRole("group", { name: "Opening Year" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("Other attributes (11)"));
+    await user.click(screen.getByText("Other attributes (8)"));
 
-    const row = screen.getByRole("group", { name: "Discovery Year" });
+    const row = screen.getByRole("group", { name: "Opening Year" });
     expect(within(row).getByText("1938")).toBeInTheDocument();
   });
 

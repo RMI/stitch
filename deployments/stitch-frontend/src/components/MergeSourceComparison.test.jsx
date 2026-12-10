@@ -8,7 +8,7 @@ const RESOURCE_IDS = [101, 102];
 
 function val(resourceId, value, priority) {
   return {
-    source: "gem",
+    source: "osm",
     source_id: priority + 1,
     value,
     priority,
@@ -31,18 +31,18 @@ const compare = [
     values: [val(101, "Kuwait", 0), val(102, "kuwait", 1)],
   },
   {
-    field: "region",
+    field: "latitude",
     status: "match",
-    values: [val(101, "Middle East", 0), val(102, "Middle East", 1)],
+    values: [val(101, 29.1, 0), val(102, 29.1, 1)],
   },
   {
-    field: "basin",
+    field: "operator",
     status: "different",
     values: [val(101, "Arabian", 0)],
   },
-  { field: "state_province", status: "match", values: [] },
+  { field: "longitude", status: "match", values: [] },
   {
-    field: "discovery_year",
+    field: "opening_year",
     status: "match",
     values: [val(101, 1938, 0), val(102, 1938, 1)],
   },
@@ -76,9 +76,9 @@ describe("MergeSourceComparison", () => {
     expect(screen.getByText("Resource #102")).toBeInTheDocument();
     expect(screen.getByText("Name")).toBeInTheDocument();
     expect(screen.getByText("Country")).toBeInTheDocument();
-    expect(screen.getByText("Region")).toBeInTheDocument();
-    expect(screen.getByText("Basin")).toBeInTheDocument();
-    expect(screen.getByText("State / Province")).toBeInTheDocument();
+    expect(screen.getByText("Latitude")).toBeInTheDocument();
+    expect(screen.getByText("Longitude")).toBeInTheDocument();
+    expect(screen.getByText("Operator")).toBeInTheDocument();
     // 5 core fields x 2 sources
     expect(screen.getAllByTestId("comparison-skeleton-cell")).toHaveLength(10);
     expect(screen.getByText("Loading comparison…")).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("MergeSourceComparison", () => {
   it("grays a cell whose resource has no value and keeps backend status on the rest", () => {
     renderComparison();
 
-    const row = screen.getByRole("group", { name: "Basin" });
+    const row = screen.getByRole("group", { name: "Operator" });
     expect(within(row).getAllByText("Differs")).toHaveLength(1);
     expect(within(row).getAllByText("No value")).toHaveLength(1);
     expect(within(row).getByText("—")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("MergeSourceComparison", () => {
   it("renders rows with no values as neutral with no judgment", () => {
     renderComparison();
 
-    const row = screen.getByRole("group", { name: "State / Province" });
+    const row = screen.getByRole("group", { name: "Longitude" });
     expect(within(row).getAllByText("No value")).toHaveLength(2);
     expect(within(row).queryByText("Match")).not.toBeInTheDocument();
     expect(within(row).queryByText("Differs")).not.toBeInTheDocument();
@@ -139,12 +139,12 @@ describe("MergeSourceComparison", () => {
     renderComparison();
 
     expect(
-      screen.queryByRole("group", { name: "Discovery Year" }),
+      screen.queryByRole("group", { name: "Opening Year" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("Other attributes (11)"));
+    await user.click(screen.getByText("Other attributes (8)"));
 
-    const row = screen.getByRole("group", { name: "Discovery Year" });
+    const row = screen.getByRole("group", { name: "Opening Year" });
     expect(within(row).getAllByText("Match")).toHaveLength(2);
   });
 
@@ -161,8 +161,8 @@ describe("MergeSourceComparison", () => {
     const coreLabelCount = MERGE_COMPARISON_CORE_FIELDS.length;
 
     expect(labels.slice(coreLabelCount, coreLabelCount + 2)).toEqual([
-      "Field Status",
-      "Production Start Year",
+      "Facility Type",
+      "Facility Status",
     ]);
   });
 
@@ -199,8 +199,8 @@ describe("source mix per resource column", () => {
   // "Data source mix" column uses.
   const sourceDetails = {
     data: [
-      { provenance: { name: "gem", country: "gem", basin: "wm" } },
-      { provenance: { name: "rmi" } },
+      { provenance: { name: "osm", country: "osm", operator: "lmop" } },
+      { provenance: { name: "ghgrp" } },
     ],
     isLoading: false,
     isError: false,
@@ -217,9 +217,11 @@ describe("source mix per resource column", () => {
     // Sources are listed in the app's fixed source order, as on the Resource
     // List, not by count.
     expect(first).toHaveAccessibleName(
-      "Data source mix: Woodmac: 1 field (33%); GEM: 2 fields (67%)",
+      "Data source mix: EPA LMOP: 1 field (33%); OpenStreetMap: 2 fields (67%)",
     );
-    expect(second).toHaveAccessibleName("Data source mix: RMI: 1 field (100%)");
+    expect(second).toHaveAccessibleName(
+      "Data source mix: EPA GHGRP: 1 field (100%)",
+    );
   });
 
   it("puts the source mix under the column heading, before any attribute row", () => {

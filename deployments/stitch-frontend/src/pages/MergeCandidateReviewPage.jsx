@@ -138,7 +138,7 @@ function QueueSearch({ q, onSearch }) {
           type="search"
           value={searchText}
           onChange={handleChange}
-          placeholder="Name, basin or ID"
+          placeholder="Name, operator or ID"
           aria-label="Search candidates"
           className="w-full pr-9"
         />

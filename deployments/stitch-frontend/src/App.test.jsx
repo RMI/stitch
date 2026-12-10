@@ -57,13 +57,11 @@ vi.mock("./hooks/usePermissions");
 const ALL_PERMISSIONS = [
   "resource:read",
   "resource:write",
-  "source:read:rmi",
-  "source:read:gem",
-  "source:read:wm",
+  "source:read:ghgrp",
+  "source:read:osm",
+  "source:read:lmop",
   "source:read:llm",
-  "source:read:ccr",
-  "source:read:bc",
-  "source:read:alb",
+  "source:read:waste_atlas",
   "source:write",
   "merge-candidate:read",
   "merge-candidate:create",
@@ -129,14 +127,6 @@ describe("App", () => {
       "href",
       "/merge-candidate-review",
     );
-    expect(screen.getByRole("link", { name: "ETL pipelines" })).toHaveAttribute(
-      "href",
-      "/etl",
-    );
-    const guideLink = screen.getByRole("link", { name: /user guide/i });
-    expect(guideLink).toHaveAttribute("href", "/guide.html");
-    expect(guideLink).toHaveAttribute("target", "_blank");
-    expect(guideLink).toHaveAccessibleName(/opens in a new tab/i);
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
@@ -162,7 +152,7 @@ describe("App", () => {
     it("returns to the default list view when clicked from another page", () => {
       renderWithQueryClient(<App />);
       activateCountryFilter();
-      fireEvent.click(screen.getByRole("link", { name: "ETL pipelines" }));
+      fireEvent.click(screen.getByRole("link", { name: "Entity linkage" }));
       expect(screen.queryByTestId("filter-bar")).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("link", { name: /stitch/i }));
@@ -225,7 +215,7 @@ describe("App", () => {
           <App />
           <BackButton />
         </>,
-        { initialEntries: ["/?country=NOR", "/etl"] },
+        { initialEntries: ["/?country=NOR", "/entity-linkage"] },
       );
 
       // Start away from the list, as if a resource had been opened.
@@ -253,9 +243,6 @@ describe("App", () => {
       expect(
         screen.queryByRole("link", { name: "Merge review" }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
-      ).not.toBeInTheDocument();
     });
 
     it("hides all gated items when the caller holds no relevant permissions", () => {
@@ -271,9 +258,6 @@ describe("App", () => {
       expect(
         screen.queryByRole("link", { name: "Merge review" }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
-      ).not.toBeInTheDocument();
     });
 
     it("shows Entity linkage only when the caller can create merge candidates", () => {
@@ -285,9 +269,6 @@ describe("App", () => {
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: "Merge review" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
       ).not.toBeInTheDocument();
     });
 
@@ -301,38 +282,11 @@ describe("App", () => {
       expect(
         screen.queryByRole("link", { name: "Entity linkage" }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("shows ETL pipelines when the caller can read any source", () => {
-      mockPermissions({ data: ["source:read:gem"] });
-      renderWithQueryClient(<App />);
-
-      expect(
-        screen.getByRole("link", { name: "ETL pipelines" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "Entity linkage" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "Merge review" }),
-      ).not.toBeInTheDocument();
-    });
-
-    it("shows ETL pipelines when the caller has source:write", () => {
-      mockPermissions({ data: ["source:write"] });
-      renderWithQueryClient(<App />);
-
-      expect(
-        screen.getByRole("link", { name: "ETL pipelines" }),
-      ).toBeInTheDocument();
     });
 
     it("hides Entity linkage from a caller with only read-side permissions", () => {
       mockPermissions({
-        data: ["resource:read", "source:read:rmi", "merge-candidate:read"],
+        data: ["resource:read", "source:read:ghgrp", "merge-candidate:read"],
       });
       renderWithQueryClient(<App />);
 
@@ -341,9 +295,6 @@ describe("App", () => {
       ).not.toBeInTheDocument();
       expect(
         screen.getByRole("link", { name: "Merge review" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: "ETL pipelines" }),
       ).toBeInTheDocument();
     });
   });

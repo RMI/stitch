@@ -21,38 +21,38 @@ describe("FieldCard", () => {
   });
 
   it("renders a numeric value as a string", () => {
-    render(<FieldCard label="Discovery Year" value={1938} />);
+    render(<FieldCard label="Opening Year" value={1938} />);
     expect(screen.getByText("1938")).toBeInTheDocument();
   });
 
   it("renders an em dash for null value", () => {
-    render(<FieldCard label="Basin" value={null} />);
+    render(<FieldCard label="Operator" value={null} />);
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
   it("renders an em dash for undefined value", () => {
-    render(<FieldCard label="Basin" value={undefined} />);
+    render(<FieldCard label="Operator" value={undefined} />);
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
   it("renders an em dash for empty string value", () => {
-    render(<FieldCard label="Basin" value="" />);
+    render(<FieldCard label="Operator" value="" />);
     expect(screen.getByText("—")).toBeInTheDocument();
   });
 
   it("applies the border color for a known source", () => {
     const { container } = render(
-      <FieldCard label="Country" value="Kuwait" source="gem" />,
+      <FieldCard label="Country" value="Kuwait" source="osm" />,
     );
     // The value box is the only element with an inline border-left style
     const valueBox = container.querySelector("[style]");
-    expect(valueBox).toHaveStyle({ borderLeftColor: SOURCE_COLORS.gem });
+    expect(valueBox).toHaveStyle({ borderLeftColor: SOURCE_COLORS.osm });
   });
 
   it("renders a visible source label for a known source", () => {
-    render(<FieldCard label="Country" value="Kuwait" source="gem" />);
+    render(<FieldCard label="Country" value="Kuwait" source="osm" />);
     expect(
-      screen.getByText(`Source: ${SOURCE_LABELS.gem}`),
+      screen.getByText(`Source: ${SOURCE_LABELS.osm}`),
     ).toBeInTheDocument();
   });
 
@@ -85,18 +85,25 @@ describe("FieldCard", () => {
 
 describe("FieldCard expandable behavior", () => {
   it("renders a plain box (no button) when not expandable", () => {
-    render(<FieldCard label="Basin" value="Foo Basin" source="wm" />);
+    render(<FieldCard label="Operator" value="Foo Operator" source="lmop" />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("renders a toggle button reflecting isOpen when expandable", () => {
     const { rerender } = render(
-      <FieldCard label="Basin" value="Foo Basin" expandable isOpen={false} />,
+      <FieldCard
+        label="Operator"
+        value="Foo Operator"
+        expandable
+        isOpen={false}
+      />,
     );
     const toggle = screen.getByRole("button");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    rerender(<FieldCard label="Basin" value="Foo Basin" expandable isOpen />);
+    rerender(
+      <FieldCard label="Operator" value="Foo Operator" expandable isOpen />,
+    );
     expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -105,8 +112,8 @@ describe("FieldCard expandable behavior", () => {
     const onToggle = vi.fn();
     render(
       <FieldCard
-        label="Basin"
-        value="Foo Basin"
+        label="Operator"
+        value="Foo Operator"
         expandable
         onToggle={onToggle}
       />,
@@ -119,19 +126,31 @@ describe("FieldCard expandable behavior", () => {
     // Two glyphs of different optical widths nudged the layout on toggle and
     // read as a flicker; one rotating marker shows what changed (STIT-748).
     const { rerender } = render(
-      <FieldCard label="Basin" value="Foo Basin" expandable isOpen={false} />,
+      <FieldCard
+        label="Operator"
+        value="Foo Operator"
+        expandable
+        isOpen={false}
+      />,
     );
     expect(screen.getByTestId("disclosure-marker")).not.toHaveClass(
       "rotate-90",
     );
 
-    rerender(<FieldCard label="Basin" value="Foo Basin" expandable isOpen />);
+    rerender(
+      <FieldCard label="Operator" value="Foo Operator" expandable isOpen />,
+    );
     expect(screen.getByTestId("disclosure-marker")).toHaveClass("rotate-90");
   });
 
   it("renders the marker at a legible size", () => {
     render(
-      <FieldCard label="Basin" value="Foo Basin" expandable isOpen={false} />,
+      <FieldCard
+        label="Operator"
+        value="Foo Operator"
+        expandable
+        isOpen={false}
+      />,
     );
     // The reported problem was a ~12px glyph whose ink read far smaller; this
     // is a 12px box with the mark filling most of it.
@@ -143,7 +162,12 @@ describe("FieldCard expandable behavior", () => {
     // which is what the text glyph did. Keep the path symmetric about the
     // viewBox centre.
     render(
-      <FieldCard label="Basin" value="Foo Basin" expandable isOpen={false} />,
+      <FieldCard
+        label="Operator"
+        value="Foo Operator"
+        expandable
+        isOpen={false}
+      />,
     );
     const marker = screen.getByTestId("disclosure-marker");
     const [, , viewBoxWidth, viewBoxHeight] = marker
@@ -165,14 +189,19 @@ describe("FieldCard expandable behavior", () => {
 
   it("renders children only when expandable and open", () => {
     const { rerender } = render(
-      <FieldCard label="Basin" value="Foo Basin" expandable isOpen={false}>
+      <FieldCard
+        label="Operator"
+        value="Foo Operator"
+        expandable
+        isOpen={false}
+      >
         <div>panel body</div>
       </FieldCard>,
     );
     expect(screen.queryByText("panel body")).not.toBeInTheDocument();
 
     rerender(
-      <FieldCard label="Basin" value="Foo Basin" expandable isOpen>
+      <FieldCard label="Operator" value="Foo Operator" expandable isOpen>
         <div>panel body</div>
       </FieldCard>,
     );

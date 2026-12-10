@@ -261,7 +261,7 @@ class TestGetResourceFilterOptionsUnit:
         mock_repo.filter_options.assert_awaited_once()
         call_kwargs = mock_repo.filter_options.call_args.kwargs
         assert call_kwargs["licensed_sources"] == frozenset(
-            {"ghgrp", "osm", "lmop", "waste_atlas", "llm"}
+            {"rmi", "ghgrp", "osm", "lmop", "waste_atlas", "llm"}
         )
 
     @pytest.mark.anyio

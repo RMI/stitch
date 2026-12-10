@@ -42,32 +42,23 @@ const mockDetailView = {
   data: {
     name: "Burgan Field",
     country: "Kuwait",
-    state_province: "Kuwait",
-    region: "Middle East",
-    basin: "Arabian",
+    owner: "Kuwait",
+    operator: "Arabian",
     latitude: 29.05,
     longitude: 47.95,
-    location_type: "Onshore",
-    name_local: null,
-    owners: [
-      { name: "Kuwait Oil Company", stake: 100 },
-      // Providers often name a party without stating a percentage.
-      { name: "Kuwait Petroleum Corporation", stake: null },
-    ],
-    operators: [{ name: "Kuwait Oil Company", stake: null }],
-    field_status: "Producing",
-    production_conventionality: "Conventional",
-    primary_hydrocarbon_group: "Oil",
-    reservoir_formation: "Burgan",
-    discovery_year: 1938,
-    production_start_year: 1946,
-    fid_year: null,
+    waste_depth: "<=5m",
+    name_translated: null,
+    facility_status: "Active",
+    facility_type: "Dumpsite",
+    opening_year: 1938,
+    year: 1946,
+    closing_year: null,
   },
   provenance: {},
   source_data: [
     {
       id: 11,
-      source: "gem",
+      source: "osm",
       name: "Burgan Source",
       country: "Kuwait",
     },
@@ -177,8 +168,8 @@ describe("ResourceDetailPage", () => {
     renderWithQueryClient(<ResourceDetailPage />);
     expect(screen.getAllByText("Country").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Kuwait").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Region").length).toBeGreaterThan(0);
-    expect(screen.getByText("Middle East")).toBeInTheDocument();
+    expect(screen.getAllByText("Latitude").length).toBeGreaterThan(0);
+    expect(screen.getByText("29.05")).toBeInTheDocument();
   });
 
   it("renders an em dash for null identity fields", () => {
@@ -188,11 +179,11 @@ describe("ResourceDetailPage", () => {
     });
 
     renderWithQueryClient(<ResourceDetailPage />);
-    expect(screen.getAllByText("Local Name").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Name (English)").length).toBeGreaterThan(0);
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
-  it("renders the Organizations section header", () => {
+  it("renders the Operations section header", () => {
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,
       data: mockDetailView,
@@ -200,7 +191,7 @@ describe("ResourceDetailPage", () => {
 
     renderWithQueryClient(<ResourceDetailPage />);
     expect(
-      screen.getByRole("heading", { name: /organizations/i }),
+      screen.getByRole("heading", { name: /operations/i }),
     ).toBeInTheDocument();
   });
 
@@ -211,10 +202,11 @@ describe("ResourceDetailPage", () => {
     });
 
     renderWithQueryClient(<ResourceDetailPage />);
-    expect(screen.getAllByText("Kuwait Oil Company").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Arabian").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Owner").length).toBeGreaterThan(0);
   });
 
-  it("renders a stated stake but leaves an unstated stake blank", () => {
+  it("renders the Waste section header", () => {
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,
       data: mockDetailView,
@@ -222,21 +214,7 @@ describe("ResourceDetailPage", () => {
 
     renderWithQueryClient(<ResourceDetailPage />);
     expect(
-      screen.getAllByText("Kuwait Petroleum Corporation").length,
-    ).toBeGreaterThan(0);
-    expect(screen.getByText("100%")).toBeInTheDocument();
-    expect(screen.queryByText("null%")).not.toBeInTheDocument();
-  });
-
-  it("renders the Production and Geology section header", () => {
-    vi.mocked(useResourceDetail).mockReturnValue({
-      ...defaultHookReturn,
-      data: mockDetailView,
-    });
-
-    renderWithQueryClient(<ResourceDetailPage />);
-    expect(
-      screen.getByRole("heading", { name: /production and geology/i }),
+      screen.getByRole("heading", { name: /^waste$/i }),
     ).toBeInTheDocument();
   });
 
@@ -247,9 +225,9 @@ describe("ResourceDetailPage", () => {
     });
 
     renderWithQueryClient(<ResourceDetailPage />);
-    expect(screen.getAllByText("Field Status").length).toBeGreaterThan(0);
-    expect(screen.getByText("Producing")).toBeInTheDocument();
-    expect(screen.getAllByText("Discovery Year").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Facility Status").length).toBeGreaterThan(0);
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getAllByText("Opening Year").length).toBeGreaterThan(0);
     expect(screen.getByText("1938")).toBeInTheDocument();
   });
 
@@ -328,7 +306,7 @@ describe("ResourceDetailPage", () => {
       ...defaultSourceDetailHookReturn,
       data: {
         id: 11,
-        source: "gem",
+        source: "osm",
         name: "Burgan Source",
         source_record: {
           producer: "stitch-seed@0.1.0",
@@ -358,7 +336,7 @@ describe("ResourceDetailPage", () => {
       ...defaultSourceDetailHookReturn,
       data: {
         id: 11,
-        source: "gem",
+        source: "osm",
         name: "Burgan Source",
         source_record: {
           producer: "stitch-seed@0.1.0",
@@ -396,7 +374,7 @@ describe("ResourceDetailPage", () => {
       ...defaultSourceDetailHookReturn,
       data: {
         id: 11,
-        source: "rmi",
+        source: "ghgrp",
         name: "Burgan Source",
         source_record: {
           producer: "stitch-frontend",
@@ -405,7 +383,7 @@ describe("ResourceDetailPage", () => {
           run_id: null,
           payload: {
             action: "field_overwrite",
-            field: "basin",
+            field: "operator",
             value: "Arabian",
             note: "Confirmed with the survey team.",
           },
@@ -432,7 +410,7 @@ describe("ResourceDetailPage", () => {
       ...defaultSourceDetailHookReturn,
       data: {
         id: 11,
-        source: "gem",
+        source: "osm",
         name: "Burgan Source",
         source_record: {
           producer: "stitch-seed@0.1.0",
@@ -458,7 +436,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [
         {
@@ -496,7 +474,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: null,
       citations: [],
       query_succeeded: true,
@@ -530,7 +508,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [],
       query_succeeded: true,
@@ -586,7 +564,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [
         { url: "https://example.com/source", title: "Example Source" },
@@ -622,7 +600,7 @@ describe("ResourceDetailPage", () => {
         source: "llm",
         name: null,
         country: null,
-        basin: "Songliao",
+        operator: "Songliao",
         source_record: {
           record_id: "persist-uuid-123",
           run_id: null,
@@ -630,7 +608,7 @@ describe("ResourceDetailPage", () => {
           producer: "stitch-frontend",
           payload: {
             resource_id: 1,
-            field: "basin",
+            field: "operator",
             suggested_value: "Songliao",
             rationale: "Supported.",
             citations: [
@@ -667,7 +645,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [],
       query_succeeded: true,
@@ -718,7 +696,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [],
       query_succeeded: true,
@@ -795,7 +773,7 @@ describe("ResourceDetailPage", () => {
     const createSourceSpy = vi.spyOn(apiModule, "createSourceForResource");
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [],
       query_succeeded: true,
@@ -834,7 +812,7 @@ describe("ResourceDetailPage", () => {
     const createSourceSpy = vi.spyOn(apiModule, "createSourceForResource");
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [],
       query_succeeded: true,
@@ -865,7 +843,7 @@ describe("ResourceDetailPage", () => {
     });
     vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
       resource_id: 1,
-      field: "basin",
+      field: "operator",
       value: "Songliao",
       citations: [],
       query_succeeded: true,
@@ -920,7 +898,7 @@ describe("ResourceDetailPage", () => {
       screen.getByRole("button", { name: /enrich this resource/i }),
     );
 
-    await screen.findByText("value-name");
+    await screen.findByText("value-operator");
     expect(suggestionSpy).toHaveBeenCalledTimes(AI_SUGGESTION_FIELDS.length);
     for (const field of AI_SUGGESTION_FIELDS) {
       expect(suggestionSpy).toHaveBeenCalledWith(
@@ -963,10 +941,10 @@ describe("ResourceDetailPage", () => {
     // Resolve just one field; its card renders while the rest still say
     // "Generating…", proving results stream in independently.
     await act(async () => {
-      deferreds.name({
+      deferreds.operator({
         resource_id: 1,
-        field: "name",
-        value: "Burgan A",
+        field: "operator",
+        value: "Acme Waste A",
         citations: [],
         query_succeeded: true,
         model: "test-model",
@@ -976,7 +954,7 @@ describe("ResourceDetailPage", () => {
         foundry_response: {},
       });
     });
-    expect(await screen.findByText("Burgan A")).toBeInTheDocument();
+    expect(await screen.findByText("Acme Waste A")).toBeInTheDocument();
     expect(screen.getAllByText(/generating suggestion…/i).length).toBe(
       AI_SUGGESTION_FIELDS.length - 1,
     );

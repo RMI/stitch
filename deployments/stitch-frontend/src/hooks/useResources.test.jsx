@@ -32,7 +32,7 @@ describe("useCreateSourceForResource", () => {
   it("creates the source through the API and returns it", async () => {
     const createSpy = vi
       .spyOn(apiModule, "createSourceForResource")
-      .mockResolvedValue({ id: 99, source: "rmi" });
+      .mockResolvedValue({ id: 99, source: "ghgrp" });
     const { wrapper } = createWrapper();
     const { result } = renderHook(
       () => useCreateSourceForResource("facilities"),
@@ -43,15 +43,15 @@ describe("useCreateSourceForResource", () => {
     await act(async () => {
       created = await result.current.mutateAsync({
         resourceId: 42,
-        payload: { source: "rmi", basin: "Deep Basin" },
+        payload: { source: "ghgrp", operator: "Deep Operator" },
       });
     });
 
-    expect(created).toEqual({ id: 99, source: "rmi" });
+    expect(created).toEqual({ id: 99, source: "ghgrp" });
     expect(createSpy).toHaveBeenCalledWith(
       expect.objectContaining({ apiBaseUrl: "http://localhost:8000/api/v1" }),
       42,
-      { source: "rmi", basin: "Deep Basin" },
+      { source: "ghgrp", operator: "Deep Operator" },
       expect.any(Function),
       "facilities",
     );
@@ -135,11 +135,11 @@ describe("read-hook enabled defaults", () => {
 describe("useResourceFilterOptions", () => {
   const UNFILTERED = {
     country: ["BRA", "CAN", "USA"],
-    field_status: ["producing", "shut-in"],
+    facility_status: ["producing", "shut-in"],
   };
   const FILTERED = {
     country: ["CAN"],
-    field_status: ["producing"],
+    facility_status: ["producing"],
   };
 
   function hasSelection(filters = {}) {
@@ -161,7 +161,7 @@ describe("useResourceFilterOptions", () => {
     const { result } = renderHook(
       () =>
         useResourceFilterOptions("facilities", {
-          filters: { country: ["CAN"], field_status: [] },
+          filters: { country: ["CAN"], facility_status: [] },
         }),
       { wrapper },
     );
@@ -169,7 +169,7 @@ describe("useResourceFilterOptions", () => {
     await vi.waitFor(() =>
       expect(result.current.data).toEqual({
         country: UNFILTERED.country,
-        field_status: FILTERED.field_status,
+        facility_status: FILTERED.facility_status,
       }),
     );
   });
@@ -181,7 +181,7 @@ describe("useResourceFilterOptions", () => {
     const { result } = renderHook(
       () =>
         useResourceFilterOptions("facilities", {
-          filters: { country: [], field_status: [] },
+          filters: { country: [], facility_status: [] },
         }),
       { wrapper },
     );
@@ -197,10 +197,9 @@ describe("useReviewMergeCandidate", () => {
       .spyOn(apiModule, "reviewMergeCandidate")
       .mockResolvedValue({ id: 7, status: "APPROVED" });
     const { wrapper } = createWrapper();
-    const { result } = renderHook(
-      () => useReviewMergeCandidate("facilities"),
-      { wrapper },
-    );
+    const { result } = renderHook(() => useReviewMergeCandidate("facilities"), {
+      wrapper,
+    });
 
     let reviewed;
     await act(async () => {
@@ -229,10 +228,9 @@ describe("useReviewMergeCandidate", () => {
     });
     const { wrapper, queryClient } = createWrapper();
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-    const { result } = renderHook(
-      () => useReviewMergeCandidate("facilities"),
-      { wrapper },
-    );
+    const { result } = renderHook(() => useReviewMergeCandidate("facilities"), {
+      wrapper,
+    });
 
     await act(async () => {
       await result.current.mutateAsync({

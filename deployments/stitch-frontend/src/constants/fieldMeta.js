@@ -11,67 +11,59 @@
 export const FIELD_META = {
   // Identity & Location
   name: { label: "Name", section: "identity" },
-  name_local: { label: "Local Name", section: "identity" },
+  name_translated: { label: "Name (English)", section: "identity" },
   country: { label: "Country", section: "identity" },
-  state_province: { label: "State / Province", section: "identity" },
-  region: { label: "Region", section: "identity" },
-  basin: { label: "Basin", section: "identity" },
   latitude: { label: "Latitude", section: "identity" },
   longitude: { label: "Longitude", section: "identity" },
-  location_type: {
-    label: "Location Type",
-    section: "identity",
-    options: ["Onshore", "Offshore", "Unknown"],
-  },
 
-  // Organizations
-  owners: { label: "Owner", section: "organizations" },
-  operators: { label: "Operator", section: "organizations" },
-
-  // Production & Geology
-  field_status: {
-    label: "Field Status",
-    section: "production",
-    options: ["Producing", "Non-Producing", "Abandoned", "Planned"],
-  },
-  production_conventionality: {
-    label: "Production Conventionality",
-    section: "production",
-    options: ["Conventional", "Unconventional", "Mixed", "Unknown"],
-  },
-  primary_hydrocarbon_group: {
-    label: "Primary Hydrocarbon Group",
-    section: "production",
+  // Operations
+  facility_type: {
+    label: "Facility Type",
+    section: "operations",
     options: [
-      "Ultra-Light Oil",
-      "Light Oil",
-      "Medium Oil",
-      "Heavy Oil",
-      "Extra-Heavy Oil",
-      "Dry Gas",
-      "Wet Gas",
-      "Acid Gas",
-      "Condensate",
-      "Mixed",
-      "Unknown",
+      "Sanitary Landfill",
+      "Controlled Dumpsite",
+      "Dumpsite",
+      "Incineration Facility",
+      "Transfer Station",
+      "Recycling Center",
+      "Not a Waste Facility",
+      "Non-Municipal Waste Landfill",
     ],
   },
-  reservoir_formation: { label: "Reservoir Formation", section: "production" },
-  discovery_year: { label: "Discovery Year", section: "production" },
-  production_start_year: {
-    label: "Production Start Year",
-    section: "production",
+  facility_status: {
+    label: "Facility Status",
+    section: "operations",
+    options: ["Active", "Inactive"],
   },
-  fid_year: { label: "FID Year", section: "production" },
+  operator: { label: "Operator", section: "operations" },
+  owner: { label: "Owner", section: "operations" },
+  opening_year: { label: "Opening Year", section: "operations" },
+  closing_year: { label: "Closing Year", section: "operations" },
+
+  // Waste
+  year: { label: "Data Year", section: "waste" },
+  waste_depth: {
+    label: "Waste Depth",
+    section: "waste",
+    options: ["<=5m", ">5m"],
+  },
 };
 
-export const IDENTITY_FIELDS = Object.entries(FIELD_META)
-  .filter(([, v]) => v.section === "identity")
-  .map(([k]) => k);
-
-export const PRODUCTION_FIELDS = Object.entries(FIELD_META)
-  .filter(([, v]) => v.section === "production")
-  .map(([k]) => k);
+/**
+ * Detail-page sections, in display order. Each lists the FIELD_META keys
+ * whose `section` matches, so adding a field to FIELD_META is enough to show it.
+ */
+export const FIELD_SECTIONS = [
+  { key: "identity", title: "Identity and location" },
+  { key: "operations", title: "Operations" },
+  { key: "waste", title: "Waste" },
+].map((section) => ({
+  ...section,
+  fields: Object.entries(FIELD_META)
+    .filter(([, v]) => v.section === section.key)
+    .map(([k]) => k),
+}));
 
 /**
  * Fields always shown side by side in the Merge Review source comparison.
@@ -80,9 +72,9 @@ export const PRODUCTION_FIELDS = Object.entries(FIELD_META)
 export const MERGE_COMPARISON_CORE_FIELDS = [
   "name",
   "country",
-  "region",
-  "basin",
-  "state_province",
+  "latitude",
+  "longitude",
+  "operator",
 ];
 
 /**
@@ -90,14 +82,10 @@ export const MERGE_COMPARISON_CORE_FIELDS = [
  * Shown first in the "Other attributes" accordion so they do not have to be
  * scanned for. Order is display order.
  */
-const MERGE_COMPARISON_LEAD_OTHER_FIELDS = [
-  "field_status",
-  "production_start_year",
-];
+const MERGE_COMPARISON_LEAD_OTHER_FIELDS = ["facility_type", "facility_status"];
 
 /**
- * Remaining scalar fields for the collapsed "Other attributes" accordion.
- * Organizations (owners/operators) are nested lists and are not compared.
+ * Remaining fields for the collapsed "Other attributes" accordion.
  * The lead fields come first; the rest keep FIELD_META order.
  */
 export const MERGE_COMPARISON_OTHER_FIELDS = [
@@ -105,24 +93,15 @@ export const MERGE_COMPARISON_OTHER_FIELDS = [
   ...Object.keys(FIELD_META).filter(
     (key) =>
       !MERGE_COMPARISON_CORE_FIELDS.includes(key) &&
-      !MERGE_COMPARISON_LEAD_OTHER_FIELDS.includes(key) &&
-      FIELD_META[key].section !== "organizations",
+      !MERGE_COMPARISON_LEAD_OTHER_FIELDS.includes(key),
   ),
 ];
 
 export const AI_SUGGESTION_FIELDS = [
-  "name",
-  "name_local",
-  "country",
-  "basin",
-  "region",
-  "state_province",
-  "reservoir_formation",
-  "discovery_year",
-  "fid_year",
-  "production_start_year",
-  "location_type",
-  "field_status",
-  "primary_hydrocarbon_group",
-  "production_conventionality",
+  "operator",
+  "owner",
+  "facility_type",
+  "facility_status",
+  "opening_year",
+  "closing_year",
 ];

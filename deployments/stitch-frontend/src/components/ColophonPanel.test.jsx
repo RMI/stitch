@@ -96,9 +96,9 @@ describe("ColophonPanel", () => {
               sub: "auth0|test-user-id",
               email: "test@example.com",
               name: "Test User",
-              permissions: ["resource:read", "source:read:wm"],
+              permissions: ["resource:read", "source:read:lmop"],
               raw: {
-                permissions: ["resource:read", "source:read:wm"],
+                permissions: ["resource:read", "source:read:lmop"],
               },
             },
           }),
@@ -194,7 +194,7 @@ describe("ColophonPanel", () => {
     expect(screen.getByText("Available")).toBeInTheDocument();
     expect(screen.getByText("auth0|test-user-id")).toBeInTheDocument();
     expect(
-      screen.getByText("resource:read, source:read:wm"),
+      screen.getByText("resource:read, source:read:lmop"),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -426,7 +426,7 @@ describe("ColophonPanel", () => {
     expect(copiedText).toContain("DB Reachable: true");
     expect(copiedText).toContain("Auth Subject: auth0|test-user-id");
     expect(copiedText).toContain(
-      "Auth Permissions: resource:read, source:read:wm",
+      "Auth Permissions: resource:read, source:read:lmop",
     );
     expect(copiedText).toContain("### Runtime Info ###");
     expect(copiedText).toContain("User Agent: VitestBrowser/1.0");

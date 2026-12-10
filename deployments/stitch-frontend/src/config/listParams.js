@@ -22,9 +22,9 @@
  *   page_size, sort_by and sort_order all fall back to their defaults.
  * - Filter values are passed through unvalidated, because the set of valid
  *   values is server-side data this module cannot see. An unknown value for a
- *   free-text filter (country, region, state_province, basin) simply matches
- *   nothing; for the enum-backed ones (field_status,
- *   primary_hydrocarbon_group) the API rejects it with a 422, so a
+ *   free-text filter (country, operator, owner) simply matches
+ *   nothing; for the enum-backed ones (facility_type, facility_status,
+ *   waste_depth) the API rejects it with a 422, so a
  *   hand-edited URL can surface an error rather than an empty list.
  * - Params we do not own are ignored on read and dropped on the next write.
  * - Page size alone has a second fallback: the size the user chose earlier in

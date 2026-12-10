@@ -68,14 +68,14 @@ const pendingDetail = {
       status: "different",
       values: [
         {
-          source: "gem",
+          source: "osm",
           source_id: 1,
           value: "Burgan",
           priority: 0,
           resource_id: 101,
         },
         {
-          source: "wm",
+          source: "lmop",
           source_id: 2,
           value: "Bergan",
           priority: 1,
@@ -363,15 +363,15 @@ describe("MergeCandidateReviewPage", () => {
     vi.mocked(getResourceDetail).mockImplementation((_config, id) =>
       Promise.resolve(
         {
-          101: { provenance: { name: "gem" } },
-          102: { provenance: { name: "wm" } },
+          101: { provenance: { name: "osm" } },
+          102: { provenance: { name: "lmop" } },
         }[id],
       ),
     );
     renderWithQueryClient(<MergeCandidateReviewPage />);
 
     expect(
-      await screen.findByText(/\(name sources: gem, wm\)/),
+      await screen.findByText(/\(name sources: osm, lmop\)/),
     ).toBeInTheDocument();
   });
 

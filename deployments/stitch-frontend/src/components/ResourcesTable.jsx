@@ -135,7 +135,7 @@ export default function ResourcesTable({
                         className={`flex items-center justify-center px-3 py-2.5 ${isSelectionBlocked ? "cursor-not-allowed" : "cursor-pointer"}`}
                         title={
                           isSelectionBlocked
-                            ? "A merge combines exactly two fields. Remove one to pick another."
+                            ? "A merge combines exactly two facilities. Remove one to pick another."
                             : undefined
                         }
                       >

@@ -21,19 +21,19 @@ const mockItems = [
     data: {
       name: "Burgan Field",
       country: "NOR",
-      state_province: "Kuwait",
-      region: "Middle East",
-      basin: "Arabian",
-      field_status: "Producing",
-      primary_hydrocarbon_group: "Oil",
+      owner: "Kuwait",
+      waste_depth: "<=5m",
+      operator: "Arabian",
+      facility_status: "Active",
+      facility_type: "Dumpsite",
     },
     provenance: {
-      name: "gem",
-      country: "gem",
-      state_province: "gem",
-      region: "wm",
-      basin: "wm",
-      field_status: "gem",
+      name: "osm",
+      country: "osm",
+      owner: "osm",
+      waste_depth: "lmop",
+      operator: "lmop",
+      facility_status: "osm",
     },
   },
   {
@@ -41,18 +41,18 @@ const mockItems = [
     data: {
       name: "Ghawar Field",
       country: "SAU",
-      state_province: null,
-      region: "Middle East",
-      basin: "Arabian",
-      field_status: "Producing",
-      primary_hydrocarbon_group: "Oil",
+      owner: null,
+      waste_depth: "<=5m",
+      operator: "Arabian",
+      facility_status: "Active",
+      facility_type: "Dumpsite",
     },
     provenance: {
-      name: "gem",
-      country: "gem",
-      region: "wm",
-      basin: "wm",
-      field_status: "gem",
+      name: "osm",
+      country: "osm",
+      waste_depth: "lmop",
+      operator: "lmop",
+      facility_status: "osm",
     },
   },
 ];
@@ -84,12 +84,12 @@ beforeEach(() => {
   vi.mocked(useResourceFilterOptions).mockReturnValue({
     ...defaultHookReturn,
     data: {
-      region: ["Middle East"],
-      basin: ["Arabian", "Permian"],
-      state_province: ["Kuwait"],
-      field_status: ["Producing"],
+      waste_depth: ["<=5m"],
+      operator: ["Arabian", "Permian"],
+      owner: ["Kuwait"],
+      facility_status: ["Active"],
       country: ["NOR", "SAU"],
-      primary_hydrocarbon_group: ["Oil", "Gas"],
+      facility_type: ["Dumpsite", "Sanitary Landfill"],
     },
   });
 });
@@ -205,17 +205,17 @@ describe("ResourcesView", () => {
       within(table).getByRole("button", { name: /^name/i }),
     ).toBeInTheDocument();
     expect(
-      within(table).getByRole("button", { name: /^basin/i }),
+      within(table).getByRole("button", { name: /^operator/i }),
     ).toBeInTheDocument();
     expect(
-      within(table).getByRole("button", { name: /^field status/i }),
+      within(table).getByRole("button", { name: /^status/i }),
     ).toBeInTheDocument();
     expect(
       within(table).getByRole("button", { name: /^country/i }),
     ).toBeInTheDocument();
     expect(
       within(table).getByRole("button", {
-        name: /^primary hydrocarbon group/i,
+        name: /^facility type/i,
       }),
     ).toBeInTheDocument();
     expect(within(table).getByText("Data source mix")).toBeInTheDocument();
@@ -247,13 +247,13 @@ describe("ResourcesView", () => {
 
     const filterBar = screen.getByTestId("filter-bar");
     expect(
-      within(filterBar).getByRole("button", { name: /region/i }),
+      within(filterBar).getByRole("button", { name: /waste depth/i }),
     ).toBeInTheDocument();
     expect(
-      within(filterBar).getByRole("button", { name: /basin/i }),
+      within(filterBar).getByRole("button", { name: /operator/i }),
     ).toBeInTheDocument();
     expect(
-      within(filterBar).getByRole("button", { name: /field status/i }),
+      within(filterBar).getByRole("button", { name: /facility status/i }),
     ).toBeInTheDocument();
   });
 
@@ -480,13 +480,15 @@ describe("ResourcesView", () => {
 
       renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
 
-      // scope to the table to avoid matching the FilterBar's Basin dropdown button
+      // scope to the table to avoid matching the FilterBar's Operator dropdown button
       const table = screen.getByRole("table");
-      fireEvent.click(within(table).getByRole("button", { name: /^basin/i }));
+      fireEvent.click(
+        within(table).getByRole("button", { name: /^operator/i }),
+      );
       settle();
       expect(useResources).toHaveBeenLastCalledWith(
         ENDPOINT,
-        expect.objectContaining({ sort_by: "basin", sort_order: "asc" }),
+        expect.objectContaining({ sort_by: "operator", sort_order: "asc" }),
       );
     });
 
@@ -499,12 +501,16 @@ describe("ResourcesView", () => {
       renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
 
       const table = screen.getByRole("table");
-      fireEvent.click(within(table).getByRole("button", { name: /^basin/i }));
-      fireEvent.click(within(table).getByRole("button", { name: /^basin/i }));
+      fireEvent.click(
+        within(table).getByRole("button", { name: /^operator/i }),
+      );
+      fireEvent.click(
+        within(table).getByRole("button", { name: /^operator/i }),
+      );
       settle();
       expect(useResources).toHaveBeenLastCalledWith(
         ENDPOINT,
-        expect.objectContaining({ sort_by: "basin", sort_order: "desc" }),
+        expect.objectContaining({ sort_by: "operator", sort_order: "desc" }),
       );
     });
 
@@ -619,12 +625,12 @@ describe("ResourcesView", () => {
       vi.mocked(useResourceFilterOptions).mockReturnValue({
         ...defaultHookReturn,
         data: {
-          region: [],
-          basin: [],
-          state_province: [],
-          field_status: [],
+          waste_depth: [],
+          operator: [],
+          owner: [],
+          facility_status: [],
           country: ["CHN", "DEU", "DNK"],
-          primary_hydrocarbon_group: [],
+          facility_type: [],
         },
       });
       vi.mocked(useResources).mockReturnValue({
@@ -647,11 +653,11 @@ describe("ResourcesView", () => {
 
     it.each([
       ["Country", true],
-      ["Region", true],
-      ["State/Province", true],
-      ["Basin", true],
-      ["Field status", false],
-      ["Primary hydrocarbon group", false],
+      ["Waste depth", false],
+      ["Owner", true],
+      ["Operator", true],
+      ["Facility status", false],
+      ["Facility type", false],
     ])("gives the %s filter a search box: %s", (filterLabel, hasSearch) => {
       // Only the long, open-ended lists get one; short fixed lists don't.
       renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
@@ -701,18 +707,18 @@ describe("ResourcesView", () => {
 
       renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
 
-      // open the Region dropdown and check "Middle East"
+      // open the Waste depth dropdown and check "<=5m"
       fireEvent.click(
         within(screen.getByTestId("filter-bar")).getByRole("button", {
-          name: /region/i,
+          name: /waste depth/i,
         }),
       );
-      fireEvent.click(screen.getByRole("checkbox", { name: /middle east/i }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "<=5m" }));
       settle();
       expect(useResources).toHaveBeenLastCalledWith(
         ENDPOINT,
         expect.objectContaining({
-          filters: expect.objectContaining({ region: ["Middle East"] }),
+          filters: expect.objectContaining({ waste_depth: ["<=5m"] }),
         }),
       );
     });
@@ -727,20 +733,20 @@ describe("ResourcesView", () => {
 
       fireEvent.click(
         within(screen.getByTestId("filter-bar")).getByRole("button", {
-          name: /region/i,
+          name: /waste depth/i,
         }),
       );
-      fireEvent.click(screen.getByRole("checkbox", { name: /middle east/i }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "<=5m" }));
       fireEvent.click(screen.getByRole("button", { name: /clear all/i }));
       settle();
       expect(useResources).toHaveBeenLastCalledWith(
         ENDPOINT,
         expect.objectContaining({
           filters: expect.objectContaining({
-            region: [],
-            basin: [],
-            state_province: [],
-            field_status: [],
+            waste_depth: [],
+            operator: [],
+            owner: [],
+            facility_status: [],
           }),
         }),
       );
@@ -934,24 +940,27 @@ describe("ResourcesView", () => {
       vi.mocked(useResources).mockClear();
 
       const table = screen.getByRole("table");
-      fireEvent.click(within(table).getByRole("button", { name: /^basin/i }));
+      fireEvent.click(
+        within(table).getByRole("button", { name: /^operator/i }),
+      );
       fireEvent.click(
         within(screen.getByTestId("filter-bar")).getByRole("button", {
-          name: /region/i,
+          name: /waste depth/i,
         }),
       );
-      fireEvent.click(screen.getByRole("checkbox", { name: /middle east/i }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "<=5m" }));
 
       const changedCalls = () =>
         vi
           .mocked(useResources)
           .mock.calls.filter(
             ([, params]) =>
-              params.sort_by !== undefined || params.filters.region?.length > 0,
+              params.sort_by !== undefined ||
+              params.filters.waste_depth?.length > 0,
           );
 
       // The controls update immediately, but no query has changed yet.
-      expect(screen.getByText("Sort: Basin ascending")).toBeInTheDocument();
+      expect(screen.getByText("Sort: Operator ascending")).toBeInTheDocument();
       expect(changedCalls()).toHaveLength(0);
 
       act(() => vi.advanceTimersByTime(DEFAULT_DEBOUNCE_MS - 1));
@@ -961,9 +970,9 @@ describe("ResourcesView", () => {
       expect(useResources).toHaveBeenLastCalledWith(
         ENDPOINT,
         expect.objectContaining({
-          sort_by: "basin",
+          sort_by: "operator",
           sort_order: "asc",
-          filters: expect.objectContaining({ region: ["Middle East"] }),
+          filters: expect.objectContaining({ waste_depth: ["<=5m"] }),
         }),
       );
       // Only one distinct query: the settled state, never an intermediate one.
@@ -984,7 +993,9 @@ describe("ResourcesView", () => {
       renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
       const table = screen.getByRole("table");
 
-      fireEvent.click(within(table).getByRole("button", { name: /^basin/i }));
+      fireEvent.click(
+        within(table).getByRole("button", { name: /^operator/i }),
+      );
 
       expect(screen.getByRole("table")).not.toHaveAttribute("aria-busy");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -1037,7 +1048,9 @@ describe("ResourcesView", () => {
       const bar = screen.getByRole("region", { name: "Merge selection" });
       expect(within(bar).getByText("Burgan Field")).toBeInTheDocument();
       expect(within(bar).getByText("· Norway")).toBeInTheDocument();
-      expect(within(bar).getByText("Pick one more field")).toBeInTheDocument();
+      expect(
+        within(bar).getByText("Pick one more facility"),
+      ).toBeInTheDocument();
       expect(
         within(bar).getByRole("button", { name: "Propose merge" }),
       ).toBeDisabled();
@@ -1131,7 +1144,7 @@ describe("ResourcesView", () => {
       selectBoth();
 
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "These two fields are already waiting for review.",
+        "These two facilities are already waiting for review.",
       );
     });
 

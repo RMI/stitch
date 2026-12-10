@@ -30,7 +30,9 @@ from typing import Final
 
 from stitch.ogsi.model.types import FacilitySrcKey
 
-PUBLIC_SOURCES: Final[frozenset[FacilitySrcKey]] = frozenset({"ghgrp", "osm", "llm"})
+PUBLIC_SOURCES: Final[frozenset[FacilitySrcKey]] = frozenset(
+    {"rmi", "ghgrp", "osm", "llm"}
+)
 RESTRICTED_SOURCES: Final[frozenset[FacilitySrcKey]] = frozenset(
     {"waste_atlas", "lmop"}
 )

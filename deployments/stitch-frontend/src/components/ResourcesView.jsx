@@ -16,16 +16,10 @@ import {
 } from "../config/mergeSelection";
 import { getResourceField } from "../utils/resourceDisplay";
 import { getCountryName } from "../constants/countries";
+import { COLUMNS } from "../config/listColumns";
 
-const COLUMN_LABELS = {
-  name: "Name",
-  country: "Country",
-  state_province: "State/Province",
-  region: "Region",
-  basin: "Basin",
-  field_status: "Field status",
-  primary_hydrocarbon_group: "Primary hydrocarbon group",
-};
+// Sort labels come from the table's own column definitions.
+const COLUMN_LABELS = Object.fromEntries(COLUMNS.map((c) => [c.key, c.label]));
 
 // A merge candidate joins exactly two resources, so the selection caps at
 // two. The backend accepts >=2, but surfacing larger groups here would
@@ -42,19 +36,19 @@ const MERGE_REVIEW_PATH = "/merge-candidate-review";
 function getProposeMergeErrorMessage(error) {
   const message = error?.message ?? "";
   if (/pending merge candidate already exists/i.test(message)) {
-    return "These two fields are already waiting for review.";
+    return "These two facilities are already waiting for review.";
   }
   if (/approved merge candidate already exists/i.test(message)) {
-    return "These two fields have already been merged.";
+    return "These two facilities have already been merged.";
   }
   if (/denied merge candidate already exists/i.test(message)) {
-    return "A reviewer has already decided these two fields are not the same.";
+    return "A reviewer has already decided these two facilities are not the same.";
   }
   if (/already been merged/i.test(message)) {
-    return "One of these fields has already been merged into another. Remove it and pick again.";
+    return "One of these facilities has already been merged into another. Remove it and pick again.";
   }
   if (error?.status === 404) {
-    return "One of these fields no longer exists. Remove it and pick again.";
+    return "One of these facilities no longer exists. Remove it and pick again.";
   }
   return `Could not propose the merge: ${message || "unknown error"}`;
 }
@@ -110,7 +104,7 @@ function MergeSelectionBar({
         <span className="font-semibold text-ink">Merge</span>
         <ul className="flex flex-wrap items-center gap-2">
           {selection.map((entry) => {
-            const name = entry.name ?? `Unnamed field ${entry.id}`;
+            const name = entry.name ?? `Unnamed facility ${entry.id}`;
             return (
               <li
                 key={entry.id}
@@ -133,7 +127,7 @@ function MergeSelectionBar({
           })}
           {!isComplete && (
             <li className="rounded-full border border-dashed border-line-strong/60 px-3 py-0.5 text-ink-muted">
-              Pick one more field
+              Pick one more facility
             </li>
           )}
         </ul>

@@ -2,7 +2,9 @@
 
 @theme {
   /* Brand palette */
-  --color-bluespruce: #003b63;
+  /* SFW spike: header and primary surfaces are green, so this demo is never
+     mistaken for the oil & gas app. Normal Stitch uses #003b63 here. */
+  --color-bluespruce: #11431b;
   --color-energy: #45cfcc;
   --color-basalt: #58595b;
   --color-energy-100: #b6f2f1;
@@ -62,7 +64,7 @@
   --color-rmigray-800: #231f20;
 
   /* Application semantics */
-  --color-canvas: var(--color-neutral-50);
+  --color-canvas: #eef7ee; /* SFW spike: soft green page background */
   --color-panel: #fbfdfe;
   --color-surface: var(--color-neutral-100);
   --color-surface-tint: var(--color-calm);

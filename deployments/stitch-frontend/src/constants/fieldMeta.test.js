@@ -6,16 +6,16 @@ import {
 } from "./fieldMeta";
 
 // Mirrors MERGE_COMPARISON_LEAD_OTHER_FIELDS, which is private to the module.
-const LEAD_FIELDS = ["field_status", "production_start_year"];
+const LEAD_FIELDS = ["facility_type", "facility_status"];
 
 describe("merge comparison field constants", () => {
   it("defines the core comparison fields in display order", () => {
     expect(MERGE_COMPARISON_CORE_FIELDS).toEqual([
       "name",
       "country",
-      "region",
-      "basin",
-      "state_province",
+      "latitude",
+      "longitude",
+      "operator",
     ]);
   });
 
@@ -25,26 +25,22 @@ describe("merge comparison field constants", () => {
     }
   });
 
-  it("derives the other fields from FIELD_META, excluding core and organizations", () => {
+  it("derives the other fields from FIELD_META, excluding core fields", () => {
     expect(MERGE_COMPARISON_OTHER_FIELDS).toEqual([
-      "field_status",
-      "production_start_year",
-      "name_local",
-      "latitude",
-      "longitude",
-      "location_type",
-      "production_conventionality",
-      "primary_hydrocarbon_group",
-      "reservoir_formation",
-      "discovery_year",
-      "fid_year",
+      "facility_type",
+      "facility_status",
+      "name_translated",
+      "owner",
+      "opening_year",
+      "closing_year",
+      "year",
+      "waste_depth",
     ]);
   });
 
-  it("keeps every other field a known FIELD_META key and excludes core/org fields", () => {
+  it("keeps every other field a known FIELD_META key and excludes core fields", () => {
     for (const key of MERGE_COMPARISON_OTHER_FIELDS) {
       expect(FIELD_META[key]).toBeDefined();
-      expect(FIELD_META[key].section).not.toBe("organizations");
       expect(MERGE_COMPARISON_CORE_FIELDS).not.toContain(key);
     }
   });

@@ -1,5 +1,6 @@
 from typing import Literal
 
+RMISrcKey = Literal["rmi"]
 GHGRPSrcKey = Literal["ghgrp"]
 LMOPSrcKey = Literal["lmop"]
 WasteAtlasSrcKey = Literal["waste_atlas"]
@@ -7,7 +8,7 @@ OSMSrcKey = Literal["osm"]
 LLMSrcKey = Literal["llm"]
 
 
-FacilitySrcKey = Literal["ghgrp", "lmop", "waste_atlas", "osm", "llm"]
+FacilitySrcKey = Literal["rmi", "ghgrp", "lmop", "waste_atlas", "osm", "llm"]
 
 # Allowed values follow WasteMAP's StandardizedFacilityTableSpecification.md.
 FacilityType = Literal[

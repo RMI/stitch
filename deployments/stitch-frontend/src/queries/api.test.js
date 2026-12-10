@@ -50,12 +50,15 @@ describe("API Functions", () => {
       });
 
       await getResources(config, mockFetcher, "resources", {
-        filters: { basin: ["Arabian", "Permian"], region: ["Middle East"] },
+        filters: { operator: ["Arabian", "Permian"], region: ["Middle East"] },
       });
 
       const calledUrl = mockFetcher.mock.calls[0][0];
       const url = new URL(calledUrl);
-      expect(url.searchParams.getAll("basin")).toEqual(["Arabian", "Permian"]);
+      expect(url.searchParams.getAll("operator")).toEqual([
+        "Arabian",
+        "Permian",
+      ]);
       expect(url.searchParams.getAll("region")).toEqual(["Middle East"]);
     });
 
@@ -67,13 +70,13 @@ describe("API Functions", () => {
       });
 
       await getResources(config, mockFetcher, "resources", {
-        sort_by: "basin",
+        sort_by: "operator",
         sort_order: "desc",
       });
 
       const calledUrl = mockFetcher.mock.calls[0][0];
       const url = new URL(calledUrl);
-      expect(url.searchParams.get("sort_by")).toBe("basin");
+      expect(url.searchParams.get("sort_by")).toBe("operator");
       expect(url.searchParams.get("sort_order")).toBe("desc");
     });
 
@@ -131,12 +134,12 @@ describe("API Functions", () => {
   describe("getResourceFilterOptions", () => {
     it("fetches and returns filter options successfully", async () => {
       const mockOptions = {
-        basin: ["Arabian", "Permian"],
+        operator: ["Arabian", "Permian"],
         country: ["NOR", "SAU"],
-        field_status: ["Producing"],
-        primary_hydrocarbon_group: [],
+        facility_status: ["Active"],
+        facility_type: [],
         region: ["Middle East"],
-        state_province: ["Kuwait"],
+        owner: ["Kuwait"],
       };
 
       mockFetcher.mockResolvedValueOnce({
@@ -165,7 +168,7 @@ describe("API Functions", () => {
       });
 
       await getResourceFilterOptions(config, mockFetcher, "facilities", {
-        filters: { country: ["NOR", "SAU"], basin: [] },
+        filters: { country: ["NOR", "SAU"], operator: [] },
         q: "ghawar",
       });
 
@@ -262,8 +265,8 @@ describe("API Functions", () => {
         status: 200,
         json: async () => ({
           resource_id: 42,
-          field: "basin",
-          value: "Songliao Basin",
+          field: "operator",
+          value: "Songliao Operator",
           citations: [],
           query_succeeded: true,
           model: "test-model",
@@ -276,16 +279,16 @@ describe("API Functions", () => {
       const result = await createLLMSuggestion(
         config,
         42,
-        "basin",
+        "operator",
         mockFetcher,
         "facilities",
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        new URL("http://localhost:8002/api/v1/facilities/42?field=basin"),
+        new URL("http://localhost:8002/api/v1/facilities/42?field=operator"),
         { method: "GET" },
       );
-      expect(result.value).toBe("Songliao Basin");
+      expect(result.value).toBe("Songliao Operator");
     });
 
     it("surfaces structured JSON detail and status on failure", async () => {
@@ -299,7 +302,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "facilities"),
+        createLLMSuggestion(config, 42, "operator", mockFetcher, "facilities"),
       ).rejects.toMatchObject({
         message: "LLM upstream returned an invalid response",
         status: 502,
@@ -314,7 +317,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "facilities"),
+        createLLMSuggestion(config, 42, "operator", mockFetcher, "facilities"),
       ).rejects.toMatchObject({
         message: "Service temporarily unavailable",
         status: 503,
@@ -512,13 +515,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        reviewMergeCandidate(
-          config,
-          88,
-          "approve",
-          mockFetcher,
-          "facilities",
-        ),
+        reviewMergeCandidate(config, 88, "approve", mockFetcher, "facilities"),
       ).rejects.toMatchObject({
         message: JSON.stringify(
           { message: "Merge candidate already reviewed" },
@@ -538,13 +535,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        reviewMergeCandidate(
-          config,
-          88,
-          "approve",
-          mockFetcher,
-          "facilities",
-        ),
+        reviewMergeCandidate(config, 88, "approve", mockFetcher, "facilities"),
       ).rejects.toMatchObject({
         message: "Internal Server Error",
         status: 500,

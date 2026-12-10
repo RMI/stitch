@@ -16,6 +16,7 @@ from .types import (
     GHGRPSrcKey,
     LLMSrcKey,
     LMOPSrcKey,
+    RMISrcKey,
     OSMSrcKey,
     WasteAtlasSrcKey,
     WasteDepth,
@@ -28,6 +29,8 @@ __all__ = [
     "FacilityResource",
     "FacilityResourceView",
     "FacilityView",
+    "RMISource",
+    "RMISourceView",
     "GHGRPSource",
     "GHGRPSourceView",
     "LMOPSource",
@@ -48,6 +51,7 @@ __all__ = [
 ]
 
 
+RMI_SRC: Final[RMISrcKey] = "rmi"
 GHGRP_SRC: Final[GHGRPSrcKey] = "ghgrp"
 LMOP_SRC: Final[LMOPSrcKey] = "lmop"
 WASTE_ATLAS_SRC: Final[WasteAtlasSrcKey] = "waste_atlas"
@@ -55,15 +59,26 @@ OSM_SRC: Final[OSMSrcKey] = "osm"
 LLM_SRC: Final[LLMSrcKey] = "llm"
 
 # Canonical source coalescing priority (highest first), following WasteMAP's
-# consolidation order: regulator-reported data above global inventories.
+# consolidation order: hand-curated corrections first (rmi; WasteMAP calls
+# these manual_entry, and the UI saves curator edits as rmi), then
+# regulator-reported data, then global inventories.
 # Single source of truth for the coalescer, the query-param default, and the DB seed.
 SOURCE_PRIORITY: Final[tuple[FacilitySrcKey, ...]] = (
+    RMI_SRC,
     GHGRP_SRC,
     LMOP_SRC,
     WASTE_ATLAS_SRC,
     OSM_SRC,
     LLM_SRC,
 )
+
+
+class RMISource(Source[int, RMISrcKey], WasteFacilityBase):
+    source: RMISrcKey = RMI_SRC
+
+
+class RMISourceView(SourceView[int, RMISrcKey], WasteFacilityBase):
+    source: RMISrcKey = RMI_SRC
 
 
 class GHGRPSource(Source[int, GHGRPSrcKey], WasteFacilityBase):
@@ -107,12 +122,13 @@ class LLMSourceView(SourceView[int, LLMSrcKey], WasteFacilityBase):
 
 
 FacilitySource = Annotated[
-    GHGRPSource | LMOPSource | WasteAtlasSource | OSMSource | LLMSource,
+    RMISource | GHGRPSource | LMOPSource | WasteAtlasSource | OSMSource | LLMSource,
     Field(discriminator="source"),
 ]
 
 FacilitySourceView = Annotated[
-    GHGRPSourceView
+    RMISourceView
+    | GHGRPSourceView
     | LMOPSourceView
     | WasteAtlasSourceView
     | OSMSourceView

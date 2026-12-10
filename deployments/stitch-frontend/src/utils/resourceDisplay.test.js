@@ -12,20 +12,20 @@ describe("resourceDisplay utilities", () => {
       data: {
         id: 1,
         name: "Shared field",
-        basin: "Arabian",
+        operator: "Arabian",
         owners: [{ name: "Operator" }],
       },
       source_data: {
-        gem: [{ name: "Shared field" }],
-        wm: [{ name: "Shared field", basin: "Arabian" }],
-        rmi: [],
+        osm: [{ name: "Shared field" }],
+        lmop: [{ name: "Shared field", operator: "Arabian" }],
+        ghgrp: [],
         llm: [],
       },
     };
 
     expect(deriveProvenance(resource)).toEqual({
-      name: "wm",
-      basin: "wm",
+      name: "lmop",
+      operator: "lmop",
     });
   });
 
@@ -33,16 +33,16 @@ describe("resourceDisplay utilities", () => {
     const resource = {
       id: "field-1",
       source_data: {
-        gem: [{ name: "Burgan", basin: "Arabian" }],
-        wm: [],
-        rmi: [],
+        osm: [{ name: "Burgan", operator: "Arabian" }],
+        lmop: [],
+        ghgrp: [],
         llm: [],
       },
       repointed_to: null,
       constituents: [],
-      provenance: { name: "gem" },
+      provenance: { name: "osm" },
       name: "Burgan",
-      basin: "Arabian",
+      operator: "Arabian",
     };
 
     const normalized = normalizeResourceListItem(resource);
@@ -50,17 +50,17 @@ describe("resourceDisplay utilities", () => {
     expect(normalized.id).toBe("field-1");
     expect(normalized.data).toEqual({
       name: "Burgan",
-      basin: "Arabian",
+      operator: "Arabian",
     });
     expect(normalized.data).not.toHaveProperty("source_data");
-    expect(normalized.provenance).toEqual({ name: "gem" });
+    expect(normalized.provenance).toEqual({ name: "osm" });
   });
 
   it("returns already-normalized resources unchanged", () => {
     const resource = {
       id: "field-1",
       data: { name: "Burgan" },
-      provenance: { name: "gem" },
+      provenance: { name: "osm" },
     };
 
     expect(normalizeResourceListItem(resource)).toBe(resource);

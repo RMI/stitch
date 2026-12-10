@@ -24,11 +24,12 @@ depends_on = None
 
 # Default source priority (1 = highest), mirroring stitch.ogsi.model.SOURCE_PRIORITY.
 DEFAULT_PRIORITIES = [
-    {"source": "ghgrp", "priority": 1},
-    {"source": "lmop", "priority": 2},
-    {"source": "waste_atlas", "priority": 3},
-    {"source": "osm", "priority": 4},
-    {"source": "llm", "priority": 5},
+    {"source": "rmi", "priority": 1},
+    {"source": "ghgrp", "priority": 2},
+    {"source": "lmop", "priority": 3},
+    {"source": "waste_atlas", "priority": 4},
+    {"source": "osm", "priority": 5},
+    {"source": "llm", "priority": 6},
 ]
 
 
@@ -119,7 +120,15 @@ def upgrade() -> None:
         ),
         sa.Column(
             "source",
-            sa.Enum("ghgrp", "lmop", "waste_atlas", "osm", "llm", native_enum=False),
+            sa.Enum(
+                "rmi",
+                "ghgrp",
+                "lmop",
+                "waste_atlas",
+                "osm",
+                "llm",
+                native_enum=False,
+            ),
             nullable=False,
         ),
         sa.Column(
@@ -341,6 +350,24 @@ def upgrade() -> None:
         "ix_resource_state_mask_facility_type",
         "facility_resource_state",
         ["permission_mask", "facility_type"],
+        unique=False,
+    )
+    op.create_index(
+        "ix_resource_state_mask_operator",
+        "facility_resource_state",
+        ["permission_mask", "operator"],
+        unique=False,
+    )
+    op.create_index(
+        "ix_resource_state_mask_owner",
+        "facility_resource_state",
+        ["permission_mask", "owner"],
+        unique=False,
+    )
+    op.create_index(
+        "ix_resource_state_mask_waste_depth",
+        "facility_resource_state",
+        ["permission_mask", "waste_depth"],
         unique=False,
     )
     op.create_index(
