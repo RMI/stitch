@@ -24,7 +24,7 @@ class Settings(OTelSettings):
     auth_disabled: bool = Field(default=False, alias="AUTH_DISABLED")
 
     api_base_url: AnyHttpUrl = Field(
-        default="http://api:8000/api/v1",
+        default="http://api:8000/api/v2",
         alias="STITCH_LLM_API_BASE_URL",
     )
     auth_mode: Literal["env_bearer_token"] = Field(

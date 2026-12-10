@@ -23,7 +23,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).read()\" || exit 1"
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/health', timeout=2).read()\" || exit 1"
         ]
       interval: 5s
       timeout: 5s

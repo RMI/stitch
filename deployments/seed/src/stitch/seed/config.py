@@ -49,7 +49,7 @@ class SeedConfig:
 
 
 def load_config() -> SeedConfig:
-    api_base_url = os.getenv("API_BASE_URL", "http://api:8000/api/v1")
+    api_base_url = os.getenv("API_BASE_URL", "http://api:8000/api/v2")
     faker_post_count = env_int("FAKER_POST_COUNT", 0)
     http_timeout_seconds = float(os.getenv("HTTP_TIMEOUT_SECONDS", "10"))
     static_payload_dir = os.getenv("STATIC_PAYLOAD_DIR")

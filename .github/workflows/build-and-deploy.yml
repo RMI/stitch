@@ -362,7 +362,7 @@ jobs:
         DEPLOYMENT_NAME=${{ needs.resolve-context.outputs.deployment-name }}
         AUTH_ISSUER=${{ needs.lane-config-validate.outputs.auth-issuer }}
         AUTH_AUDIENCE=${{ needs.lane-config-validate.outputs.auth-audience }}
-        STITCH_LLM_API_BASE_URL=${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
+        STITCH_LLM_API_BASE_URL=${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
         STITCH_LLM_FRONTEND_ORIGIN_URL=${{ needs.lane-config-validate.outputs.frontend-origin-url }}
         STITCH_LLM_AZURE_OPENAI_BASE_URL=${{ needs.lane-config-validate.outputs.stitch-llm-azure-openai-base-url }}
         STITCH_LLM_AZURE_OPENAI_MODEL=${{ needs.lane-config-validate.outputs.stitch-llm-azure-openai-model }}
@@ -423,7 +423,7 @@ jobs:
     with:
       deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
       full-image-name: ${{ needs.build-seed-docker-image.outputs.digest-image-name }}
-      api-url: ${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
+      api-url: ${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
 
   deploy-frontend:
     name: "Deploy frontend"

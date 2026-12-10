@@ -20,7 +20,7 @@ from stitch.client import (
 def make_client(
     handler,
     *,
-    base_url: str = "http://example.test/api/v1",
+    base_url: str = "http://example.test/api/v2",
     headers_provider=None,
     **client_kwargs,
 ) -> tuple[AsyncStitchClient, httpx.AsyncClient]:
@@ -62,7 +62,7 @@ async def test_injected_client_allows_omitting_base_url() -> None:
         transport=httpx.MockTransport(
             lambda request: httpx.Response(200, json={"items": [], "total_pages": 1})
         ),
-        base_url="http://example.test/api/v1",
+        base_url="http://example.test/api/v2",
     )
 
     client = AsyncStitchClient(client=raw_client)
@@ -76,7 +76,7 @@ async def test_injected_client_allows_omitting_base_url() -> None:
 
 @pytest.mark.anyio
 async def test_aclose_does_not_close_injected_client() -> None:
-    raw_client = httpx.AsyncClient(base_url="http://example.test/api/v1")
+    raw_client = httpx.AsyncClient(base_url="http://example.test/api/v2")
     client = AsyncStitchClient(client=raw_client)
 
     await client.aclose()
@@ -88,7 +88,7 @@ async def test_aclose_does_not_close_injected_client() -> None:
 
 @pytest.mark.anyio
 async def test_aclose_closes_owned_client() -> None:
-    client = AsyncStitchClient(base_url="http://example.test/api/v1")
+    client = AsyncStitchClient(base_url="http://example.test/api/v2")
     raw_client = client._client
 
     await client.aclose()
@@ -105,11 +105,11 @@ def test_init_requires_base_url_without_injected_client() -> None:
 
 @pytest.mark.anyio
 async def test_init_rejects_base_url_when_client_is_injected() -> None:
-    raw_client = httpx.AsyncClient(base_url="http://example.test/api/v1")
+    raw_client = httpx.AsyncClient(base_url="http://example.test/api/v2")
 
     with pytest.raises(ValueError) as exc_info:
         AsyncStitchClient(
-            base_url="http://example.test/api/v1",
+            base_url="http://example.test/api/v2",
             client=raw_client,
         )
 
@@ -123,7 +123,7 @@ async def test_init_rejects_base_url_when_client_is_injected() -> None:
 
 @pytest.mark.anyio
 async def test_init_rejects_timeout_when_client_is_injected() -> None:
-    raw_client = httpx.AsyncClient(base_url="http://example.test/api/v1")
+    raw_client = httpx.AsyncClient(base_url="http://example.test/api/v2")
 
     with pytest.raises(ValueError) as exc_info:
         AsyncStitchClient(
@@ -217,7 +217,7 @@ async def test_wait_for_health_succeeds_after_retry() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append(len(calls) + 1)
         observed_timeouts.append(request.extensions["timeout"])
-        assert request.url.path == "/api/v1/health"
+        assert request.url.path == "/api/v2/health"
         if len(calls) == 1:
             return httpx.Response(503, text="warming up")
         return httpx.Response(200, json={"ok": True})
@@ -424,7 +424,7 @@ async def test_post_is_retried_on_connect_error() -> None:
 def test_negative_backoff_base_seconds_is_rejected() -> None:
     with pytest.raises(ValueError, match="backoff_base_seconds must be >= 0"):
         AsyncStitchClient(
-            base_url="http://example.test/api/v1", backoff_base_seconds=-1.0
+            base_url="http://example.test/api/v2", backoff_base_seconds=-1.0
         )
 
 
@@ -478,7 +478,7 @@ async def test_list_oil_gas_fields_page_sends_expected_request() -> None:
     assert payload["items"][0]["id"] == 1
     assert captured == {
         "method": "GET",
-        "path": "/api/v1/oil-gas-fields/",
+        "path": "/api/v2/oil-gas-fields",
         "query": "page=3&page_size=25",
     }
 
@@ -615,7 +615,7 @@ async def test_list_merge_candidates_page_sends_expected_request() -> None:
     assert payload["page"] == 2
     assert captured == {
         "method": "GET",
-        "path": "/api/v1/oil-gas-fields/merge-candidates",
+        "path": "/api/v2/oil-gas-fields/merges",
         "params": [
             ("page", "2"),
             ("page_size", "10"),
@@ -884,7 +884,7 @@ async def test_create_oil_gas_field_sends_expected_request() -> None:
     assert payload == {"id": 7}
     assert captured == {
         "method": "POST",
-        "path": "/api/v1/oil-gas-fields/",
+        "path": "/api/v2/oil-gas-fields",
         "body": validated_payload,
     }
 
@@ -955,8 +955,8 @@ async def test_create_merge_candidate_sends_expected_request() -> None:
     assert payload == {"merged": True}
     assert captured == {
         "method": "POST",
-        "path": "/api/v1/oil-gas-fields/merge-candidates",
-        "body": {"resource_ids": [7, 8]},
+        "path": "/api/v2/oil-gas-fields/merges",
+        "body": [{"resource_ids": [7, 8]}],
     }
 
     await raw_client.aclose()
@@ -1062,7 +1062,7 @@ async def test_list_oil_gas_field_sources_page_sends_expected_request() -> None:
     assert payload["items"][0]["source"] == "gem"
     assert captured == {
         "method": "GET",
-        "path": "/api/v1/oil-gas-field-sources/",
+        "path": "/api/v2/oil-gas-fields/sources",
         "query": "page=1&page_size=50&sort_by=id&sort_order=asc",
     }
 
@@ -1378,9 +1378,9 @@ async def test_iter_oil_gas_field_sources_propagates_forbidden() -> None:
 @pytest.mark.parametrize(
     ("status_code", "text", "operation"),
     [
-        (500, "server exploded", "GET /oil-gas-fields/"),
-        (404, "missing", "GET /oil-gas-fields/123/detail"),
-        (400, "bad request", "POST /oil-gas-fields/merge"),
+        (500, "server exploded", "GET /oil-gas-fields"),
+        (404, "missing", "GET /oil-gas-fields/123"),
+        (400, "bad request", "POST /oil-gas-fields/merges"),
     ],
 )
 def test_raise_for_status_raises_stitch_api_error(
@@ -1408,7 +1408,7 @@ def _retry_client(
     """Build a client whose transport runs ``handler`` with zero backoff delay."""
     raw_client = httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
-        base_url="http://example.test/api/v1",
+        base_url="http://example.test/api/v2",
     )
     client = AsyncStitchClient(
         client=raw_client,
@@ -1499,4 +1499,4 @@ async def test_max_attempts_one_disables_retry() -> None:
 
 def test_max_attempts_below_one_is_rejected() -> None:
     with pytest.raises(ValueError, match="max_attempts must be >= 1"):
-        AsyncStitchClient(base_url="http://example.test/api/v1", max_attempts=0)
+        AsyncStitchClient(base_url="http://example.test/api/v2", max_attempts=0)
