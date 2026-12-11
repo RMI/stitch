@@ -11,12 +11,16 @@ members = [
   "deployments/seed",
   "deployments/stitch-llm",
   "packages/stitch-client",
-  "packages/stitch-observability",
   "packages/stitch-ogsi",
 ]
 
 [tool.uv.sources]
 stitch-client = { workspace = true }
+# TEMPORARY: rmi-stitch-core from stitch-core PR #9 (branch feat/observability) until it
+# merges and a release is cut. Then delete these lines and pin rmi-stitch-core==<release>.
+# A commit tarball, not a git source: the Docker images have no `git`. To move to a newer
+# commit, replace the SHA and run `uv lock`.
+rmi-stitch-core = { url = "https://github.com/RMI/stitch-core/archive/81c459b8269b491dab1567738f7b3e555646b30f.tar.gz" }
 
 [dependency-groups]
 dev = ["pytest>=9.2.0", "ruff>=0.17.3"]

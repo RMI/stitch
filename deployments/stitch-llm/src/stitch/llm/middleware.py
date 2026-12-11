@@ -1,7 +1,7 @@
 from typing import Final
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from stitch.observability.middleware import RequestContextMiddleware
+from stitch.core.observability.middleware import RequestContextMiddleware
 from stitch.llm.settings import Settings
 
 ALLOWED_METHODS: Final[tuple[str, ...]] = (
