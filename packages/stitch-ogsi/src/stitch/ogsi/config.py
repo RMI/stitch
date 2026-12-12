@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import types
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated, Any, ClassVar, Literal, Union, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +17,11 @@ from stitch.ogsi.model.types import (
 )
 
 FieldStorage = Literal["text", "integer", "number", "enum", "nested"]
+_SCALAR_STORAGE: dict[type, FieldStorage] = {
+    str: "text",
+    int: "integer",
+    float: "number",
+}
 
 
 @dataclass(frozen=True)
@@ -29,16 +33,12 @@ class SourceDefinition:
 
 
 @dataclass(frozen=True)
-class QueryOptions:
-    """What the list endpoint can do with a model field.
-
-    Attach it in the field's type: ``Annotated[str | None, QueryOptions(...)]``.
-    Pydantic keeps it on ``FieldInfo.metadata`` and otherwise ignores it.
-    """
-
+class FieldOptions:
+    label: str | None = None
     filterable: bool = False
     sortable: bool = False
     searchable: bool = False
+    ai_fillable: bool = False
 
 
 @dataclass(frozen=True)
@@ -49,65 +49,38 @@ class FieldDefinition:
     filterable: bool = False
     sortable: bool = False
     searchable: bool = False
-    list_column: bool = False
     ai_fillable: bool = False
 
 
-def fields_from_model(
-    model: type[BaseModel],
-    *,
-    labels: Mapping[str, str] | None = None,
-    list_columns: Collection[str] = (),
-    ai_fillable: Collection[str] = (),
-) -> tuple[FieldDefinition, ...]:
-    """One ``FieldDefinition`` per model field, in model order.
-
-    Storage comes from the field's type and query options from its
-    ``QueryOptions`` marker (none means not queryable). Labels default to the
-    field name in sentence case; pass ``labels`` only for names that read badly
-    that way.
-    """
-    labels = labels or {}
-    model_field_names = set(model.model_fields)
-    for option, names in {
-        "labels": labels,
-        "list_columns": list_columns,
-        "ai_fillable": ai_fillable,
-    }.items():
-        unknown = set(names) - model_field_names
-        if unknown:
-            raise ValueError(
-                f"{option}: fields not on {model.__name__}: {sorted(unknown)}"
-            )
-
+def fields_from_model(model: type[BaseModel]) -> tuple[FieldDefinition, ...]:
+    """Include every model field in the list, in declaration order."""
     definitions = []
     for name, info in model.model_fields.items():
-        query = _query_options_for(name, info.metadata)
+        options = _field_options_for(name, info.metadata)
         definitions.append(
             FieldDefinition(
                 name=name,
-                label=labels.get(name, name.replace("_", " ").capitalize()),
+                label=options.label or name.replace("_", " ").capitalize(),
                 storage=_storage_for(name, info.annotation),
-                filterable=query.filterable,
-                sortable=query.sortable,
-                searchable=query.searchable,
-                list_column=name in list_columns,
-                ai_fillable=name in ai_fillable,
+                filterable=options.filterable,
+                sortable=options.sortable,
+                searchable=options.searchable,
+                ai_fillable=options.ai_fillable,
             )
         )
     return tuple(definitions)
 
 
-def _query_options_for(name: str, metadata: list[Any]) -> QueryOptions:
-    found = [item for item in metadata if isinstance(item, QueryOptions)]
+def _field_options_for(name: str, metadata: list[Any]) -> FieldOptions:
+    found = [item for item in metadata if isinstance(item, FieldOptions)]
     if len(found) > 1:
-        raise ValueError(f"{name}: more than one QueryOptions marker")
-    return found[0] if found else QueryOptions()
+        raise ValueError(f"{name}: more than one FieldOptions marker")
+    return found[0] if found else FieldOptions()
 
 
 def _storage_for(name: str, annotation: Any) -> FieldStorage:
     if get_origin(annotation) in (Union, types.UnionType):
-        non_null = [arg for arg in get_args(annotation) if arg is not type(None)]
+        non_null = [arg for arg in get_args(annotation) if arg is not types.NoneType]
         if len(non_null) != 1:
             raise TypeError(f"{name}: unsupported union type {annotation!r}")
         annotation = non_null[0]
@@ -115,15 +88,13 @@ def _storage_for(name: str, annotation: Any) -> FieldStorage:
     if get_origin(annotation) is Annotated:
         annotation = get_args(annotation)[0]
 
-    if get_origin(annotation) is Literal:
+    if isinstance(annotation, type) and annotation in _SCALAR_STORAGE:
+        return _SCALAR_STORAGE[annotation]
+
+    origin = get_origin(annotation)
+    if origin is Literal:
         return "enum"
-    if annotation is str:
-        return "text"
-    if annotation is int:
-        return "integer"
-    if annotation is float:
-        return "number"
-    if get_origin(annotation) is list:
+    if origin is list:
         (item,) = get_args(annotation)
         if isinstance(item, type) and issubclass(item, BaseModel):
             return "nested"
@@ -131,8 +102,19 @@ def _storage_for(name: str, annotation: Any) -> FieldStorage:
     raise TypeError(f"{name}: no storage kind for type {annotation!r}")
 
 
+class AllFieldOptions(FieldOptions):
+    def __init__(self, label: str | None = None):
+        super().__init__(
+            label=label,
+            filterable=True,
+            sortable=True,
+            searchable=True,
+            ai_fillable=True,
+        )
+
+
 class OilGasFieldBase_(BaseModel):
-    """Copy of ``stitch.ogsi.model.og_field.OilGasFieldBase`` with query options.
+    """Copy of ``stitch.ogsi.model.og_field.OilGasFieldBase`` with field options.
 
     Kept separate so the sector config can be tried out without changing the
     model the API and DB use.
@@ -140,40 +122,33 @@ class OilGasFieldBase_(BaseModel):
 
     model_config: ClassVar[ConfigDict] = ConfigDict(use_attribute_docstrings=True)
 
-    name: Annotated[
-        str | None, QueryOptions(filterable=True, sortable=True, searchable=True)
-    ] = Field(min_length=1)
+    name: Annotated[str | None, AllFieldOptions()] = Field(min_length=1)
     """Primary name of the resource."""
 
     country: Annotated[
-        CountryCodeAlpha3 | None, QueryOptions(filterable=True, sortable=True)
+        CountryCodeAlpha3 | None,
+        FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ]
     """ISO 3166-1 alpha-3 country code."""
 
-    latitude: Annotated[Latitude | None, QueryOptions(sortable=True)] = None
+    latitude: Annotated[Latitude | None, FieldOptions(sortable=True)] = None
     """Latitude in WGS84 coordinate system."""
 
-    longitude: Annotated[Longitude | None, QueryOptions(sortable=True)] = None
+    longitude: Annotated[Longitude | None, FieldOptions(sortable=True)] = None
     """Longitude in WGS84 coordinate system."""
 
-    name_local: Annotated[
-        str | None, QueryOptions(filterable=True, sortable=True, searchable=True)
-    ] = None
+    name_local: Annotated[str | None, AllFieldOptions(label="Local name")] = None
     """Name in local script if different from primary name."""
 
-    state_province: Annotated[
-        str | None, QueryOptions(filterable=True, sortable=True, searchable=True)
-    ] = None
+    state_province: Annotated[str | None, AllFieldOptions(label="State/Province")] = (
+        None
+    )
     """State or province where the resource is located."""
 
-    region: Annotated[
-        str | None, QueryOptions(filterable=True, sortable=True, searchable=True)
-    ] = None
+    region: Annotated[str | None, AllFieldOptions()] = None
     """Geographic or administrative region."""
 
-    basin: Annotated[
-        str | None, QueryOptions(filterable=True, sortable=True, searchable=True)
-    ] = None
+    basin: Annotated[str | None, AllFieldOptions()] = None
     """Geological basin name."""
 
     owners: list[OilGasOwner] | None = None
@@ -183,34 +158,44 @@ class OilGasFieldBase_(BaseModel):
     """List of operators and their operating stakes."""
 
     location_type: Annotated[
-        LocationType | None, QueryOptions(filterable=True, sortable=True)
+        LocationType | None,
+        FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
     """Whether the resource is onshore or offshore."""
 
     production_conventionality: Annotated[
-        ProductionConventionality | None, QueryOptions(filterable=True, sortable=True)
+        ProductionConventionality | None,
+        FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
     """Production conventionality classification."""
 
     primary_hydrocarbon_group: Annotated[
-        PrimaryHydrocarbonGroup | None, QueryOptions(filterable=True, sortable=True)
+        PrimaryHydrocarbonGroup | None,
+        FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
     """Primary hydrocarbon type aligned with OGSI nomenclature."""
 
-    reservoir_formation: str | None = None
+    reservoir_formation: Annotated[str | None, FieldOptions(ai_fillable=True)] = None
     """Name or description of the reservoir formation."""
 
-    discovery_year: Annotated[Year | None, QueryOptions(sortable=True)] = None
+    discovery_year: Annotated[
+        Year | None, FieldOptions(sortable=True, ai_fillable=True)
+    ] = None
     """Year of discovery."""
 
-    production_start_year: Annotated[Year | None, QueryOptions(sortable=True)] = None
+    production_start_year: Annotated[
+        Year | None, FieldOptions(sortable=True, ai_fillable=True)
+    ] = None
     """Actual or planned year of first production."""
 
-    fid_year: Annotated[Year | None, QueryOptions(sortable=True)] = None
+    fid_year: Annotated[
+        Year | None, FieldOptions(label="FID year", sortable=True, ai_fillable=True)
+    ] = None
     """Year of final investment decision."""
 
     field_status: Annotated[
-        FieldStatus | None, QueryOptions(filterable=True, sortable=True)
+        FieldStatus | None,
+        FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
     """Current status of the field."""
 
@@ -229,7 +214,7 @@ class SectorDefinition:
     route: str
     resource_model: type[BaseModel]
     sources: tuple[SourceDefinition, ...]
-    fields: tuple[FieldDefinition, ...]
+    fields: tuple[FieldDefinition, ...] = field(init=False)
     ai: AIConfig
 
     def __post_init__(self) -> None:
@@ -237,16 +222,7 @@ class SectorDefinition:
         if len(source_keys) != len(set(source_keys)):
             raise ValueError(f"{self.key}: duplicate source keys in {source_keys}")
 
-        field_names = [field.name for field in self.fields]
-        if len(field_names) != len(set(field_names)):
-            raise ValueError(f"{self.key}: duplicate field names in {field_names}")
-
-        unknown = set(field_names) - set(self.resource_model.model_fields)
-        if unknown:
-            raise ValueError(
-                f"{self.key}: fields not on {self.resource_model.__name__}: "
-                f"{sorted(unknown)}"
-            )
+        object.__setattr__(self, "fields", fields_from_model(self.resource_model))
 
     @property
     def default_priority(self) -> tuple[str, ...]:
@@ -273,39 +249,6 @@ OGSI_SECTOR = SectorDefinition(
     route="oil-gas-fields",
     resource_model=OilGasFieldBase_,
     sources=tuple(_OGSI_SOURCES_BY_KEY[key] for key in SOURCE_PRIORITY),
-    fields=fields_from_model(
-        OilGasFieldBase_,
-        labels={
-            "name_local": "Local name",
-            "state_province": "State/Province",
-            "fid_year": "FID year",
-        },
-        list_columns=(
-            "name",
-            "country",
-            "state_province",
-            "region",
-            "basin",
-            "field_status",
-            "primary_hydrocarbon_group",
-        ),
-        ai_fillable=(
-            "name",
-            "name_local",
-            "country",
-            "basin",
-            "region",
-            "state_province",
-            "reservoir_formation",
-            "discovery_year",
-            "fid_year",
-            "production_start_year",
-            "location_type",
-            "field_status",
-            "primary_hydrocarbon_group",
-            "production_conventionality",
-        ),
-    ),
     ai=AIConfig(
         task="Infer one oil and gas field value from the provided Stitch record context.",
         system_prompt=(
