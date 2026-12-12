@@ -53,7 +53,7 @@ class FieldDefinition:
 
 
 def fields_from_model(model: type[BaseModel]) -> tuple[FieldDefinition, ...]:
-    """Include every model field in the list, in declaration order."""
+
     definitions = []
     for name, info in model.model_fields.items():
         options = _field_options_for(name, info.metadata)
@@ -114,90 +114,48 @@ class AllFieldOptions(FieldOptions):
 
 
 class OilGasFieldBase_(BaseModel):
-    """Copy of ``stitch.ogsi.model.og_field.OilGasFieldBase`` with field options.
-
-    Kept separate so the sector config can be tried out without changing the
-    model the API and DB use.
-    """
-
     model_config: ClassVar[ConfigDict] = ConfigDict(use_attribute_docstrings=True)
-
     name: Annotated[str | None, AllFieldOptions()] = Field(min_length=1)
-    """Primary name of the resource."""
-
     country: Annotated[
         CountryCodeAlpha3 | None,
         FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ]
-    """ISO 3166-1 alpha-3 country code."""
-
     latitude: Annotated[Latitude | None, FieldOptions(sortable=True)] = None
-    """Latitude in WGS84 coordinate system."""
-
     longitude: Annotated[Longitude | None, FieldOptions(sortable=True)] = None
-    """Longitude in WGS84 coordinate system."""
-
     name_local: Annotated[str | None, AllFieldOptions(label="Local name")] = None
-    """Name in local script if different from primary name."""
-
     state_province: Annotated[str | None, AllFieldOptions(label="State/Province")] = (
         None
     )
-    """State or province where the resource is located."""
-
     region: Annotated[str | None, AllFieldOptions()] = None
-    """Geographic or administrative region."""
-
     basin: Annotated[str | None, AllFieldOptions()] = None
-    """Geological basin name."""
-
     owners: list[OilGasOwner] | None = None
-    """List of owners and their ownership stakes."""
-
     operators: list[OilGasOperator] | None = None
-    """List of operators and their operating stakes."""
-
     location_type: Annotated[
         LocationType | None,
         FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
-    """Whether the resource is onshore or offshore."""
-
     production_conventionality: Annotated[
         ProductionConventionality | None,
         FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
-    """Production conventionality classification."""
-
     primary_hydrocarbon_group: Annotated[
         PrimaryHydrocarbonGroup | None,
         FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
-    """Primary hydrocarbon type aligned with OGSI nomenclature."""
-
     reservoir_formation: Annotated[str | None, FieldOptions(ai_fillable=True)] = None
-    """Name or description of the reservoir formation."""
-
     discovery_year: Annotated[
         Year | None, FieldOptions(sortable=True, ai_fillable=True)
     ] = None
-    """Year of discovery."""
-
     production_start_year: Annotated[
         Year | None, FieldOptions(sortable=True, ai_fillable=True)
     ] = None
-    """Actual or planned year of first production."""
-
     fid_year: Annotated[
         Year | None, FieldOptions(label="FID year", sortable=True, ai_fillable=True)
     ] = None
-    """Year of final investment decision."""
-
     field_status: Annotated[
         FieldStatus | None,
         FieldOptions(filterable=True, sortable=True, ai_fillable=True),
     ] = None
-    """Current status of the field."""
 
 
 @dataclass(frozen=True)
