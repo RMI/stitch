@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import types
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Annotated, Any, ClassVar, Literal, Union, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -214,7 +214,6 @@ class SectorDefinition:
     route: str
     resource_model: type[BaseModel]
     sources: tuple[SourceDefinition, ...]
-    fields: tuple[FieldDefinition, ...] = field(init=False)
     ai: AIConfig
 
     def __post_init__(self) -> None:
@@ -222,7 +221,9 @@ class SectorDefinition:
         if len(source_keys) != len(set(source_keys)):
             raise ValueError(f"{self.key}: duplicate source keys in {source_keys}")
 
-        object.__setattr__(self, "fields", fields_from_model(self.resource_model))
+    @property
+    def fields(self) -> tuple[FieldDefinition, ...]:
+        return fields_from_model(self.resource_model)
 
     @property
     def default_priority(self) -> tuple[str, ...]:
