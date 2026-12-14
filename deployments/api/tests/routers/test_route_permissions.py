@@ -40,9 +40,9 @@ EXPECTED: dict[tuple[str, str], frozenset[str] | None] = {
         *SOURCE_READ_PERMISSIONS,
     },
     ("POST", "/oil-gas-fields/{id}/sources"): {RESOURCE_WRITE, SOURCE_WRITE},
+    ("POST", "/oil-gas-field-sources/"): {SOURCE_WRITE},
     ("GET", "/oil-gas-fields/{id}/suggest"): {RESOURCE_READ, SERVICE_LLM_SUGGEST},
     ("GET", "/oil-gas-field-sources/"): {SOURCE_READ_ANY},
-    ("POST", "/oil-gas-field-sources/"): {SOURCE_WRITE},
     ("GET", "/oil-gas-field-sources/{id}"): {SOURCE_READ_ANY},
     ("GET", "/oil-gas-field-sources/{id}/detail"): {SOURCE_READ_ANY},
 }
