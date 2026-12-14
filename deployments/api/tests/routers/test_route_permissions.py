@@ -13,6 +13,7 @@ from stitch.api.auth.permissions import (
     SOURCE_READ_ANY,
     SOURCE_READ_PERMISSIONS,
     SOURCE_WRITE,
+    SERVICE_LLM_SUGGEST,
 )
 from stitch.api.routers import auth, health, oil_gas_field_sources, oil_gas_fields
 
@@ -39,8 +40,9 @@ EXPECTED: dict[tuple[str, str], frozenset[str] | None] = {
         *SOURCE_READ_PERMISSIONS,
     },
     ("POST", "/oil-gas-fields/{id}/sources"): {RESOURCE_WRITE, SOURCE_WRITE},
-    ("POST", "/oil-gas-field-sources/"): {SOURCE_WRITE},
+    ("GET", "/oil-gas-fields/{id}/suggest"): {RESOURCE_READ, SERVICE_LLM_SUGGEST},
     ("GET", "/oil-gas-field-sources/"): {SOURCE_READ_ANY},
+    ("POST", "/oil-gas-field-sources/"): {SOURCE_WRITE},
     ("GET", "/oil-gas-field-sources/{id}"): {SOURCE_READ_ANY},
     ("GET", "/oil-gas-field-sources/{id}/detail"): {SOURCE_READ_ANY},
 }
