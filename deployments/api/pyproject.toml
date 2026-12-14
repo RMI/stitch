@@ -19,7 +19,7 @@ dependencies = [
   "sqlalchemy>=2.0.44",
   "stitch-ogsi",
   "auth0-fastapi-api>=1.0.0b9",
-  "rmi-stitch-core[asgi]==0.3.0.dev9001",
+  "rmi-stitch-core[asgi]==0.4.0",
 ]
 
 [build-system]
