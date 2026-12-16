@@ -23,6 +23,7 @@ from .routers.auth import router as auth_router
 from .routers.health import router as health_router
 from .routers.oil_gas_fields import router as ogfield_resource_router
 from .routers.oil_gas_field_sources import router as ogfield_source_router
+from .v2 import create_v2_app
 
 base_router = APIRouter(prefix="/api/v1")
 base_router.include_router(auth_router)
@@ -81,6 +82,12 @@ def create_app(
         instrument_fastapi(application)
     application.include_router(base_router)
     application.add_exception_handler(OperationalError, db_unavailable_handler)
+
+    v2_app = create_v2_app()
+    # Share one overrides dict, so overriding a dependency on the app (as the
+    # tests do) also overrides it for v2's routes.
+    v2_app.dependency_overrides = application.dependency_overrides
+    application.mount("/api/v2", v2_app)
     return application
 
 
