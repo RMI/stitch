@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from opentelemetry.sdk.trace import TracerProvider
 from sqlalchemy.exc import OperationalError
 from starlette.status import HTTP_503_SERVICE_UNAVAILABLE
-from stitch.observability import (
+from stitch.core.observability import (
     configure_logging,
     configure_tracing,
     instrument_fastapi,
