@@ -36,8 +36,8 @@ PLACEHOLDER_LLM_VALUE = ":warning: placeholder LLM value"
 PLACEHOLDER_LLM_MODEL = "placeholder-llm"
 
 router = APIRouter(
-    prefix="/oil-gas-fields",
-    tags=["oil_gas_fields"],
+    prefix="/facilities",
+    tags=["facilities"],
     responses={404: {"description": "Not found"}},
 )
 
@@ -47,7 +47,7 @@ router = APIRouter(
     response_model=FieldSuggestionResponse,
     dependencies=[Depends(require_permissions(SERVICE_LLM_SUGGEST))],
 )
-async def suggest_oil_gas_field_value(
+async def suggest_facility_value(
     *,
     _user: CurrentUser,
     id: int,
@@ -56,7 +56,7 @@ async def suggest_oil_gas_field_value(
     observed_at = datetime.now(UTC)
     try:
         async with StitchApiClient() as stitch_client:
-            detail_view = await stitch_client.get_oil_gas_field_detail(id)
+            detail_view = await stitch_client.get_facility_detail(id)
     except StitchAPIError as exc:
         if exc.status_code == HTTP_404_NOT_FOUND:
             raise HTTPException(

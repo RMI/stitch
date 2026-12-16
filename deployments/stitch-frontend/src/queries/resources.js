@@ -35,23 +35,23 @@ const keys = {
   ],
   details: (endpoint = "resources") => [...keys.all(endpoint), "detail"],
   detail: (endpoint = "resources", id) => [...keys.details(endpoint), id],
-  fieldSources: (endpoint = "oil-gas-fields", id, field) => [
+  fieldSources: (endpoint = "facilities", id, field) => [
     ...keys.detail(endpoint, id),
     "field-sources",
     field,
   ],
   views: (endpoint = "resources") => [...keys.all(endpoint), "view"],
   view: (endpoint = "resources", id) => [...keys.views(endpoint), id],
-  mergeCandidates: (endpoint = "oil-gas-fields") => [
+  mergeCandidates: (endpoint = "facilities") => [
     ...keys.all(endpoint),
     "merge-candidates",
   ],
-  mergeCandidateList: (endpoint = "oil-gas-fields", params) => [
+  mergeCandidateList: (endpoint = "facilities", params) => [
     ...keys.mergeCandidates(endpoint),
     "list",
     params,
   ],
-  mergeCandidate: (endpoint = "oil-gas-fields", id) => [
+  mergeCandidate: (endpoint = "facilities", id) => [
     ...keys.mergeCandidates(endpoint),
     id,
   ],
@@ -117,7 +117,7 @@ export const resourceQueries = {
       queryFn: (fetcher) => getResourceDetail(config, id, fetcher, endpoint),
     }),
 
-  fieldSources: (config, endpoint = "oil-gas-fields", id, field) =>
+  fieldSources: (config, endpoint = "facilities", id, field) =>
     queryOptions({
       queryKey: keys.fieldSources(endpoint, id, field),
       queryFn: (fetcher) =>
@@ -133,7 +133,7 @@ export const resourceQueries = {
 
   // `params` is { page, page_size, q, status, sort_by, sort_order }; see
   // getMergeCandidates.
-  mergeCandidates: (config, endpoint = "oil-gas-fields", params = {}) =>
+  mergeCandidates: (config, endpoint = "facilities", params = {}) =>
     queryOptions({
       queryKey: keys.mergeCandidateList(endpoint, params),
       queryFn: (fetcher) =>
@@ -143,7 +143,7 @@ export const resourceQueries = {
       placeholderData: keepPreviousData,
     }),
 
-  mergeCandidate: (config, endpoint = "oil-gas-fields", id) =>
+  mergeCandidate: (config, endpoint = "facilities", id) =>
     queryOptions({
       queryKey: keys.mergeCandidate(endpoint, id),
       queryFn: (fetcher) => getMergeCandidate(config, id, fetcher, endpoint),

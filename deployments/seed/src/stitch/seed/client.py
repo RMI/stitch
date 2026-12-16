@@ -18,7 +18,7 @@ async def post_payloads(
     for payload in payloads:
         logger.debug("Payload: %s", json.dumps(payload, ensure_ascii=False))
 
-        response = await client.create_oil_gas_field(payload)
+        response = await client.create_facility(payload)
         logger.info("Response status=success")
 
         logger.debug(

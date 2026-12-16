@@ -88,7 +88,7 @@ export async function getFieldSourceValues(
   id,
   field,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
 ) {
   const url = `${config.apiBaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
     field,
@@ -108,7 +108,7 @@ export async function updateFieldSourcePriority(
   field,
   orderedSourcePks,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
 ) {
   const url = `${config.apiBaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
     field,
@@ -186,7 +186,7 @@ export async function createSourceForResource(
   resourceId,
   sourcePayload,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
 ) {
   const url = `${config.apiBaseUrl}/${endpoint}/${resourceId}/sources`;
   const response = await fetcher(url, {
@@ -210,7 +210,7 @@ export async function createSourceForResource(
 export async function getMergeCandidates(
   config,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   { page = 1, page_size = 50, q, status, sort_by, sort_order } = {},
 ) {
   const params = new URLSearchParams({ page, page_size });
@@ -236,7 +236,7 @@ export async function createMergeCandidate(
   config,
   resourceIds,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
 ) {
   const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates`;
   const response = await fetcher(url, {
@@ -259,7 +259,7 @@ export async function getMergeCandidate(
   config,
   id,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
 ) {
   const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates/${id}`;
   const response = await fetcher(url);
@@ -278,7 +278,7 @@ export async function reviewMergeCandidate(
   id,
   action,
   fetcher,
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   review_notes = "",
 ) {
   const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates/${id}/${action}`;

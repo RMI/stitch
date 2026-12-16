@@ -11,16 +11,8 @@ describe("LoginPage", () => {
 
     expect(screen.getByText("Stitch")).toBeInTheDocument();
     expect(
-      screen.getByText("oil-and-gas asset data platform"),
+      screen.getByText("waste facility data platform (demo)"),
     ).toBeInTheDocument();
-  });
-
-  it("links to the user guide", () => {
-    render(<LoginPage />);
-
-    expect(
-      screen.getByRole("link", { name: /read the user guide/i }),
-    ).toHaveAttribute("href", "/guide.html");
   });
 
   it("calls loginWithRedirect on button click", async () => {

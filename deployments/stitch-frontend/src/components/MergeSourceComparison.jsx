@@ -5,6 +5,7 @@ import {
   MERGE_COMPARISON_OTHER_FIELDS,
 } from "../constants/fieldMeta";
 import { compareEntry, valueEntryForResource } from "../utils/candidateCompare";
+import { formatValue } from "../utils/resourceDisplay";
 import SourceMixBar from "./SourceMixBar";
 
 // Color is never the only signal: each status pairs its strip color with an
@@ -54,7 +55,7 @@ function ComparisonCell({ valueEntry, status }) {
     <div className={`${CELL_BOX_CLASSES} ${meta.borderClass}`}>
       <div className="break-words text-sm text-ink">
         {hasVisibleValue ? (
-          String(value)
+          formatValue(value)
         ) : (
           <span className="text-ink-muted">—</span>
         )}

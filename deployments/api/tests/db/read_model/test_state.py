@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from stitch.api.db.model import (
     MembershipModel,
     MembershipStatus,
-    OGFieldResourceState,
+    FacilityResourceState,
 )
 from stitch.api.db.model.oil_gas_field_source_value import ATTRIBUTE_NAMES
 from stitch.api.db.queries import resource_universe
@@ -32,12 +32,10 @@ from stitch.api.db.utils import (
     resource_to_list_item_view,
 )
 from stitch.api.entities import User
-from stitch.ogsi.model import OGFieldListItemView
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model import FacilityListItemView
+from stitch.ogsi.model.og_field import WasteFacilityBase
 
 from .dataset import (
-    ALPHA_OWNERS,
-    BETA_OPERATORS,
     Dataset,
     attach,
     dump_state,
@@ -49,18 +47,18 @@ pytestmark = pytest.mark.anyio
 type SessionFactory = async_sessionmaker[AsyncSession]
 
 
-def _stored_item(resource_id: int, stored: dict[str, Any]) -> OGFieldListItemView:
-    return OGFieldListItemView(
+def _stored_item(resource_id: int, stored: dict[str, Any]) -> FacilityListItemView:
+    return FacilityListItemView(
         id=resource_id,
-        data=OilGasFieldBase(**{field: stored[field] for field in ATTRIBUTE_NAMES}),
+        data=WasteFacilityBase(**{field: stored[field] for field in ATTRIBUTE_NAMES}),
         provenance=stored["provenance"],
     )
 
 
 async def _corrupt(session: AsyncSession, resource_id: int) -> None:
     await session.execute(
-        update(OGFieldResourceState)
-        .where(OGFieldResourceState.resource_id == resource_id)
+        update(FacilityResourceState)
+        .where(FacilityResourceState.resource_id == resource_id)
         .values(name="corrupted")
     )
     await session.commit()
@@ -116,24 +114,24 @@ class TestBuilderParity:
             "Beta WM",
         ]
         assert [beta[m]["provenance"]["name"] for m in (0, 1, 2, 3)] == [
-            "gem",
-            "gem",
-            "wm",
-            "wm",
+            "osm",
+            "osm",
+            "lmop",
+            "lmop",
         ]
-        assert beta[0]["operators"] is None
-        assert beta[2]["operators"] == BETA_OPERATORS
+        assert beta[0]["operator"] is None
+        assert beta[2]["operator"] == "Aramco"
 
         gamma = {mask: stored[(rebuilt.gamma, mask)] for mask in PERMISSION_MASKS}
-        assert [gamma[m]["basin"] for m in (0, 1, 2, 3)] == [
-            "Alb Basin",
+        assert [gamma[m]["operator"] for m in (0, 1, 2, 3)] == [
+            "OSM Operator",
             "Viking",
-            "Alb Basin",
+            "OSM Operator",
             "Viking",
         ]
-        assert gamma[0]["region"] is None
-        assert gamma[0]["provenance"]["region"] is None
-        assert gamma[1]["region"] == "North Sea"
+        assert gamma[0]["name_translated"] is None
+        assert gamma[0]["provenance"]["name_translated"] is None
+        assert gamma[1]["name_translated"] == "Gamma (translated)"
 
     async def test_wm_only_resource_is_a_null_shell_without_wm(
         self, seeded_integration_session: AsyncSession, rebuilt: Dataset
@@ -150,25 +148,25 @@ class TestBuilderParity:
     ):
         stored = await dump_state(seeded_integration_session)
         epsilon = {mask: stored[(rebuilt.epsilon, mask)] for mask in PERMISSION_MASKS}
-        assert {epsilon[m]["name"] for m in PERMISSION_MASKS} == {"Epsilon NOR"}
-        # By default wm outranks ccr; the override puts ccr first.
-        assert [epsilon[m]["basin"] for m in (0, 1, 2, 3)] == [
+        assert {epsilon[m]["name"] for m in PERMISSION_MASKS} == {"Epsilon OSM"}
+        # By default lmop outranks waste_atlas; the override puts waste_atlas first.
+        assert [epsilon[m]["operator"] for m in (0, 1, 2, 3)] == [
             None,
             "CCR Basin",
             "WM Basin",
             "CCR Basin",
         ]
 
-    async def test_json_and_numeric_values_round_trip(
+    async def test_text_and_numeric_values_round_trip(
         self, seeded_integration_session: AsyncSession, rebuilt: Dataset
     ):
         stored = await dump_state(seeded_integration_session)
         alpha = stored[(rebuilt.alpha, 0)]
-        assert alpha["owners"] == ALPHA_OWNERS
+        assert alpha["owner"] == "Acme"
         assert alpha["latitude"] == 31.5
-        assert alpha["discovery_year"] == 1921
-        assert isinstance(alpha["discovery_year"], int)
-        assert alpha["provenance"]["owners"] == "gem"
+        assert alpha["opening_year"] == 1921
+        assert isinstance(alpha["opening_year"], int)
+        assert alpha["provenance"]["owner"] == "osm"
         assert alpha["name"] == "Alpha RMI"
 
     async def test_merged_resource_combines_its_originals(
@@ -223,7 +221,7 @@ class TestTargetedRefresh:
         inserts: list[str] = []
 
         def _record(conn, cursor, statement, parameters, context, executemany):
-            if statement.startswith("INSERT INTO og_field_resource_state"):
+            if statement.startswith("INSERT INTO facility_resource_state"):
                 inserts.append(statement)
 
         sync_engine = session.bind.sync_engine
@@ -260,12 +258,12 @@ class TestLocking:
                 compile_kwargs={"literal_binds": True},
             )
         )
-        assert "FROM og_field_resources" in sql
+        assert "FROM facility_resources" in sql
         assert "IN (10, 20, 30)" in sql
         # NO KEY UPDATE, not UPDATE: it mustn't conflict with the key-share
         # locks that inserting rows referencing a resource takes.
         assert sql.rstrip().endswith(
-            "ORDER BY og_field_resources.id FOR NO KEY UPDATE"
+            "ORDER BY facility_resources.id FOR NO KEY UPDATE"
         ), sql
 
 
@@ -318,13 +316,13 @@ class TestFullRebuild:
         pristine = await dump_state(session)
         await _corrupt(session, rebuilt.alpha)
         await session.execute(
-            delete(OGFieldResourceState).where(
-                OGFieldResourceState.resource_id == rebuilt.beta,
-                OGFieldResourceState.permission_mask == 2,
+            delete(FacilityResourceState).where(
+                FacilityResourceState.resource_id == rebuilt.beta,
+                FacilityResourceState.permission_mask == 2,
             )
         )
         await session.execute(
-            insert(OGFieldResourceState).values(
+            insert(FacilityResourceState).values(
                 resource_id=rebuilt.zeta_a, permission_mask=0, provenance={}
             )
         )
@@ -385,7 +383,7 @@ class TestValuesTodaysModelRejects:
         session = seeded_integration_session
         legacy = await new_resource(session, test_user)
         await attach(
-            session, test_user, legacy, "gem", name="Old GEM", country="Gemland"
+            session, test_user, legacy, "osm", name="Old GEM", country="Gemland"
         )
         await session.commit()
 

@@ -41,11 +41,9 @@ jobs:
       - name: Run seed job
         env:
           API_BASE_URL: ${{ inputs.api-url }}
-          FAKER_POST_COUNT: "5"
+          FACILITY_COUNT: "200"
           LOG_LEVEL: "INFO"
           RANDOM_SEED: "8675309"
-          SEED_SOURCE: "mixed"
-          NULL_PROBABILITY: "0.3"
           STATIC_PAYLOAD_DIR: "/mnt/data"
           STITCH_CLIENT_BEARER_TOKEN: ${{ secrets.stitch-client-bearer-token }}
         run: |
@@ -54,10 +52,8 @@ jobs:
           docker run --rm \
             -e LOG_LEVEL \
             -e API_BASE_URL \
-            -e FAKER_POST_COUNT \
+            -e FACILITY_COUNT \
             -e RANDOM_SEED \
-            -e SEED_SOURCE \
-            -e NULL_PROBABILITY \
             -e STATIC_PAYLOAD_DIR \
             -e STITCH_CLIENT_BEARER_TOKEN \
             -v "$GITHUB_WORKSPACE/deployments/seed/data:/mnt/data:ro" \

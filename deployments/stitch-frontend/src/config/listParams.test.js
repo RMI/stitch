@@ -12,11 +12,11 @@ const DEFAULT_STATE = {
   sortOrder: "asc",
   filters: {
     country: [],
-    region: [],
-    state_province: [],
-    basin: [],
-    field_status: [],
-    primary_hydrocarbon_group: [],
+    facility_type: [],
+    facility_status: [],
+    operator: [],
+    owner: [],
+    waste_depth: [],
   },
 };
 
@@ -51,9 +51,9 @@ describe("parseListParams", () => {
     // free-text value matches nothing; an unknown enum value is the API's 422 to
     // raise. See the module docstring.
     expect(parse("country=ZZ9").filters.country).toEqual(["ZZ9"]);
-    expect(parse("field_status=NotAStatus").filters.field_status).toEqual([
-      "NotAStatus",
-    ]);
+    expect(parse("facility_status=NotAStatus").filters.facility_status).toEqual(
+      ["NotAStatus"],
+    );
   });
 
   it("ignores params it does not own", () => {
@@ -126,7 +126,7 @@ describe("toListParams", () => {
       filters: {
         ...DEFAULT_STATE.filters,
         country: ["NOR"],
-        basin: ["Arabian", "Permian"],
+        operator: ["Arabian", "Permian"],
       },
     };
     expect(parseListParams(toListParams(state))).toEqual(state);

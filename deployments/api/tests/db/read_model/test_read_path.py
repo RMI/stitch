@@ -11,11 +11,11 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from stitch.api.db import og_field_resource_actions as resource_actions
-from stitch.api.db.model import OGFieldResourceState
+from stitch.api.db.model import FacilityResourceState
 from stitch.api.db.read_model import state
 from stitch.api.db.read_model.permissions import PROFILES
 from stitch.api.db.read_model.state import rebuild_all_resource_state
-from stitch.api.entities import OGFieldFilterParams, OGFieldQueryParams, User
+from stitch.api.entities import FacilityFilterParams, FacilityQueryParams, User
 
 from .dataset import Dataset, attach, new_resource
 
@@ -26,7 +26,7 @@ type SessionFactory = async_sessionmaker[AsyncSession]
 
 async def _names(session: AsyncSession, licensed: Collection[str] | None) -> dict:
     items, _ = await resource_actions.query(
-        session, OGFieldQueryParams(page_size=50), licensed
+        session, FacilityQueryParams(page_size=50), licensed
     )
     return {item.id: item.data.name for item in items}
 
@@ -39,14 +39,14 @@ class TestServedFromStoredState:
         table); the detail endpoint does not (it coalesces on every request)."""
         session = seeded_integration_session
         await session.execute(
-            update(OGFieldResourceState)
-            .where(OGFieldResourceState.resource_id == rebuilt.gamma)
+            update(FacilityResourceState)
+            .where(FacilityResourceState.resource_id == rebuilt.gamma)
             .values(name="Stored")
         )
         await session.commit()
 
         items, _ = await resource_actions.query(
-            session, OGFieldQueryParams(id=rebuilt.gamma), PROFILES[3]
+            session, FacilityQueryParams(id=rebuilt.gamma), PROFILES[3]
         )
         assert [item.data.name for item in items] == ["Stored"]
 
@@ -72,9 +72,9 @@ class TestServedFromStoredState:
         session = seeded_integration_session
         assert await _names(session, None) == await _names(session, PROFILES[3])
         assert await resource_actions.filter_options(
-            session, OGFieldFilterParams()
+            session, FacilityFilterParams()
         ) == await resource_actions.filter_options(
-            session, OGFieldFilterParams(), PROFILES[3]
+            session, FacilityFilterParams(), PROFILES[3]
         )
 
 
@@ -90,21 +90,21 @@ class TestValuesTodaysModelRejects:
         does, so only a page that shows it fails."""
         session = seeded_integration_session
         good = await new_resource(session, test_user)
-        await attach(session, test_user, good, "gem", name="Good", country="USA")
+        await attach(session, test_user, good, "osm", name="Good", country="USA")
         legacy = await new_resource(session, test_user)
         await attach(
-            session, test_user, legacy, "gem", name="Old GEM", country="Gemland"
+            session, test_user, legacy, "osm", name="Old GEM", country="Gemland"
         )
         await session.commit()
         await rebuild_all_resource_state(integration_session_factory)
 
         items, _ = await resource_actions.query(
-            session, OGFieldQueryParams(id=good), PROFILES[3]
+            session, FacilityQueryParams(id=good), PROFILES[3]
         )
         assert [item.data.name for item in items] == ["Good"]
         with pytest.raises(ValidationError):
             await resource_actions.query(
-                session, OGFieldQueryParams(id=legacy), PROFILES[3]
+                session, FacilityQueryParams(id=legacy), PROFILES[3]
             )
 
 

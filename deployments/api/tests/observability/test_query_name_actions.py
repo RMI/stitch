@@ -29,8 +29,8 @@ from stitch.api.entities import (
     MergeCandidateCreateRequest,
     MergeCandidateQueryParams,
     MergeCandidateReviewRequest,
-    OGFieldFilterParams,
-    OGFieldQueryParams,
+    FacilityFilterParams,
+    FacilityQueryParams,
     User,
 )
 from stitch.api.observability import query_timing
@@ -64,7 +64,7 @@ def _assert_labels(events: list[dict], expected: set[str]) -> None:
 def _labeled_statements_use_read_model(events: list[dict]) -> bool:
     """Every labeled query read the precomputed table."""
     return all(
-        "og_field_resource_state" in event["statement"]
+        "facility_resource_state" in event["statement"]
         for event in events
         if "query_name" in event
     )
@@ -81,13 +81,13 @@ class TestEndpointQueryLabels:
         captured_query_events: list[dict],
     ):
         create = await client.post(
-            "/oil-gas-fields/",
+            "/facilities/",
             json=og_create_res_fact(name="Labeled Resource").model_dump(mode="json"),
         )
         assert create.status_code == 200, create.text
 
         captured_query_events.clear()
-        response = await client.get("/oil-gas-fields/")
+        response = await client.get("/facilities/")
         assert response.status_code == 200, response.text
 
         # The list reads its page's rows from the precomputed read model in the
@@ -104,7 +104,7 @@ class TestEndpointQueryLabels:
         captured_query_events: list[dict],
     ):
         # One DISTINCT per filterable field, all from the read model.
-        response = await client.get("/oil-gas-fields/filter-options")
+        response = await client.get("/facilities/filter-options")
         assert response.status_code == 200, response.text
 
         _assert_labels(captured_query_events, {"resources.filter_options"})
@@ -118,14 +118,14 @@ class TestEndpointQueryLabels:
         captured_query_events: list[dict],
     ):
         create = await client.post(
-            "/oil-gas-fields/",
+            "/facilities/",
             json=og_create_res_fact(name="Detail Resource").model_dump(mode="json"),
         )
         assert create.status_code == 200, create.text
         created_id = create.json()["id"]
 
         captured_query_events.clear()
-        response = await client.get(f"/oil-gas-fields/{created_id}")
+        response = await client.get(f"/facilities/{created_id}")
         assert response.status_code == 200, response.text
 
         # get_resolved -> resolve_root_id then get; both statements labeled.
@@ -178,13 +178,13 @@ class TestActionCallSiteLabels:
         await session.commit()
 
         captured_query_events.clear()
-        await resource_actions.query(session, OGFieldQueryParams())
+        await resource_actions.query(session, FacilityQueryParams())
         _assert_labels(
             captured_query_events, {"resources.count", "resources.list_page"}
         )
 
         captured_query_events.clear()
-        await resource_actions.filter_options(session, OGFieldFilterParams())
+        await resource_actions.filter_options(session, FacilityFilterParams())
         _assert_labels(captured_query_events, {"resources.filter_options"})
 
         captured_query_events.clear()
@@ -266,8 +266,8 @@ class TestActionCallSiteLabels:
         session.add(resource)
         await session.flush()
         rid = resource.id
-        await _attach_source(session, test_user, rid, "gem", country="Gemland")
-        await _attach_source(session, test_user, rid, "rmi", country="Rmiland")
+        await _attach_source(session, test_user, rid, "osm", country="Gemland")
+        await _attach_source(session, test_user, rid, "ghgrp", country="Rmiland")
         await session.commit()
 
         # Both sources carry `country`, so both are eligible; reverse the current
@@ -331,7 +331,7 @@ class TestActionCallSiteLabels:
         state_labels = {
             e["query_name"]
             for e in captured_query_events
-            if "og_field_resource_state" in e["statement"]
+            if "facility_resource_state" in e["statement"]
         }
         assert state_labels == {"read_model.refresh"}
         refreshed_at = labels.index("read_model.refresh")
@@ -355,13 +355,13 @@ class TestActionCallSiteLabels:
 
         captured_query_events.clear()
         created = await source_actions.create_source(
-            session, test_user, source_maker(managed=False, source="gem")
+            session, test_user, source_maker(managed=False, source="osm")
         )
         _assert_labels(captured_query_events, {"sources.create"})
 
         captured_query_events.clear()
         await source_actions.create_and_attach_sources(
-            session, test_user, [source_maker(managed=False, source="rmi")], parent.id
+            session, test_user, [source_maker(managed=False, source="ghgrp")], parent.id
         )
         _assert_labels(
             captured_query_events, {"sources.create_and_attach", "read_model.refresh"}
@@ -369,13 +369,16 @@ class TestActionCallSiteLabels:
 
         captured_query_events.clear()
         await source_actions.get_or_create_sources(
-            session, test_user, [source_maker(managed=False, source="wm")]
+            session, test_user, [source_maker(managed=False, source="lmop")]
         )
         _assert_labels(captured_query_events, {"sources.get_or_create"})
 
         captured_query_events.clear()
         await source_actions.attach_sources_to_resource(
-            session, parent.id, [source_maker(managed=False, source="bc")], test_user
+            session,
+            parent.id,
+            [source_maker(managed=False, source="waste_atlas")],
+            test_user,
         )
         _assert_labels(captured_query_events, {"sources.attach", "read_model.refresh"})
 
@@ -388,7 +391,7 @@ class TestActionCallSiteLabels:
         _assert_labels(captured_query_events, {"sources.get_by_ids"})
 
         captured_query_events.clear()
-        await source_actions.query(session, OGFieldQueryParams())
+        await source_actions.query(session, FacilityQueryParams())
         _assert_labels(
             captured_query_events,
             {"sources.count", "sources.list_ids", "sources.list_hydrate"},

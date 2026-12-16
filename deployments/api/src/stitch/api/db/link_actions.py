@@ -10,7 +10,7 @@ from stitch.api.db.model import (
     MembershipStatus,
     MergeCandidateItemModel,
     MergeCandidateModel,
-    OilGasFieldSourceValueModel,
+    FacilitySourceValueModel,
     ResourceModel,
 )
 from stitch.api.entities import MergeCandidateStatus
@@ -29,8 +29,8 @@ async def match(
 ) -> list[tuple[int, ...]]:
     m, r = MembershipModel, ResourceModel
     name_v, country_v = (
-        aliased(OilGasFieldSourceValueModel),
-        aliased(OilGasFieldSourceValueModel),
+        aliased(FacilitySourceValueModel),
+        aliased(FacilitySourceValueModel),
     )
     rows = await session.execute(
         select(m.resource_id, name_v.value_text, country_v.value_text)

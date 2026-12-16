@@ -24,19 +24,19 @@ from stitch.api.entities import (
     MergeCandidateReviewRequest,
     MergeCandidateStatus,
     MergeCandidateView,
-    OGFieldQueryParams,
+    FacilityQueryParams,
     User,
 )
 from stitch.api.observability.context import named_query
-from stitch.ogsi.model import OGFieldSource
-from stitch.ogsi.model.og_field import OilGasFieldBase
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model import FacilitySource
+from stitch.ogsi.model.og_field import WasteFacilityBase
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from .model import (
     MergeCandidateItemModel,
     MergeCandidateModel,
-    OGFieldResourceState,
-    OGFieldSourcePriority,
+    FacilityResourceState,
+    FacilitySourcePriority,
     ResourceModel,
 )
 from .og_field_resource_actions import apply_resource_merge, profile_mask
@@ -111,12 +111,12 @@ def _comparison_status(resource_values: Sequence[Any]) -> str:
 
 
 def _build_comparison(
-    resource_views: Sequence[OilGasFieldBase],
-    sources_with_priority: Sequence[tuple[int, OGFieldSource, int]],
+    resource_views: Sequence[WasteFacilityBase],
+    sources_with_priority: Sequence[tuple[int, FacilitySource, int]],
 ) -> list[FieldComparisonView]:
     """Per-field comparison across the candidate's resources.
 
-    For each ``OilGasFieldBase`` field, ``status`` compares the resources'
+    For each ``WasteFacilityBase`` field, ``status`` compares the resources'
     coalesced values (``resource_views``); ``values`` lists every source that
     carries a value (winner-first by priority) tagged with the resource it is
     attached to. See ``FieldComparisonView`` for the status semantics.
@@ -126,7 +126,7 @@ def _build_comparison(
     differs from any single parent's current winner.
     """
     comparison: list[FieldComparisonView] = []
-    for field_name in OilGasFieldBase.model_fields:
+    for field_name in WasteFacilityBase.model_fields:
         values: list[ComparisonValueView] = []
         for resource_id, source, priority in sources_with_priority:
             if source.id is None:
@@ -171,7 +171,7 @@ async def _default_source_priority(session: AsyncSession) -> dict[str, int]:
     ranks sources by it rather than by any per-resource override.
     """
     rows = await session.execute(
-        select(OGFieldSourcePriority.source, OGFieldSourcePriority.priority)
+        select(FacilitySourcePriority.source, FacilitySourcePriority.priority)
     )
     return {source: priority for source, priority in rows.all()}
 
@@ -191,7 +191,7 @@ def _candidate_name_column(permission_mask: int) -> ColumnElement[str | None]:
     read. The read model only holds listable resources, so a merged-away
     original has no row and the merged resource names its candidate.
     """
-    state = OGFieldResourceState
+    state = FacilityResourceState
     item = MergeCandidateItemModel
     candidate = MergeCandidateModel
     merged_name = (
@@ -325,7 +325,7 @@ def _candidate_search_condition(q: str, permission_mask: int) -> ColumnElement[b
     another candidate), that candidate is found only by resource id.
     """
     matching = (
-        resource_state_query(OGFieldQueryParams(q=q), permission_mask)
+        resource_state_query(FacilityQueryParams(q=q), permission_mask)
         .order_by(None)
         .scalar_subquery()
     )
@@ -348,7 +348,7 @@ def _candidate_search_condition(q: str, permission_mask: int) -> ColumnElement[b
 async def list_merge_candidates(
     session: AsyncSession,
     params: MergeCandidateQueryParams,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> MergeCandidatePage:
     """One page of merge candidates, with whole-queue counts by status."""
     mask = profile_mask(licensed_sources)
@@ -416,7 +416,7 @@ async def existing_candidate_resource_sets(
 async def get_merge_candidate(
     session: AsyncSession,
     candidate_id: int,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> MergeCandidateDetailView:
     # Resolved first, so a caller with no read-model profile is refused (403)
     # before any work is done.
@@ -431,7 +431,7 @@ async def get_merge_candidate(
     # Freezing a snapshot at approve/deny time is deferred.
     #
     # Invariant: every resource_id still exists -- merge_candidate_items FK to
-    # og_field_resources and resources are never hard-deleted (merges repoint,
+    # facility_resources and resources are never hard-deleted (merges repoint,
     # never delete). So a null-shell view always means "emptied by a merge",
     # never "missing"; no existence check is needed here. Revisit if a resource
     # hard-delete path is ever added.

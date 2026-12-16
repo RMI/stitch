@@ -8,168 +8,138 @@ from stitch.core.models import (
     SourceRecord,
 )
 
-from .og_field import OGFieldName, OilGasFieldBase, OilGasOwner, OilGasOperator
+from .og_field import FacilityAttributeName, WasteFacilityBase
 from .types import (
-    ALBSrcKey,
-    BCSrcKey,
-    CCRSrcKey,
-    GEMSrcKey,
+    FacilitySrcKey,
+    FacilityStatus,
+    FacilityType,
+    GHGRPSrcKey,
     LLMSrcKey,
-    LocationType,
-    NORSrcKey,
-    OGSISrcKey,
+    LMOPSrcKey,
     RMISrcKey,
-    WMSrcKey,
+    OSMSrcKey,
+    WasteAtlasSrcKey,
+    WasteDepth,
 )
 
 __all__ = [
-    "OGFieldSource",
-    "OGFieldSourceView",
-    "OGFieldSourceValueView",
-    "OGFieldResource",
-    "OGFieldResourceView",
-    "OGFieldView",
-    "LLMSource",
-    "LLMSourceView",
+    "FacilitySource",
+    "FacilitySourceView",
+    "FacilitySourceValueView",
+    "FacilityResource",
+    "FacilityResourceView",
+    "FacilityView",
     "RMISource",
     "RMISourceView",
-    "WoodMacSource",
-    "WoodMacSourceView",
-    "GemSource",
-    "GemSourceView",
-    "CCRSource",
-    "CCRSourceView",
-    "ALBSource",
-    "ALBSourceView",
-    "BCSource",
-    "BCSourceView",
-    "NORSource",
-    "NORSourceView",
+    "GHGRPSource",
+    "GHGRPSourceView",
+    "LMOPSource",
+    "LMOPSourceView",
+    "WasteAtlasSource",
+    "WasteAtlasSourceView",
+    "OSMSource",
+    "OSMSourceView",
+    "LLMSource",
+    "LLMSourceView",
     "SourceRecord",
-    "LocationType",
-    "OGFieldName",
-    "OilGasOwner",
-    "OilGasOperator",
-    "OGSISrcKey",
+    "FacilityAttributeName",
+    "FacilitySrcKey",
+    "FacilityStatus",
+    "FacilityType",
+    "WasteDepth",
     "SOURCE_PRIORITY",
 ]
 
 
-LLM_SRC: Final[LLMSrcKey] = "llm"
-GEM_SRC: Final[GEMSrcKey] = "gem"
 RMI_SRC: Final[RMISrcKey] = "rmi"
-WM_SRC: Final[WMSrcKey] = "wm"
-CCR_SRC: Final[CCRSrcKey] = "ccr"
-ALB_SRC: Final[ALBSrcKey] = "alb"
-BC_SRC: Final[BCSrcKey] = "bc"
-NOR_SRC: Final[NORSrcKey] = "nor"
+GHGRP_SRC: Final[GHGRPSrcKey] = "ghgrp"
+LMOP_SRC: Final[LMOPSrcKey] = "lmop"
+WASTE_ATLAS_SRC: Final[WasteAtlasSrcKey] = "waste_atlas"
+OSM_SRC: Final[OSMSrcKey] = "osm"
+LLM_SRC: Final[LLMSrcKey] = "llm"
 
-# Canonical source coalescing priority (highest first). Single source of truth
-# for the coalescer, the query-param default, and the DB seed.
-SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
+# Canonical source coalescing priority (highest first), following WasteMAP's
+# consolidation order: hand-curated corrections first (rmi; WasteMAP calls
+# these manual_entry, and the UI saves curator edits as rmi), then
+# regulator-reported data, then global inventories.
+# Single source of truth for the coalescer, the query-param default, and the DB seed.
+SOURCE_PRIORITY: Final[tuple[FacilitySrcKey, ...]] = (
     RMI_SRC,
-    WM_SRC,
-    CCR_SRC,
-    BC_SRC,
-    ALB_SRC,
-    NOR_SRC,
-    GEM_SRC,
+    GHGRP_SRC,
+    LMOP_SRC,
+    WASTE_ATLAS_SRC,
+    OSM_SRC,
     LLM_SRC,
 )
 
 
-class GemSource(Source[int, GEMSrcKey], OilGasFieldBase):
-    source: GEMSrcKey = GEM_SRC
-
-
-class GemSourceView(SourceView[int, GEMSrcKey], OilGasFieldBase):
-    source: GEMSrcKey = GEM_SRC
-
-
-class CCRSource(Source[int, CCRSrcKey], OilGasFieldBase):
-    source: CCRSrcKey = CCR_SRC
-
-
-class CCRSourceView(SourceView[int, CCRSrcKey], OilGasFieldBase):
-    source: CCRSrcKey = CCR_SRC
-
-
-class ALBSource(Source[int, ALBSrcKey], OilGasFieldBase):
-    source: ALBSrcKey = ALB_SRC
-
-
-class ALBSourceView(SourceView[int, ALBSrcKey], OilGasFieldBase):
-    source: ALBSrcKey = ALB_SRC
-
-
-class BCSource(Source[int, BCSrcKey], OilGasFieldBase):
-    source: BCSrcKey = BC_SRC
-
-
-class BCSourceView(SourceView[int, BCSrcKey], OilGasFieldBase):
-    source: BCSrcKey = BC_SRC
-
-
-class NORSource(Source[int, NORSrcKey], OilGasFieldBase):
-    source: NORSrcKey = NOR_SRC
-
-
-class NORSourceView(SourceView[int, NORSrcKey], OilGasFieldBase):
-    source: NORSrcKey = NOR_SRC
-
-
-class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
-    source: WMSrcKey = WM_SRC
-
-
-class WoodMacSourceView(SourceView[int, WMSrcKey], OilGasFieldBase):
-    source: WMSrcKey = WM_SRC
-
-
-class RMISource(Source[int, RMISrcKey], OilGasFieldBase):
+class RMISource(Source[int, RMISrcKey], WasteFacilityBase):
     source: RMISrcKey = RMI_SRC
 
 
-class RMISourceView(SourceView[int, RMISrcKey], OilGasFieldBase):
+class RMISourceView(SourceView[int, RMISrcKey], WasteFacilityBase):
     source: RMISrcKey = RMI_SRC
 
 
-class LLMSource(Source[int, LLMSrcKey], OilGasFieldBase):
+class GHGRPSource(Source[int, GHGRPSrcKey], WasteFacilityBase):
+    source: GHGRPSrcKey = GHGRP_SRC
+
+
+class GHGRPSourceView(SourceView[int, GHGRPSrcKey], WasteFacilityBase):
+    source: GHGRPSrcKey = GHGRP_SRC
+
+
+class LMOPSource(Source[int, LMOPSrcKey], WasteFacilityBase):
+    source: LMOPSrcKey = LMOP_SRC
+
+
+class LMOPSourceView(SourceView[int, LMOPSrcKey], WasteFacilityBase):
+    source: LMOPSrcKey = LMOP_SRC
+
+
+class WasteAtlasSource(Source[int, WasteAtlasSrcKey], WasteFacilityBase):
+    source: WasteAtlasSrcKey = WASTE_ATLAS_SRC
+
+
+class WasteAtlasSourceView(SourceView[int, WasteAtlasSrcKey], WasteFacilityBase):
+    source: WasteAtlasSrcKey = WASTE_ATLAS_SRC
+
+
+class OSMSource(Source[int, OSMSrcKey], WasteFacilityBase):
+    source: OSMSrcKey = OSM_SRC
+
+
+class OSMSourceView(SourceView[int, OSMSrcKey], WasteFacilityBase):
+    source: OSMSrcKey = OSM_SRC
+
+
+class LLMSource(Source[int, LLMSrcKey], WasteFacilityBase):
     source: LLMSrcKey = LLM_SRC
 
 
-class LLMSourceView(SourceView[int, LLMSrcKey], OilGasFieldBase):
+class LLMSourceView(SourceView[int, LLMSrcKey], WasteFacilityBase):
     source: LLMSrcKey = LLM_SRC
 
 
-OGFieldSource = Annotated[
-    GemSource
-    | WoodMacSource
-    | RMISource
-    | LLMSource
-    | CCRSource
-    | ALBSource
-    | BCSource
-    | NORSource,
+FacilitySource = Annotated[
+    RMISource | GHGRPSource | LMOPSource | WasteAtlasSource | OSMSource | LLMSource,
     Field(discriminator="source"),
 ]
 
-OGFieldSourceView = Annotated[
-    GemSourceView
-    | WoodMacSourceView
-    | RMISourceView
-    | LLMSourceView
-    | CCRSourceView
-    | ALBSourceView
-    | BCSourceView
-    | NORSourceView,
+FacilitySourceView = Annotated[
+    RMISourceView
+    | GHGRPSourceView
+    | LMOPSourceView
+    | WasteAtlasSourceView
+    | OSMSourceView
+    | LLMSourceView,
     Field(discriminator="source"),
 ]
 
-OG_FIELD_SOURCE_VIEW_ADAPTER = TypeAdapter(OGFieldSourceView)
+FACILITY_SOURCE_VIEW_ADAPTER = TypeAdapter(FacilitySourceView)
 
 
-class OGFieldView(OilGasFieldBase):
+class FacilityView(WasteFacilityBase):
     id: int
     # STIT-418: when a request for a merged-away resource is redirected to the
     # resource it was merged into, this holds the id the caller originally asked
@@ -177,15 +147,15 @@ class OGFieldView(OilGasFieldBase):
     requested_resource_id: int | None = None
 
 
-class OGFieldListItemView(BaseModel):
+class FacilityListItemView(BaseModel):
     id: int
-    data: OilGasFieldBase
-    provenance: dict[str, OGSISrcKey | None] = Field(default_factory=dict)
+    data: WasteFacilityBase
+    provenance: dict[str, FacilitySrcKey | None] = Field(default_factory=dict)
 
 
-class OGFieldDetailView(OGFieldListItemView):
-    source_data: list[OGFieldSourceView] = Field(default_factory=list)
-    # STIT-418: see ``OGFieldView.requested_resource_id``. Set when the detail
+class FacilityDetailView(FacilityListItemView):
+    source_data: list[FacilitySourceView] = Field(default_factory=list)
+    # STIT-418: see ``FacilityView.requested_resource_id``. Set when the detail
     # endpoint redirected a merged-away resource to its terminal resource.
     requested_resource_id: int | None = None
 
@@ -196,11 +166,11 @@ class OGFieldDetailView(OGFieldListItemView):
             return value
         normalized = []
         for item in value:
-            normalized.append(OG_FIELD_SOURCE_VIEW_ADAPTER.validate_python(item))
+            normalized.append(FACILITY_SOURCE_VIEW_ADAPTER.validate_python(item))
         return normalized
 
 
-class OGFieldSourceValueView(BaseModel):
+class FacilitySourceValueView(BaseModel):
     """One source's value for a single field, in effective priority order.
 
     Returned by the per-field source-values endpoint, winner-first. ``source_id``
@@ -214,22 +184,22 @@ class OGFieldSourceValueView(BaseModel):
     curated row.
     """
 
-    source: OGSISrcKey
+    source: FacilitySrcKey
     source_id: int
     value: Any
     priority: int
     is_override: bool = False
 
 
-class OGFieldResource(Resource[int, OGFieldSource]):
-    provenance: dict[str, tuple[Any, OGSISrcKey, int] | None] = Field(
+class FacilityResource(Resource[int, FacilitySource]):
+    provenance: dict[str, tuple[Any, FacilitySrcKey, int] | None] = Field(
         default_factory=dict
     )
-    view: OilGasFieldBase | None = None
+    view: WasteFacilityBase | None = None
 
 
-class OGFieldResourceView(Resource[int, OGFieldSourceView]):
-    provenance: dict[str, tuple[Any, OGSISrcKey, int] | None] = Field(
+class FacilityResourceView(Resource[int, FacilitySourceView]):
+    provenance: dict[str, tuple[Any, FacilitySrcKey, int] | None] = Field(
         default_factory=dict
     )
-    view: OilGasFieldBase | None = None
+    view: WasteFacilityBase | None = None

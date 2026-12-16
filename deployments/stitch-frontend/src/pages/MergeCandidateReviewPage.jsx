@@ -21,7 +21,7 @@ import {
   useReviewMergeCandidate,
 } from "../hooks/useResources";
 
-const ENDPOINT = "oil-gas-fields";
+const ENDPOINT = "facilities";
 // Tailwind's md breakpoint, where the queue moves beside the decision panel
 // (the md: grid classes in the page layout below).
 const TWO_COLUMN_LAYOUT_QUERY = "(min-width: 48rem)";
@@ -138,7 +138,7 @@ function QueueSearch({ q, onSearch }) {
           type="search"
           value={searchText}
           onChange={handleChange}
-          placeholder="Name, basin or ID"
+          placeholder="Name, operator or ID"
           aria-label="Search candidates"
           className="w-full pr-9"
         />

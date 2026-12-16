@@ -12,6 +12,8 @@ from stitch.api.auth import (
     Auth0AuthProvider,
     AuthProvider,
     AuthSettings,
+    DEMO_HIDE_SOURCES_HEADER,
+    DevAuthProvider,
     StaticAuthProvider,
     TokenClaims,
     check_permissions,
@@ -81,9 +83,9 @@ def test_startup_fails_when_auth_disabled_in_production():
     ("granted", "required", "allowed"),
     [
         ({RESOURCE_READ, RESOURCE_WRITE}, [RESOURCE_READ, RESOURCE_WRITE], True),
-        ({"source:read:wm"}, [SOURCE_READ_ANY], True),
+        ({"source:read:lmop"}, [SOURCE_READ_ANY], True),
         ({RESOURCE_READ}, [SOURCE_READ_ANY], False),
-        ({SOURCE_READ_ANY}, ["source:read:wm"], False),
+        ({SOURCE_READ_ANY}, ["source:read:lmop"], False),
     ],
 )
 def test_check_permissions(granted, required, allowed):
@@ -122,7 +124,7 @@ async def test_auth0_provider_maps_claims(monkeypatch, identity, email):
         "sub": "auth0|1",
         "name": "U",
         "permissions": [RESOURCE_READ],
-        "scope": "openid source:read:wm",
+        "scope": "openid source:read:lmop",
         **identity,
     }
     provider = _auth0_provider(monkeypatch, raw)
@@ -178,8 +180,8 @@ def test_licensed_sources_keeps_only_known_source_reads():
         sub="test|user",
         permissions=frozenset(
             {
-                "source:read:gem",
-                "source:read:wm",
+                "source:read:osm",
+                "source:read:lmop",
                 "source:read:bogus",
                 SOURCE_READ_ANY,
                 SOURCE_WRITE,
@@ -187,7 +189,7 @@ def test_licensed_sources_keeps_only_known_source_reads():
             }
         ),
     )
-    assert licensed_sources(claims) == {"gem", "wm"}
+    assert licensed_sources(claims) == {"osm", "lmop"}
 
 
 @pytest.mark.anyio
@@ -209,3 +211,45 @@ async def test_auth_me(client, grant):
             "raw": {},
         },
     }
+
+
+def _dev_request(hide_sources: str | None) -> Request:
+    headers = []
+    if hide_sources is not None:
+        headers.append((b"x-stitch-demo-hide-sources", hide_sources.encode()))
+    return Request({"type": "http", "headers": headers})
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("header", "hidden"),
+    [
+        (None, set()),
+        ("", set()),
+        ("lmop", {"lmop"}),
+        ("waste_atlas", {"waste_atlas"}),
+        (" lmop , waste_atlas ", {"lmop", "waste_atlas"}),
+    ],
+)
+async def test_dev_provider_hides_requested_restricted_sources(header, hidden):
+    provider = _build_provider(Settings(auth_disabled=True, environment="dev"))
+    assert isinstance(provider, DevAuthProvider)
+
+    claims = await provider.authenticate(_dev_request(header))
+
+    assert claims.permissions == ALL_PERMISSIONS - {
+        f"source:read:{key}" for key in hidden
+    }
+    assert licensed_sources(claims).isdisjoint(hidden)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("header", ["ghgrp", "lmop,nonsense"])
+async def test_dev_provider_rejects_hiding_anything_but_restricted_sources(header):
+    provider = _build_provider(Settings(auth_disabled=True, environment="dev"))
+
+    with pytest.raises(HTTPException) as exc_info:
+        await provider.authenticate(_dev_request(header))
+
+    assert exc_info.value.status_code == 400
+    assert DEMO_HIDE_SOURCES_HEADER in exc_info.value.detail

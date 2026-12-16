@@ -12,22 +12,19 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 from stitch.ogsi.model import (
-    ALBSource,
-    BCSource,
-    CCRSource,
-    GemSource,
+    GHGRPSource,
     LLMSource,
-    NORSource,
-    OGSISrcKey,
-    RMISource,
-    WoodMacSource,
-    OGFieldSource,
-    OGFieldResource,
+    LMOPSource,
+    OSMSource,
+    WasteAtlasSource,
+    FacilitySrcKey,
+    FacilitySource,
+    FacilityResource,
     SourceRecord,
 )
 from datetime import UTC, datetime
 
-from .factories import OGFieldBaseFactory, ResourceFactory
+from .factories import FacilityBaseFactory, ResourceFactory
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -46,7 +43,7 @@ def make_source_record(
 
 def make_source_model(
     *,
-    source: OGSISrcKey,
+    source: FacilitySrcKey,
     created_by_id: int,
     source_record: dict[str, Any] | None = None,
     **attrs: Any,
@@ -56,10 +53,10 @@ def make_source_model(
     Mirrors how the app persists a source record: identity/raw payload on the
     header, each non-null attribute as a typed row in the long values table.
     """
-    from stitch.api.db.model import OilGasFieldSourceModel
+    from stitch.api.db.model import FacilitySourceModel
     from stitch.api.db.model.oil_gas_field_source_value import (
         ATTRIBUTE_NAMES,
-        OilGasFieldSourceValueModel,
+        FacilitySourceValueModel,
     )
 
     if source_record is None:
@@ -68,14 +65,14 @@ def make_source_model(
             mode="json"
         )
 
-    model = OilGasFieldSourceModel(
+    model = FacilitySourceModel(
         source=source,
         source_record=source_record,
         created_by_id=created_by_id,
         last_updated_by_id=created_by_id,
     )
     model.values = [
-        OilGasFieldSourceValueModel.from_attribute(colname, value)
+        FacilitySourceValueModel.from_attribute(colname, value)
         for colname, value in attrs.items()
         if colname in ATTRIBUTE_NAMES and value is not None and value != ""
     ]
@@ -83,11 +80,11 @@ def make_source_model(
 
 
 def make_source(
-    fact: OGFieldBaseFactory,
+    fact: FacilityBaseFactory,
     managed: bool = True,
-    source: OGSISrcKey = "gem",
+    source: FacilitySrcKey = "osm",
     **kwargs: Any,
-) -> OGFieldSource:
+) -> FacilitySource:
     base = fact.build()
     id_ = fact.__random__.randint(1, 100) if managed else None
     src_str = f"{source.upper()} Source name"
@@ -106,28 +103,22 @@ def make_source(
     match source:
         case "llm":
             return LLMSource(**kwargs)
-        case "rmi":
-            return RMISource(**kwargs)
-        case "wm":
-            return WoodMacSource(**kwargs)
-        case "gem":
-            return GemSource(**kwargs)
-        case "ccr":
-            return CCRSource(**kwargs)
-        case "alb":
-            return ALBSource(**kwargs)
-        case "bc":
-            return BCSource(**kwargs)
-        case "nor":
-            return NORSource(**kwargs)
+        case "ghgrp":
+            return GHGRPSource(**kwargs)
+        case "lmop":
+            return LMOPSource(**kwargs)
+        case "osm":
+            return OSMSource(**kwargs)
+        case "waste_atlas":
+            return WasteAtlasSource(**kwargs)
 
 
 def make_resource(
     *,
     fact: ResourceFactory,
-    base_fact: OGFieldBaseFactory,
+    base_fact: FacilityBaseFactory,
     empty: bool = False,
-    sources: list[tuple[OGSISrcKey, bool]] | None = None,
+    sources: list[tuple[FacilitySrcKey, bool]] | None = None,
     **kwargs: Any,
 ):
     if sources is None:
@@ -151,16 +142,16 @@ def make_create_resource(
     *,
     name: str | None = None,
     factory: ResourceFactory,
-    base_factory: OGFieldBaseFactory,
-    sources: list[tuple[OGSISrcKey, bool]] | None = None,
-) -> OGFieldResource:
+    base_factory: FacilityBaseFactory,
+    sources: list[tuple[FacilitySrcKey, bool]] | None = None,
+) -> FacilityResource:
     """Create a minimal Resource payload for creation tests."""
     _mk_src = partial(make_source, fact=base_factory)
     if sources is None:
-        sources = [("gem", False)]
+        sources = [("osm", False)]
     source_data = [_mk_src(managed=mgd, source=sk) for sk, mgd in sources]
     if name:
-        src = _mk_src(managed=False, source="rmi")
+        src = _mk_src(managed=False, source="ghgrp")
         src.name = name
         source_data.append(src)
 
@@ -178,9 +169,9 @@ def make_create_resource(
 def make_empty_resource(
     *,
     factory: ResourceFactory,
-    base_factory: OGFieldBaseFactory,
-    sources: list[tuple[OGSISrcKey, bool]] = [],
-) -> OGFieldResource:
+    base_factory: FacilityBaseFactory,
+    sources: list[tuple[FacilitySrcKey, bool]] = [],
+) -> FacilityResource:
     """Alias for make_create_resource() kept for readability."""
     return make_resource(
         fact=factory, base_fact=base_factory, empty=True, sources=sources

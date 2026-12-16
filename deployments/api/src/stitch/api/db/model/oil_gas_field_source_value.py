@@ -1,10 +1,11 @@
-"""Long (EAV) storage for OG field source attributes.
+"""Long (EAV) storage for waste facility source attributes.
 
 Each coalesced attribute of a source record is stored as one row here, instead
-of as a column on a wide ``oil_gas_field_sources`` table. The value lives in one
-of three typed columns (``value_text`` / ``value_num`` / ``value_json``) chosen
+of as a column on a wide ``facility_sources`` table. The value lives in one
+of four typed columns (``value_text`` / ``value_num`` / ``value_bool`` /
+``value_json``) chosen
 by ``ATTRIBUTE_KINDS`` -- the single source of truth mapping each
-``OilGasFieldBase`` field to its physical storage. Typed columns keep Postgres's
+``WasteFacilityBase`` field to its physical storage. Typed columns keep Postgres's
 own type system doing exact-match, substring, and numerically-correct ordering
 without per-query casts.
 """
@@ -15,6 +16,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     ForeignKey,
     Index,
@@ -23,7 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model.og_field import WasteFacilityBase
 
 from .common import Base
 from .types import PORTABLE_BIGINT, PORTABLE_FLOAT, PORTABLE_JSON_NULL
@@ -33,43 +35,48 @@ class ValueKind(StrEnum):
     TEXT = "text"
     INT = "int"
     FLOAT = "float"
+    BOOL = "bool"
     JSON = "json"
 
 
 # Single source of truth: which physical value column backs each coalesced
-# attribute of ``OilGasFieldBase`` and how to materialize it back to Python.
+# attribute of ``WasteFacilityBase`` and how to materialize it back to Python.
 ATTRIBUTE_KINDS: dict[str, ValueKind] = {
     "name": ValueKind.TEXT,
+    "name_translated": ValueKind.TEXT,
     "country": ValueKind.TEXT,
-    "name_local": ValueKind.TEXT,
-    "state_province": ValueKind.TEXT,
-    "region": ValueKind.TEXT,
-    "basin": ValueKind.TEXT,
-    "reservoir_formation": ValueKind.TEXT,
-    "location_type": ValueKind.TEXT,
-    "production_conventionality": ValueKind.TEXT,
-    "primary_hydrocarbon_group": ValueKind.TEXT,
-    "field_status": ValueKind.TEXT,
+    "operator": ValueKind.TEXT,
+    "owner": ValueKind.TEXT,
+    "facility_type": ValueKind.TEXT,
+    "facility_status": ValueKind.TEXT,
+    "waste_depth": ValueKind.TEXT,
     "latitude": ValueKind.FLOAT,
     "longitude": ValueKind.FLOAT,
-    "discovery_year": ValueKind.INT,
-    "production_start_year": ValueKind.INT,
-    "fid_year": ValueKind.INT,
-    "owners": ValueKind.JSON,
-    "operators": ValueKind.JSON,
+    "year": ValueKind.INT,
+    "opening_year": ValueKind.INT,
+    "closing_year": ValueKind.INT,
+    "area_square_meters": ValueKind.FLOAT,
+    "annual_incoming_waste_metric_tonnes": ValueKind.FLOAT,
+    "waste_in_place_metric_tonnes": ValueKind.FLOAT,
+    "ch4_emissions_metric_tonnes": ValueKind.FLOAT,
+    "gccs_collection_efficiency": ValueKind.FLOAT,
+    "is_location_exact": ValueKind.BOOL,
+    "is_year_exact": ValueKind.BOOL,
+    "has_landfill_gas_collection": ValueKind.BOOL,
+    "has_cover": ValueKind.BOOL,
 }
 
 # Fail fast if the registry drifts from the entity it mirrors. Use an explicit
 # raise (not assert) so the check survives `python -O`.
-if set(ATTRIBUTE_KINDS) != set(OilGasFieldBase.model_fields):
+if set(ATTRIBUTE_KINDS) != set(WasteFacilityBase.model_fields):
     raise RuntimeError(
-        "ATTRIBUTE_KINDS out of sync with OilGasFieldBase fields: "
-        f"{set(ATTRIBUTE_KINDS) ^ set(OilGasFieldBase.model_fields)}"
+        "ATTRIBUTE_KINDS out of sync with WasteFacilityBase fields: "
+        f"{set(ATTRIBUTE_KINDS) ^ set(WasteFacilityBase.model_fields)}"
     )
 
 ATTRIBUTE_NAMES: tuple[str, ...] = tuple(ATTRIBUTE_KINDS)
 
-# Attributes stored as JSON (owners/operators) -- emitted as text by the list
+# Attributes stored as JSON (none for waste today; kept as a core capability) -- emitted as text by the list
 # coalescing pivot and deserialized in Python.
 JSON_ATTRIBUTE_NAMES: frozenset[str] = frozenset(
     name for name, kind in ATTRIBUTE_KINDS.items() if kind is ValueKind.JSON
@@ -83,6 +90,8 @@ def value_attr_for(colname: str) -> str:
     kind = ATTRIBUTE_KINDS[colname]
     if kind in _NUM_KINDS:
         return "value_num"
+    if kind is ValueKind.BOOL:
+        return "value_bool"
     if kind is ValueKind.JSON:
         return "value_json"
     return "value_text"
@@ -93,6 +102,7 @@ def materialize_value(
     *,
     value_text: Any,
     value_num: Any,
+    value_bool: Any,
     value_json: Any,
 ) -> Any:
     """Pick + coerce the Python value for ``colname`` from typed columns."""
@@ -101,27 +111,30 @@ def materialize_value(
         return None if value_num is None else int(value_num)
     if kind is ValueKind.FLOAT:
         return value_num
+    if kind is ValueKind.BOOL:
+        return value_bool
     if kind is ValueKind.JSON:
         return value_json
     return value_text
 
 
-class OilGasFieldSourceValueModel(Base):
+class FacilitySourceValueModel(Base):
     """A single (source-record, attribute) value in long form."""
 
-    __tablename__ = "oil_gas_field_source_values"
+    __tablename__ = "facility_source_values"
 
     id: Mapped[int] = mapped_column(
         PORTABLE_BIGINT, primary_key=True, autoincrement=True
     )
     source_pk: Mapped[int] = mapped_column(
         PORTABLE_BIGINT,
-        ForeignKey("oil_gas_field_sources.id", ondelete="CASCADE"),
+        ForeignKey("facility_sources.id", ondelete="CASCADE"),
         nullable=False,
     )
     colname: Mapped[str] = mapped_column(String(50), nullable=False)
     value_text: Mapped[str | None] = mapped_column(String, nullable=True)
     value_num: Mapped[float | None] = mapped_column(PORTABLE_FLOAT, nullable=True)
+    value_bool: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     value_json: Mapped[Any | None] = mapped_column(PORTABLE_JSON_NULL, nullable=True)
 
     __table_args__ = (
@@ -131,6 +144,7 @@ class OilGasFieldSourceValueModel(Base):
         CheckConstraint(
             "(CASE WHEN value_text IS NOT NULL THEN 1 ELSE 0 END"
             " + CASE WHEN value_num IS NOT NULL THEN 1 ELSE 0 END"
+            " + CASE WHEN value_bool IS NOT NULL THEN 1 ELSE 0 END"
             " + CASE WHEN value_json IS NOT NULL THEN 1 ELSE 0 END) = 1",
             name="ck_source_value_exactly_one",
         ),
@@ -153,11 +167,13 @@ class OilGasFieldSourceValueModel(Base):
     )
 
     @classmethod
-    def from_attribute(cls, colname: str, value: Any) -> OilGasFieldSourceValueModel:
+    def from_attribute(cls, colname: str, value: Any) -> FacilitySourceValueModel:
         """Build a value row for ``colname`` routing ``value`` to its column."""
         kind = ATTRIBUTE_KINDS[colname]
         if kind in _NUM_KINDS:
             return cls(colname=colname, value_num=value)
+        if kind is ValueKind.BOOL:
+            return cls(colname=colname, value_bool=value)
         if kind is ValueKind.JSON:
             return cls(colname=colname, value_json=value)
         return cls(colname=colname, value_text=value)
@@ -168,6 +184,7 @@ class OilGasFieldSourceValueModel(Base):
             self.colname,
             value_text=self.value_text,
             value_num=self.value_num,
+            value_bool=self.value_bool,
             value_json=self.value_json,
         )
 
@@ -176,6 +193,8 @@ class OilGasFieldSourceValueModel(Base):
         kind = ATTRIBUTE_KINDS[colname]
         if kind in _NUM_KINDS:
             return cls.value_num
+        if kind is ValueKind.BOOL:
+            return cls.value_bool
         if kind is ValueKind.JSON:
             return cls.value_json
         return cls.value_text

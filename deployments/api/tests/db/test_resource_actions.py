@@ -16,8 +16,8 @@ from stitch.api.db.errors import (
 from stitch.api.db.model import (
     MembershipModel,
     MembershipStatus,
-    OGFieldResourceSourcePriority,
-    OilGasFieldSourceValueModel,
+    FacilityResourceSourcePriority,
+    FacilitySourceValueModel,
     ResourceModel,
 )
 from stitch.api.db.read_model.permissions import (
@@ -29,15 +29,15 @@ from stitch.api.db.read_model.state import refresh_resource_states
 from stitch.api.entities import (
     FILTER_OPTION_FIELDS,
     MergeCandidateQueryParams,
-    OGFieldFilterParams,
-    OGFieldQueryParams,
+    FacilityFilterParams,
+    FacilityQueryParams,
     User,
 )
 from tests.factories import ResourceCreateFactory
 from tests.utils import make_source_model
 
 
-_QueryParams = OGFieldQueryParams
+_QueryParams = FacilityQueryParams
 
 # Callers hold exactly one of the read model's profiles: every public source,
 # plus any of the restricted ones (wm, ccr). Licensing tests hide a restricted
@@ -122,7 +122,7 @@ async def _override(
     """Insert one per-field override row for the (single) record of a source."""
     (pk,) = await _source_pks(session, rid, source_key)
     session.add(
-        OGFieldResourceSourcePriority.create(
+        FacilityResourceSourcePriority.create(
             created_by=user,
             resource_id=rid,
             source=source_key,
@@ -238,24 +238,24 @@ class TestGetResolvedResourceAction:
         # pass an implementation that only handles one extra level.
         session = seeded_integration_session
         j = await _create_resource_with_sources(
-            session, test_user, {"source": "gem", "name": "Root J", "country": "USA"}
+            session, test_user, {"source": "osm", "name": "Root J", "country": "USA"}
         )
         f = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "Mid F", "country": "USA"},
+            {"source": "osm", "name": "Mid F", "country": "USA"},
             repointed_to=j,
         )
         c = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "Mid C", "country": "USA"},
+            {"source": "osm", "name": "Mid C", "country": "USA"},
             repointed_to=f,
         )
         a = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "Leaf A", "country": "USA"},
+            {"source": "osm", "name": "Leaf A", "country": "USA"},
             repointed_to=c,
         )
 
@@ -274,7 +274,7 @@ class TestGetResolvedResourceAction:
     ):
         session = seeded_integration_session
         rid = await _create_resource_with_sources(
-            session, test_user, {"source": "gem", "name": "Live", "country": "USA"}
+            session, test_user, {"source": "osm", "name": "Live", "country": "USA"}
         )
 
         resolved = await resource_actions.get_resolved(session, rid)
@@ -306,12 +306,12 @@ class TestGetResolvedResourceAction:
         # ResourceNotFoundError that FastAPI turns into a 500.
         session = seeded_integration_session
         root_id = await _create_resource_with_sources(
-            session, test_user, {"source": "gem", "name": "Root", "country": "USA"}
+            session, test_user, {"source": "osm", "name": "Root", "country": "USA"}
         )
         old_id = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "Old", "country": "USA"},
+            {"source": "osm", "name": "Old", "country": "USA"},
             repointed_to=root_id,
         )
 
@@ -400,22 +400,22 @@ class TestResourceQueryAction:
         """``params.source`` is ignored: resources are not source-gated.
 
         The universe is membership-derived (only licensing narrows it), so a
-        ``source=['gem']`` filter does not exclude resources lacking a gem
+        ``source=['osm']`` filter does not exclude resources lacking a gem
         membership, and coalescing still resolves the full-priority winner.
         """
         included_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "name": "RMI Name", "country": "USA"},
-            {"source": "gem", "name": "GEM Name", "country": "USA"},
+            {"source": "ghgrp", "name": "RMI Name", "country": "USA"},
+            {"source": "osm", "name": "GEM Name", "country": "USA"},
         )
         only_rmi_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "name": "Only RMI", "country": "USA"},
+            {"source": "ghgrp", "name": "Only RMI", "country": "USA"},
         )
 
-        params = _QueryParams(source=["gem"], page=1, page_size=10)
+        params = _QueryParams(source=["osm"], page=1, page_size=10)
         items, total = await resource_actions.query(seeded_integration_session, params)
 
         # Both resources appear -- source is not a resource-level filter.
@@ -425,7 +425,7 @@ class TestResourceQueryAction:
         # The rmi+gem resource still coalesces the rmi-priority winner.
         included = next(item for item in items if item.id == included_id)
         assert included.data.name == "RMI Name"
-        assert included.provenance["name"] == "rmi"
+        assert included.provenance["name"] == "ghgrp"
 
     @pytest.mark.anyio
     async def test_no_redaction_uses_priority_coalesced_scalar_fields(
@@ -436,19 +436,19 @@ class TestResourceQueryAction:
         resource_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "name": "RMI Name", "country": None},
+            {"source": "ghgrp", "name": "RMI Name", "country": None},
             {
-                "source": "gem",
+                "source": "osm",
                 "name": "GEM Name",
                 "country": "CAN",
-                "basin": "GEM Basin",
+                "operator": "GEM Basin",
             },
             {
-                "source": "wm",
+                "source": "lmop",
                 "name": "WM Name",
                 "country": "USA",
-                "basin": "WM Basin",
-                "reservoir_formation": "WM Formation",
+                "operator": "WM Basin",
+                "owner": "WM Owner",
             },
         )
 
@@ -458,13 +458,13 @@ class TestResourceQueryAction:
         assert total == 1
         assert [item.id for item in items] == [resource_id]
         assert items[0].data.name == "RMI Name"
-        assert items[0].provenance["name"] == "rmi"
+        assert items[0].provenance["name"] == "ghgrp"
         assert items[0].data.country == "USA"
-        assert items[0].provenance["country"] == "wm"
-        assert items[0].data.basin == "WM Basin"
-        assert items[0].provenance["basin"] == "wm"
-        assert items[0].data.reservoir_formation == "WM Formation"
-        assert items[0].provenance["reservoir_formation"] == "wm"
+        assert items[0].provenance["country"] == "lmop"
+        assert items[0].data.operator == "WM Basin"
+        assert items[0].provenance["operator"] == "lmop"
+        assert items[0].data.owner == "WM Owner"
+        assert items[0].provenance["owner"] == "lmop"
 
     @pytest.mark.anyio
     async def test_empty_string_value_loses_to_lower_priority_nonempty(
@@ -472,18 +472,18 @@ class TestResourceQueryAction:
         seeded_integration_session: AsyncSession,
         test_user: User,
     ):
-        # Highest-priority source (rmi) supplies an empty-string basin. It is
+        # Highest-priority source (rmi) supplies an empty-string operator. It is
         # dropped on write (empty == unset), so it never becomes a value row and
         # coalescing falls through to the lower-priority non-empty value.
         resource_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "name": "RMI Name", "country": "USA", "basin": ""},
+            {"source": "ghgrp", "name": "RMI Name", "country": "USA", "operator": ""},
             {
-                "source": "gem",
+                "source": "osm",
                 "name": "GEM Name",
                 "country": "USA",
-                "basin": "GEM Basin",
+                "operator": "GEM Basin",
             },
         )
 
@@ -491,15 +491,15 @@ class TestResourceQueryAction:
         items, total = await resource_actions.query(seeded_integration_session, params)
 
         assert total == 1
-        assert items[0].data.basin == "GEM Basin"
-        assert items[0].provenance["basin"] == "gem"
+        assert items[0].data.operator == "GEM Basin"
+        assert items[0].provenance["operator"] == "osm"
 
         # The empty value was never persisted, so the all-sources view lists
         # only gem and its winner-first order agrees with the coalesced winner.
         values = await resource_actions.field_source_values(
-            seeded_integration_session, resource_id, "basin"
+            seeded_integration_session, resource_id, "operator"
         )
-        assert [v.source for v in values] == ["gem"]
+        assert [v.source for v in values] == ["osm"]
 
     @pytest.mark.anyio
     async def test_empty_string_value_row_rejected_by_db_constraint(
@@ -510,135 +510,18 @@ class TestResourceQueryAction:
         # Defense in depth: even if a caller bypasses the write-path skip, the
         # DB refuses to persist an empty-string value row.
         source = make_source_model(
-            source="rmi", created_by_id=test_user.id, name="RMI Name"
+            source="ghgrp", created_by_id=test_user.id, name="RMI Name"
         )
         seeded_integration_session.add(source)
         await seeded_integration_session.flush()
 
-        empty = OilGasFieldSourceValueModel.from_attribute("basin", "")
+        empty = FacilitySourceValueModel.from_attribute("operator", "")
         empty.source_pk = source.id
         seeded_integration_session.add(empty)
 
         with pytest.raises(IntegrityError):
             await seeded_integration_session.flush()
         await seeded_integration_session.rollback()
-
-    @pytest.mark.anyio
-    async def test_no_redaction_uses_priority_coalesced_owner_operator_lists(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        resource_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {
-                "source": "rmi",
-                "name": "RMI Name",
-                "country": "USA",
-                "owners": [{"name": "RMI Owner", "stake": 55.0}],
-                "operators": [{"name": "RMI Operator", "stake": 100.0}],
-            },
-            {
-                "source": "gem",
-                "name": "GEM Name",
-                "country": "USA",
-                "owners": [{"name": "GEM Owner", "stake": 45.0}],
-                "operators": [{"name": "GEM Operator", "stake": 100.0}],
-            },
-        )
-
-        params = _QueryParams(page=1, page_size=10)
-        items, total = await resource_actions.query(seeded_integration_session, params)
-
-        assert total == 1
-        assert [item.id for item in items] == [resource_id]
-        assert items[0].data.owners is not None
-        assert [(owner.name, owner.stake) for owner in items[0].data.owners] == [
-            ("RMI Owner", 55.0)
-        ]
-        assert items[0].provenance["owners"] == "rmi"
-        assert items[0].data.operators is not None
-        assert [
-            (operator.name, operator.stake) for operator in items[0].data.operators
-        ] == [("RMI Operator", 100.0)]
-        assert items[0].provenance["operators"] == "rmi"
-
-    @pytest.mark.anyio
-    async def test_null_owner_operator_lists_fall_through_to_lower_priority_source(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        resource_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {
-                "source": "rmi",
-                "name": "RMI Name",
-                "country": "USA",
-                "owners": None,
-                "operators": None,
-            },
-            {
-                "source": "gem",
-                "name": "GEM Name",
-                "country": "USA",
-                "owners": [{"name": "GEM Owner", "stake": 45.0}],
-                "operators": [{"name": "GEM Operator", "stake": 100.0}],
-            },
-        )
-
-        params = _QueryParams(page=1, page_size=10)
-        items, total = await resource_actions.query(seeded_integration_session, params)
-
-        assert total == 1
-        assert [item.id for item in items] == [resource_id]
-        assert items[0].data.owners is not None
-        assert [(owner.name, owner.stake) for owner in items[0].data.owners] == [
-            ("GEM Owner", 45.0)
-        ]
-        assert items[0].provenance["owners"] == "gem"
-        assert items[0].data.operators is not None
-        assert [
-            (operator.name, operator.stake) for operator in items[0].data.operators
-        ] == [("GEM Operator", 100.0)]
-        assert items[0].provenance["operators"] == "gem"
-
-    @pytest.mark.anyio
-    async def test_empty_owner_operator_lists_win_over_lower_priority_values(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        resource_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {
-                "source": "rmi",
-                "name": "RMI Name",
-                "country": "USA",
-                "owners": [],
-                "operators": [],
-            },
-            {
-                "source": "gem",
-                "name": "GEM Name",
-                "country": "USA",
-                "owners": [{"name": "GEM Owner", "stake": 45.0}],
-                "operators": [{"name": "GEM Operator", "stake": 100.0}],
-            },
-        )
-
-        params = _QueryParams(page=1, page_size=10)
-        items, total = await resource_actions.query(seeded_integration_session, params)
-
-        assert total == 1
-        assert [item.id for item in items] == [resource_id]
-        assert items[0].data.owners == []
-        assert items[0].provenance["owners"] == "rmi"
-        assert items[0].data.operators == []
-        assert items[0].provenance["operators"] == "rmi"
 
     @pytest.mark.anyio
     async def test_licensed_sources_none_returns_all(
@@ -650,8 +533,8 @@ class TestResourceQueryAction:
         resource_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "name": "RMI Name", "country": "USA"},
-            {"source": "gem", "name": "GEM Name", "country": "CAN"},
+            {"source": "ghgrp", "name": "RMI Name", "country": "USA"},
+            {"source": "osm", "name": "GEM Name", "country": "CAN"},
         )
 
         params = _QueryParams(page=1, page_size=10)
@@ -662,52 +545,7 @@ class TestResourceQueryAction:
         assert total == 1
         assert [item.id for item in items] == [resource_id]
         assert items[0].data.name == "RMI Name"
-        assert items[0].provenance["name"] == "rmi"
-
-    @pytest.mark.anyio
-    async def test_unlicensed_owner_operator_lists_fall_through_to_lower_priority_source(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        resource_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {
-                "source": "wm",
-                "name": "WM Name",
-                "country": "USA",
-                "owners": [{"name": "WM Owner", "stake": 55.0}],
-                "operators": [{"name": "WM Operator", "stake": 100.0}],
-            },
-            {
-                "source": "gem",
-                "name": "GEM Name",
-                "country": "USA",
-                "owners": [{"name": "GEM Owner", "stake": 45.0}],
-                "operators": [{"name": "GEM Operator", "stake": 100.0}],
-            },
-        )
-
-        params = _QueryParams(page=1, page_size=10)
-        items, total = await resource_actions.query(
-            seeded_integration_session,
-            params,
-            licensed_sources=_PUBLIC,
-        )
-
-        assert total == 1
-        assert [item.id for item in items] == [resource_id]
-        assert items[0].data.owners is not None
-        assert [(owner.name, owner.stake) for owner in items[0].data.owners] == [
-            ("GEM Owner", 45.0)
-        ]
-        assert items[0].provenance["owners"] == "gem"
-        assert items[0].data.operators is not None
-        assert [
-            (operator.name, operator.stake) for operator in items[0].data.operators
-        ] == [("GEM Operator", 100.0)]
-        assert items[0].provenance["operators"] == "gem"
+        assert items[0].provenance["name"] == "ghgrp"
 
     @pytest.mark.anyio
     async def test_unlicensed_source_falls_through_to_lower_priority_source(
@@ -718,7 +556,7 @@ class TestResourceQueryAction:
         resource_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "name": "WoodMac Name", "country": "USA"},
+            {"source": "lmop", "name": "WoodMac Name", "country": "USA"},
             {"source": "llm", "name": "LLM Name", "country": "USA"},
         )
 
@@ -748,17 +586,17 @@ class TestResourceUniverseAndNarrowing:
         gem_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Gem", "country": "USA"},
+            {"source": "osm", "name": "Gem", "country": "USA"},
         )
         wm_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "name": "WM", "country": "USA"},
+            {"source": "lmop", "name": "WM", "country": "USA"},
         )
         rmi_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "name": "RMI", "country": "USA"},
+            {"source": "ghgrp", "name": "RMI", "country": "USA"},
         )
 
         # A source filter naming a key none of them have still returns all three.
@@ -768,7 +606,7 @@ class TestResourceUniverseAndNarrowing:
         assert {item.id for item in items} == {gem_id, wm_id, rmi_id}
 
         # An explicit subset is equally ignored.
-        params = _QueryParams(source=["gem"], page=1, page_size=10)
+        params = _QueryParams(source=["osm"], page=1, page_size=10)
         _, total = await resource_actions.query(seeded_integration_session, params)
         assert total == 3
 
@@ -786,7 +624,7 @@ class TestResourceUniverseAndNarrowing:
         resource_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem"},
+            {"source": "osm"},
         )
 
         params = _QueryParams(page=1, page_size=10)
@@ -804,24 +642,24 @@ class TestResourceUniverseAndNarrowing:
         seeded_integration_session: AsyncSession,
         test_user: User,
     ):
-        """basin filter proves basin is pivoted and filtered on coalesced values."""
+        """operator filter proves operator is pivoted and filtered on coalesced values."""
         permian_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "A", "country": "USA", "basin": "Permian"},
+            {"source": "osm", "name": "A", "country": "USA", "operator": "Permian"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "B", "country": "USA", "basin": "Neuquen"},
+            {"source": "osm", "name": "B", "country": "USA", "operator": "Neuquen"},
         )
 
-        params = _QueryParams(basin=["Permian"], page=1, page_size=10)
+        params = _QueryParams(operator=["Permian"], page=1, page_size=10)
         items, total = await resource_actions.query(seeded_integration_session, params)
 
         assert total == 1
         assert [item.id for item in items] == [permian_id]
-        assert items[0].data.basin == "Permian"
+        assert items[0].data.operator == "Permian"
 
     @pytest.mark.anyio
     async def test_filter_by_multiple_countries_returns_all_of_them(
@@ -833,17 +671,17 @@ class TestResourceUniverseAndNarrowing:
         nor_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "N", "country": "NOR", "basin": "North Sea"},
+            {"source": "osm", "name": "N", "country": "NOR", "operator": "North Sea"},
         )
         sau_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "S", "country": "SAU", "basin": "Arabian"},
+            {"source": "osm", "name": "S", "country": "SAU", "operator": "Arabian"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "U", "country": "USA", "basin": "Permian"},
+            {"source": "osm", "name": "U", "country": "USA", "operator": "Permian"},
         )
 
         params = _QueryParams(country=["NOR", "SAU"], page=1, page_size=10)
@@ -862,7 +700,7 @@ class TestResourceUniverseAndNarrowing:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "N", "country": "NOR"},
+            {"source": "osm", "name": "N", "country": "NOR"},
         )
 
         params = _QueryParams(country=[], page=1, page_size=10)
@@ -876,31 +714,31 @@ class TestResourceUniverseAndNarrowing:
         seeded_integration_session: AsyncSession,
         test_user: User,
     ):
-        """discovery_year sorts numerically (from value_num) with NULLs last."""
+        """opening_year sorts numerically (from value_num) with NULLs last."""
         y2000 = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "C", "country": "USA", "discovery_year": 2000},
+            {"source": "osm", "name": "C", "country": "USA", "opening_year": 2000},
         )
         y1990 = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "A", "country": "USA", "discovery_year": 1990},
+            {"source": "osm", "name": "A", "country": "USA", "opening_year": 1990},
         )
         ynull = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "B", "country": "USA"},
+            {"source": "osm", "name": "B", "country": "USA"},
         )
 
         params = _QueryParams(
-            sort_by="discovery_year", sort_order="asc", page=1, page_size=10
+            sort_by="opening_year", sort_order="asc", page=1, page_size=10
         )
         items, total = await resource_actions.query(seeded_integration_session, params)
 
         assert total == 3
         assert [item.id for item in items] == [y1990, y2000, ynull]
-        assert [item.data.discovery_year for item in items] == [1990, 2000, None]
+        assert [item.data.opening_year for item in items] == [1990, 2000, None]
 
     @pytest.mark.anyio
     async def test_empty_involved_returns_all_active_ordered_by_id(
@@ -913,7 +751,7 @@ class TestResourceUniverseAndNarrowing:
             await _create_resource_with_sources(
                 seeded_integration_session,
                 test_user,
-                {"source": "gem", "name": name, "country": "USA"},
+                {"source": "osm", "name": name, "country": "USA"},
             )
             for name in ["Zeta", "Alpha", "Mu"]
         ]
@@ -935,7 +773,7 @@ class TestResourceUniverseAndNarrowing:
             await _create_resource_with_sources(
                 seeded_integration_session,
                 test_user,
-                {"source": "gem", "name": name, "country": "USA"},
+                {"source": "osm", "name": name, "country": "USA"},
             )
             for name in ["A", "B", "C"]
         ]
@@ -970,7 +808,7 @@ class TestResourceUniverseAndNarrowing:
             await _create_resource_with_sources(
                 seeded_integration_session,
                 test_user,
-                {"source": "gem", "name": name, "country": "USA"},
+                {"source": "osm", "name": name, "country": "USA"},
             )
         sync_engine = seeded_integration_session.bind.sync_engine
 
@@ -1013,28 +851,28 @@ class TestResourceFilterOptionsAction:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": None},
-            {"source": "gem", "country": "CAN"},
+            {"source": "ghgrp", "country": None},
+            {"source": "osm", "country": "CAN"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": "USA"},
+            {"source": "ghgrp", "country": "USA"},
             {"source": "llm", "country": "GBR"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": ""},
+            {"source": "ghgrp", "country": ""},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": None},
+            {"source": "ghgrp", "country": None},
         )
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams()
+            seeded_integration_session, FacilityFilterParams()
         )
 
         assert options["country"] == ["CAN", "USA"]
@@ -1048,18 +886,18 @@ class TestResourceFilterOptionsAction:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "country": None},
-            {"source": "gem", "country": "CAN"},
+            {"source": "lmop", "country": None},
+            {"source": "osm", "country": "CAN"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "country": "USA"},
+            {"source": "lmop", "country": "USA"},
         )
 
         options = await resource_actions.filter_options(
             seeded_integration_session,
-            OGFieldFilterParams(),
+            FacilityFilterParams(),
             licensed_sources=_PUBLIC,
         )
 
@@ -1077,20 +915,20 @@ class TestResourceFilterOptionsAction:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "country": "USA"},
-            {"source": "gem", "country": "CAN"},
+            {"source": "lmop", "country": "USA"},
+            {"source": "osm", "country": "CAN"},
         )
 
         with_wm = await resource_actions.filter_options(
             seeded_integration_session,
-            OGFieldFilterParams(),
+            FacilityFilterParams(),
             licensed_sources=_PUBLIC_AND_WM,
         )
         assert with_wm["country"] == ["USA"]
 
         without_wm = await resource_actions.filter_options(
             seeded_integration_session,
-            OGFieldFilterParams(),
+            FacilityFilterParams(),
             licensed_sources=_PUBLIC,
         )
         assert without_wm["country"] == ["CAN"]
@@ -1104,12 +942,12 @@ class TestResourceFilterOptionsAction:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": "USA"},
+            {"source": "ghgrp", "country": "USA"},
         )
         inactive_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": "CAN"},
+            {"source": "ghgrp", "country": "CAN"},
         )
 
         inactive_membership = await seeded_integration_session.scalar(
@@ -1121,7 +959,7 @@ class TestResourceFilterOptionsAction:
         await refresh_resource_states(seeded_integration_session, [inactive_id])
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams()
+            seeded_integration_session, FacilityFilterParams()
         )
 
         assert options["country"] == ["USA"]
@@ -1135,17 +973,17 @@ class TestResourceFilterOptionsAction:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "rmi", "country": "USA"},
+            {"source": "ghgrp", "country": "USA"},
         )
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams()
+            seeded_integration_session, FacilityFilterParams()
         )
 
         assert set(options.keys()) == set(FILTER_OPTION_FIELDS)
         assert options["country"] == ["USA"]
-        assert options["field_status"] == []
-        assert options["basin"] == []
+        assert options["facility_status"] == []
+        assert options["operator"] == []
 
     @pytest.mark.anyio
     async def test_returns_each_field_from_one_pass(
@@ -1157,32 +995,32 @@ class TestResourceFilterOptionsAction:
             seeded_integration_session,
             test_user,
             {
-                "source": "rmi",
+                "source": "ghgrp",
                 "country": "USA",
-                "state_province": "Texas",
-                "basin": "Permian",
-                "region": "North America",
+                "owner": "Texas",
+                "operator": "Permian",
+                "facility_type": "Dumpsite",
             },
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
             {
-                "source": "gem",
+                "source": "osm",
                 "country": "CAN",
-                "state_province": "Alberta",
-                "basin": "Texas",
+                "owner": "Alberta",
+                "operator": "Texas",
             },
         )
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams()
+            seeded_integration_session, FacilityFilterParams()
         )
 
         assert options["country"] == ["CAN", "USA"]
-        assert options["state_province"] == ["Alberta", "Texas"]
-        assert options["basin"] == ["Permian", "Texas"]
-        assert options["region"] == ["North America"]
+        assert options["owner"] == ["Alberta", "Texas"]
+        assert options["operator"] == ["Permian", "Texas"]
+        assert options["facility_type"] == ["Dumpsite"]
 
     @pytest.mark.anyio
     async def test_only_unlicensed_selected_sources_still_return_resource(
@@ -1193,7 +1031,7 @@ class TestResourceFilterOptionsAction:
         resource_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "name": "Hidden Name", "country": "USA"},
+            {"source": "lmop", "name": "Hidden Name", "country": "USA"},
         )
 
         params = _QueryParams(page=1, page_size=10)
@@ -1207,12 +1045,12 @@ class TestResourceFilterOptionsAction:
         assert [item.id for item in items] == [resource_id]
         assert items[0].data.name is None
         assert items[0].data.country is None
-        assert items[0].data.owners is None
-        assert items[0].data.operators is None
+        assert items[0].data.owner is None
+        assert items[0].data.operator is None
         assert items[0].provenance["name"] is None
         assert items[0].provenance["country"] is None
-        assert items[0].provenance["owners"] is None
-        assert items[0].provenance["operators"] is None
+        assert items[0].provenance["owner"] is None
+        assert items[0].provenance["operator"] is None
 
     @pytest.mark.anyio
     async def test_filters_apply_to_final_coalesced_values_after_licensing(
@@ -1224,20 +1062,20 @@ class TestResourceFilterOptionsAction:
             seeded_integration_session,
             test_user,
             {
-                "source": "wm",
+                "source": "lmop",
                 "name": "State Test",
                 "country": "USA",
-                "state_province": "New Mexico",
+                "owner": "New Mexico",
             },
             {
-                "source": "gem",
+                "source": "osm",
                 "name": "State Test",
                 "country": "USA",
-                "state_province": "Texas",
+                "owner": "Texas",
             },
         )
 
-        params = _QueryParams(state_province=["Texas"], page=1, page_size=10)
+        params = _QueryParams(owner=["Texas"], page=1, page_size=10)
         items, total = await resource_actions.query(seeded_integration_session, params)
 
         assert total == 0
@@ -1251,8 +1089,8 @@ class TestResourceFilterOptionsAction:
 
         assert total == 1
         assert [item.id for item in items] == [resource_id]
-        assert items[0].data.state_province == "Texas"
-        assert items[0].provenance["state_province"] == "gem"
+        assert items[0].data.owner == "Texas"
+        assert items[0].provenance["owner"] == "osm"
 
     @pytest.mark.anyio
     async def test_count_is_after_licensed_coalesced_filter_before_pagination(
@@ -1263,18 +1101,18 @@ class TestResourceFilterOptionsAction:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "name": "Hidden", "country": "USA"},
-            {"source": "gem", "name": "Target Alpha", "country": "USA"},
+            {"source": "lmop", "name": "Hidden", "country": "USA"},
+            {"source": "osm", "name": "Target Alpha", "country": "USA"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Target Bravo", "country": "USA"},
+            {"source": "osm", "name": "Target Bravo", "country": "USA"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Other", "country": "USA"},
+            {"source": "osm", "name": "Other", "country": "USA"},
         )
 
         params = _QueryParams(q="Target", page=1, page_size=1)
@@ -1297,22 +1135,22 @@ class TestResourceFilterOptionsAction:
         null_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": None, "country": "USA"},
+            {"source": "osm", "name": None, "country": "USA"},
         )
         bravo_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Bravo", "country": "USA"},
+            {"source": "osm", "name": "Bravo", "country": "USA"},
         )
         alpha_one_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Alpha", "country": "USA"},
+            {"source": "osm", "name": "Alpha", "country": "USA"},
         )
         alpha_two_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Alpha", "country": "USA"},
+            {"source": "osm", "name": "Alpha", "country": "USA"},
         )
 
         params = _QueryParams(sort_by="name", page=1, page_size=10)
@@ -1335,12 +1173,12 @@ class TestResourceFilterOptionsAction:
         root_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Root", "country": "USA"},
+            {"source": "osm", "name": "Root", "country": "USA"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Repointed", "country": "USA"},
+            {"source": "osm", "name": "Repointed", "country": "USA"},
             repointed_to=root_id,
         )
 
@@ -1363,22 +1201,22 @@ class TestResourceFilterOptionsCascade:
             session,
             user,
             {
-                "source": "gem",
+                "source": "osm",
                 "name": "Canadian field",
                 "country": "CAN",
-                "state_province": "Alberta",
-                "basin": "Western Canadian",
+                "owner": "Alberta",
+                "operator": "Western Canadian",
             },
         )
         await _create_resource_with_sources(
             session,
             user,
             {
-                "source": "gem",
+                "source": "osm",
                 "name": "American field",
                 "country": "USA",
-                "state_province": "Alaska",
-                "basin": "North Slope",
+                "owner": "Alaska",
+                "operator": "North Slope",
             },
         )
 
@@ -1391,11 +1229,11 @@ class TestResourceFilterOptionsCascade:
         await self._seed_two_countries(seeded_integration_session, test_user)
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams(country=["CAN"])
+            seeded_integration_session, FacilityFilterParams(country=["CAN"])
         )
 
-        assert options["state_province"] == ["Alberta"]
-        assert options["basin"] == ["Western Canadian"]
+        assert options["owner"] == ["Alberta"]
+        assert options["operator"] == ["Western Canadian"]
 
     @pytest.mark.anyio
     async def test_state_province_narrows_country(
@@ -1408,7 +1246,7 @@ class TestResourceFilterOptionsCascade:
 
         options = await resource_actions.filter_options(
             seeded_integration_session,
-            OGFieldFilterParams(state_province=["Alberta"]),
+            FacilityFilterParams(owner=["Alberta"]),
         )
 
         assert options["country"] == ["CAN"]
@@ -1423,21 +1261,21 @@ class TestResourceFilterOptionsCascade:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "country": "CAN", "basin": "Williston"},
+            {"source": "osm", "country": "CAN", "operator": "Williston"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "country": "USA", "basin": "Williston"},
+            {"source": "osm", "country": "USA", "operator": "Williston"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "country": "NOR", "basin": "North Sea"},
+            {"source": "osm", "country": "NOR", "operator": "North Sea"},
         )
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams(basin=["Williston"])
+            seeded_integration_session, FacilityFilterParams(operator=["Williston"])
         )
 
         assert options["country"] == ["CAN", "USA"]
@@ -1457,7 +1295,7 @@ class TestResourceFilterOptionsCascade:
         await self._seed_two_countries(seeded_integration_session, test_user)
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams(country=["CAN"])
+            seeded_integration_session, FacilityFilterParams(country=["CAN"])
         )
 
         assert options["country"] == ["CAN"]
@@ -1473,10 +1311,10 @@ class TestResourceFilterOptionsCascade:
 
         options = await resource_actions.filter_options(
             seeded_integration_session,
-            OGFieldFilterParams(country=["CAN", "USA"]),
+            FacilityFilterParams(country=["CAN", "USA"]),
         )
 
-        assert options["state_province"] == ["Alaska", "Alberta"]
+        assert options["owner"] == ["Alaska", "Alberta"]
 
     @pytest.mark.anyio
     async def test_search_term_cascades_into_every_field(
@@ -1487,11 +1325,11 @@ class TestResourceFilterOptionsCascade:
         await self._seed_two_countries(seeded_integration_session, test_user)
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams(q="Canadian")
+            seeded_integration_session, FacilityFilterParams(q="Canadian")
         )
 
         assert options["country"] == ["CAN"]
-        assert options["state_province"] == ["Alberta"]
+        assert options["owner"] == ["Alberta"]
 
     @pytest.mark.anyio
     async def test_search_term_is_not_self_excluded(
@@ -1500,15 +1338,15 @@ class TestResourceFilterOptionsCascade:
         test_user: User,
     ):
         """``q`` is never a branch target, so it narrows even the fields it
-        matches on. ``basin`` is searchable, so a term matching only the Canadian
-        basin must still leave Basin showing that one value alone."""
+        matches on. ``operator`` is searchable, so a term matching only the Canadian
+        operator must still leave Basin showing that one value alone."""
         await self._seed_two_countries(seeded_integration_session, test_user)
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams(q="Western Canadian")
+            seeded_integration_session, FacilityFilterParams(q="Western Canadian")
         )
 
-        assert options["basin"] == ["Western Canadian"]
+        assert options["operator"] == ["Western Canadian"]
 
     @pytest.mark.anyio
     async def test_unfiltered_params_offer_every_value(
@@ -1520,11 +1358,11 @@ class TestResourceFilterOptionsCascade:
         await self._seed_two_countries(seeded_integration_session, test_user)
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams()
+            seeded_integration_session, FacilityFilterParams()
         )
 
         assert options["country"] == ["CAN", "USA"]
-        assert options["state_province"] == ["Alaska", "Alberta"]
+        assert options["owner"] == ["Alaska", "Alberta"]
 
     @pytest.mark.anyio
     async def test_excludes_repointed_resources(
@@ -1536,17 +1374,17 @@ class TestResourceFilterOptionsCascade:
         root_id = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "country": "USA"},
+            {"source": "osm", "country": "USA"},
         )
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "country": "CAN"},
+            {"source": "osm", "country": "CAN"},
             repointed_to=root_id,
         )
 
         options = await resource_actions.filter_options(
-            seeded_integration_session, OGFieldFilterParams()
+            seeded_integration_session, FacilityFilterParams()
         )
 
         assert options["country"] == ["USA"]
@@ -1561,16 +1399,16 @@ class TestResourceFilterOptionsCascade:
         await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "wm", "country": "USA", "basin": "Permian"},
+            {"source": "lmop", "country": "USA", "operator": "Permian"},
         )
 
         options = await resource_actions.filter_options(
             seeded_integration_session,
-            OGFieldFilterParams(country=["USA"]),
+            FacilityFilterParams(country=["USA"]),
             licensed_sources=_PUBLIC,
         )
 
-        assert options["basin"] == []
+        assert options["operator"] == []
         assert options["country"] == []
 
 
@@ -1582,8 +1420,8 @@ class TestResourcePriorityOverride:
         return await _create_resource_with_sources(
             session,
             user,
-            {"source": "gem", "name": "GEM Name", "country": "USA"},
-            {"source": "wm", "name": "WM Name", "country": "CAN"},
+            {"source": "osm", "name": "GEM Name", "country": "USA"},
+            {"source": "lmop", "name": "WM Name", "country": "CAN"},
         )
 
     @pytest.mark.anyio
@@ -1598,25 +1436,25 @@ class TestResourcePriorityOverride:
         # Default: wm wins.
         before = await resource_actions.get(session, rid)
         assert before.view.name == "WM Name"
-        assert before.provenance["name"][1] == "wm"
+        assert before.provenance["name"][1] == "lmop"
 
         # Override gem to top priority for the NAME field of THIS resource only.
-        await _override(session, test_user, rid, "gem", "name", priority=0)
+        await _override(session, test_user, rid, "osm", "name", priority=0)
 
         # Detail path reflects the override on name (value + provenance)...
         after = await resource_actions.get(session, rid)
         assert after.view.name == "GEM Name"
-        assert after.provenance["name"][1] == "gem"
+        assert after.provenance["name"][1] == "osm"
         # ...but country is a different field with no override, so it still
         # coalesces to wm -- overrides are per-field.
         assert after.view.country == "CAN"
-        assert after.provenance["country"][1] == "wm"
+        assert after.provenance["country"][1] == "lmop"
 
         # List path reflects it too.
         items, _ = await resource_actions.query(session, _QueryParams())
         item = next(i for i in items if i.id == rid)
         assert item.data.name == "GEM Name"
-        assert item.provenance["name"] == "gem"
+        assert item.provenance["name"] == "osm"
 
     @pytest.mark.anyio
     async def test_override_is_scoped_to_its_resource(
@@ -1628,7 +1466,7 @@ class TestResourcePriorityOverride:
         overridden = await self._seed(session, test_user)
         untouched = await self._seed(session, test_user)
 
-        await _override(session, test_user, overridden, "gem", "name", priority=0)
+        await _override(session, test_user, overridden, "osm", "name", priority=0)
 
         assert (await resource_actions.get(session, overridden)).view.name == "GEM Name"
         # The other resource keeps the default ranking.
@@ -1639,12 +1477,17 @@ class TestFieldSourceValues:
     """Per-field source-value listing, best-priority first."""
 
     async def _seed(self, session, user) -> int:
-        # wm(2) outranks gem(6) by default; llm has no state_province.
+        # wm(2) outranks gem(6) by default; llm has no owner.
         return await _create_resource_with_sources(
             session,
             user,
-            {"source": "gem", "name": "GEM Name", "country": "USA", "basin": "Alpha"},
-            {"source": "wm", "name": "WM Name", "country": "CAN", "basin": "Beta"},
+            {
+                "source": "osm",
+                "name": "GEM Name",
+                "country": "USA",
+                "operator": "Alpha",
+            },
+            {"source": "lmop", "name": "WM Name", "country": "CAN", "operator": "Beta"},
             {"source": "llm", "name": "LLM Name", "country": "GBR"},
         )
 
@@ -1661,8 +1504,8 @@ class TestFieldSourceValues:
 
         # wm(2) < gem(6) < llm(7): winner (wm) first, then in priority order.
         assert [(r.source, r.value) for r in rows] == [
-            ("wm", "WM Name"),
-            ("gem", "GEM Name"),
+            ("lmop", "WM Name"),
+            ("osm", "GEM Name"),
             ("llm", "LLM Name"),
         ]
         assert [r.priority for r in rows] == sorted(r.priority for r in rows)
@@ -1675,14 +1518,14 @@ class TestFieldSourceValues:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        await _override(session, test_user, rid, "gem", "basin", priority=0)
+        await _override(session, test_user, rid, "osm", "operator", priority=0)
 
-        rows = await resource_actions.field_source_values(session, rid, "basin")
+        rows = await resource_actions.field_source_values(session, rid, "operator")
 
-        # gem promoted above wm; llm has no basin so it is omitted.
+        # gem promoted above wm; llm has no operator so it is omitted.
         assert [(r.source, r.value) for r in rows] == [
-            ("gem", "Alpha"),
-            ("wm", "Beta"),
+            ("osm", "Alpha"),
+            ("lmop", "Beta"),
         ]
         # The curated row is flagged; the untouched one is not.
         assert [r.is_override for r in rows] == [True, False]
@@ -1698,9 +1541,7 @@ class TestFieldSourceValues:
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
 
-        rows = await resource_actions.field_source_values(
-            session, rid, "state_province"
-        )
+        rows = await resource_actions.field_source_values(session, rid, "owner")
 
         assert rows == []
 
@@ -1714,10 +1555,10 @@ class TestFieldSourceValues:
         rid = await self._seed(session, test_user)
 
         rows = await resource_actions.field_source_values(
-            session, rid, "name", licensed_sources=["gem"]
+            session, rid, "name", licensed_sources=["osm"]
         )
 
-        assert [r.source for r in rows] == ["gem"]
+        assert [r.source for r in rows] == ["osm"]
 
     @pytest.mark.anyio
     async def test_unknown_field_is_rejected(
@@ -1757,7 +1598,7 @@ class TestFieldSourceValues:
         old_id = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "Old Shell", "country": "USA"},
+            {"source": "osm", "name": "Old Shell", "country": "USA"},
             repointed_to=root_id,
         )
 
@@ -1768,19 +1609,19 @@ class TestFieldSourceValues:
             (r.source, r.value) for r in via_root
         ]
         # It resolves to the root's data, not the old shell's.
-        assert ("wm", "WM Name") in [(r.source, r.value) for r in via_old]
+        assert ("lmop", "WM Name") in [(r.source, r.value) for r in via_old]
 
 
 class TestSetFieldSourcePriority:
     """Write path: persist and enforce a curator's per-field source ordering."""
 
     async def _seed(self, session, user) -> int:
-        # wm(2) wins name & basin by default; gem(4) is second.
+        # wm(2) wins name & operator by default; gem(4) is second.
         return await _create_resource_with_sources(
             session,
             user,
-            {"source": "gem", "name": "GEM Name", "basin": "Alpha"},
-            {"source": "wm", "name": "WM Name", "basin": "Beta"},
+            {"source": "osm", "name": "GEM Name", "operator": "Alpha"},
+            {"source": "lmop", "name": "WM Name", "operator": "Beta"},
         )
 
     @pytest.mark.anyio
@@ -1789,8 +1630,8 @@ class TestSetFieldSourcePriority:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (gem_pk,) = await _source_pks(session, rid, "gem")
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (gem_pk,) = await _source_pks(session, rid, "osm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
 
         result = await resource_actions.set_field_source_priority(
             session, test_user, rid, "name", [gem_pk, wm_pk]
@@ -1798,8 +1639,8 @@ class TestSetFieldSourcePriority:
 
         # Returned ranking is winner-first and flags the curated rows.
         assert [(r.source, r.source_id) for r in result] == [
-            ("gem", gem_pk),
-            ("wm", wm_pk),
+            ("osm", gem_pk),
+            ("lmop", wm_pk),
         ]
         assert all(r.is_override for r in result)
 
@@ -1809,8 +1650,8 @@ class TestSetFieldSourcePriority:
         items, _ = await resource_actions.query(session, _QueryParams())
         assert next(i for i in items if i.id == rid).data.name == "GEM Name"
 
-        # basin was not curated -> still wm by default (per-field isolation).
-        assert detail.view.basin == "Beta"
+        # operator was not curated -> still wm by default (per-field isolation).
+        assert detail.view.operator == "Beta"
 
     @pytest.mark.anyio
     async def test_noop_when_order_unchanged_writes_nothing(
@@ -1818,8 +1659,8 @@ class TestSetFieldSourcePriority:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (gem_pk,) = await _source_pks(session, rid, "gem")
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (gem_pk,) = await _source_pks(session, rid, "osm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
 
         # wm, gem is already the default order -> no-op, no rows written.
         await resource_actions.set_field_source_priority(
@@ -1827,7 +1668,7 @@ class TestSetFieldSourcePriority:
         )
 
         count = await session.scalar(
-            select(func.count()).select_from(OGFieldResourceSourcePriority)
+            select(func.count()).select_from(FacilityResourceSourcePriority)
         )
         assert count == 0
 
@@ -1837,7 +1678,7 @@ class TestSetFieldSourcePriority:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
         with pytest.raises(InvalidActionError):
             await resource_actions.set_field_source_priority(
                 session, test_user, rid, "name", [wm_pk, wm_pk]
@@ -1849,7 +1690,7 @@ class TestSetFieldSourcePriority:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
         with pytest.raises(InvalidActionError):
             # gem omitted.
             await resource_actions.set_field_source_priority(
@@ -1862,8 +1703,8 @@ class TestSetFieldSourcePriority:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (gem_pk,) = await _source_pks(session, rid, "gem")
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (gem_pk,) = await _source_pks(session, rid, "osm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
         with pytest.raises(InvalidActionError):
             await resource_actions.set_field_source_priority(
                 session, test_user, rid, "name", [wm_pk, gem_pk, 9_999_999]
@@ -1900,7 +1741,7 @@ class TestSetFieldSourcePriority:
         repointed = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "X"},
+            {"source": "osm", "name": "X"},
             repointed_to=base,
         )
         with pytest.raises(ResourceIntegrityError):
@@ -1917,8 +1758,8 @@ class TestSetFieldSourcePriority:
         # the route's all-source-read requirement.
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (gem_pk,) = await _source_pks(session, rid, "gem")
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (gem_pk,) = await _source_pks(session, rid, "osm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
         with pytest.raises(InvalidActionError):
             await resource_actions.set_field_source_priority(
                 session,
@@ -1926,7 +1767,7 @@ class TestSetFieldSourcePriority:
                 rid,
                 "name",
                 [gem_pk, wm_pk],
-                licensed_sources={"gem", "wm"},  # not the full source set
+                licensed_sources={"osm", "lmop"},  # not the full source set
             )
 
     @pytest.mark.anyio
@@ -1935,8 +1776,8 @@ class TestSetFieldSourcePriority:
     ):
         session = seeded_integration_session
         rid = await self._seed(session, test_user)
-        (gem_pk,) = await _source_pks(session, rid, "gem")
-        (wm_pk,) = await _source_pks(session, rid, "wm")
+        (gem_pk,) = await _source_pks(session, rid, "osm")
+        (wm_pk,) = await _source_pks(session, rid, "lmop")
 
         await resource_actions.set_field_source_priority(
             session, test_user, rid, "name", [gem_pk, wm_pk]
@@ -1946,14 +1787,14 @@ class TestSetFieldSourcePriority:
         # lands in the default tier and ranks last -- even though rmi has the best
         # global default priority (1).
         rmi_pk = await _add_source(
-            session, test_user, rid, source="rmi", name="RMI Name"
+            session, test_user, rid, source="ghgrp", name="RMI Name"
         )
 
         rows = await resource_actions.field_source_values(session, rid, "name")
         assert [(r.source, r.source_id) for r in rows] == [
-            ("gem", gem_pk),
-            ("wm", wm_pk),
-            ("rmi", rmi_pk),
+            ("osm", gem_pk),
+            ("lmop", wm_pk),
+            ("ghgrp", rmi_pk),
         ]
         # The coalesced winner is still the curated gem, not the newer rmi.
         assert (await resource_actions.get(session, rid)).view.name == "GEM Name"
@@ -1983,8 +1824,8 @@ class TestResourceDetailCoalescing:
         rid = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "rmi", "name": "RMI First", "country": "USA"},
-            {"source": "rmi", "name": "RMI Second", "country": "CAN"},
+            {"source": "ghgrp", "name": "RMI First", "country": "USA"},
+            {"source": "ghgrp", "name": "RMI Second", "country": "CAN"},
         )
 
         result = await resource_actions.get(session, rid)
@@ -1992,7 +1833,7 @@ class TestResourceDetailCoalescing:
         assert result.view.name == "RMI First"
         assert result.view.country == "USA"
         assert result.provenance["name"][0] == "RMI First"
-        assert result.provenance["name"][1] == "rmi"
+        assert result.provenance["name"][1] == "ghgrp"
 
     @pytest.mark.anyio
     async def test_repointed_resource_with_active_membership_is_null_shell(
@@ -2009,12 +1850,12 @@ class TestResourceDetailCoalescing:
         root_id = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "rmi", "name": "Root", "country": "USA"},
+            {"source": "ghgrp", "name": "Root", "country": "USA"},
         )
         repointed_id = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "gem", "name": "Repointed Name", "country": "CAN"},
+            {"source": "osm", "name": "Repointed Name", "country": "CAN"},
             repointed_to=root_id,
         )
 
@@ -2041,55 +1882,17 @@ class TestResourceDetailCoalescing:
         rid = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "rmi", "name": "RMI Name", "country": "USA"},
-            {"source": "gem", "name": "GEM Name", "country": "CAN"},
+            {"source": "ghgrp", "name": "RMI Name", "country": "USA"},
+            {"source": "osm", "name": "GEM Name", "country": "CAN"},
         )
 
         result = await resource_actions.get(
-            session, rid, licensed_sources=frozenset({"gem", "wm", "llm"})
+            session, rid, licensed_sources=frozenset({"osm", "lmop", "llm"})
         )
 
         assert result.view.name == "GEM Name"
-        assert result.provenance["name"][1] == "gem"
-        assert {s.source for s in result.source_data} == {"gem"}
-
-    @pytest.mark.anyio
-    async def test_json_owners_operators_coalesced_in_detail(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        """JSON owners/operators materialize in the detail view with provenance."""
-        session = seeded_integration_session
-        rid = await _create_resource_with_sources(
-            session,
-            test_user,
-            {
-                "source": "rmi",
-                "name": "RMI Name",
-                "country": "USA",
-                "owners": [{"name": "RMI Owner", "stake": 55.0}],
-                "operators": [{"name": "RMI Operator", "stake": 100.0}],
-            },
-            {
-                "source": "gem",
-                "name": "GEM Name",
-                "country": "USA",
-                "owners": [{"name": "GEM Owner", "stake": 45.0}],
-                "operators": [{"name": "GEM Operator", "stake": 100.0}],
-            },
-        )
-
-        result = await resource_actions.get(session, rid)
-
-        assert result.view.owners is not None
-        assert [(o.name, o.stake) for o in result.view.owners] == [("RMI Owner", 55.0)]
-        assert result.provenance["owners"][1] == "rmi"
-        assert result.view.operators is not None
-        assert [(o.name, o.stake) for o in result.view.operators] == [
-            ("RMI Operator", 100.0)
-        ]
-        assert result.provenance["operators"][1] == "rmi"
+        assert result.provenance["name"][1] == "osm"
+        assert {s.source for s in result.source_data} == {"osm"}
 
     @pytest.mark.anyio
     async def test_detail_reconstructs_source_data_from_single_query(
@@ -2107,25 +1910,25 @@ class TestResourceDetailCoalescing:
         rid = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "rmi", "name": "RMI Name", "country": "USA"},
-            {"source": "gem", "name": "GEM Name", "basin": "GEM Basin"},
+            {"source": "ghgrp", "name": "RMI Name", "country": "USA"},
+            {"source": "osm", "name": "GEM Name", "operator": "GEM Basin"},
         )
 
         result = await resource_actions.get(session, rid)
 
-        # Winner view: rmi outranks gem for shared fields; gem fills basin.
+        # Winner view: rmi outranks gem for shared fields; gem fills operator.
         assert result.view.name == "RMI Name"
         assert result.view.country == "USA"
-        assert result.view.basin == "GEM Basin"
-        assert result.provenance["basin"][1] == "gem"
+        assert result.view.operator == "GEM Basin"
+        assert result.provenance["operator"][1] == "osm"
 
         # source_data: both sources, best-priority first, each with its own values.
-        assert [s.source for s in result.source_data] == ["rmi", "gem"]
+        assert [s.source for s in result.source_data] == ["ghgrp", "osm"]
         by_source = {s.source: s for s in result.source_data}
-        assert by_source["rmi"].name == "RMI Name"
-        assert by_source["rmi"].basin is None
-        assert by_source["gem"].basin == "GEM Basin"
-        assert by_source["gem"].country is None
+        assert by_source["ghgrp"].name == "RMI Name"
+        assert by_source["ghgrp"].operator is None
+        assert by_source["osm"].operator == "GEM Basin"
+        assert by_source["osm"].country is None
 
     @pytest.mark.anyio
     async def test_detail_hydration_round_trips_constant_in_source_count(
@@ -2142,14 +1945,14 @@ class TestResourceDetailCoalescing:
         one = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
-            {"source": "gem", "name": "Only GEM", "country": "USA"},
+            {"source": "osm", "name": "Only GEM", "country": "USA"},
         )
         many = await _create_resource_with_sources(
             seeded_integration_session,
             test_user,
             *[
                 {"source": src, "name": f"{src} Name", "country": "USA"}
-                for src in ("rmi", "gem", "wm", "llm")
+                for src in ("ghgrp", "osm", "lmop", "llm")
             ],
         )
         sync_engine = seeded_integration_session.bind.sync_engine
@@ -2184,11 +1987,11 @@ class TestBatchedSourceData:
         rid_a = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "rmi", "name": "A-RMI"},
-            {"source": "gem", "name": "A-GEM"},
+            {"source": "ghgrp", "name": "A-RMI"},
+            {"source": "osm", "name": "A-GEM"},
         )
         rid_b = await _create_resource_with_sources(
-            session, test_user, {"source": "wm", "name": "B-WM"}
+            session, test_user, {"source": "lmop", "name": "B-WM"}
         )
         empty = ResourceModel.create(created_by=test_user)
         session.add(empty)
@@ -2197,15 +2000,15 @@ class TestBatchedSourceData:
         by_id = await ResourceModel.source_data_by_resource_id(
             session, [rid_a, rid_b, empty.id]
         )
-        assert {s.source for s, _ in by_id[rid_a]} == {"rmi", "gem"}
-        assert {s.source for s, _ in by_id[rid_b]} == {"wm"}
+        assert {s.source for s, _ in by_id[rid_a]} == {"ghgrp", "osm"}
+        assert {s.source for s, _ in by_id[rid_b]} == {"lmop"}
         assert all(isinstance(prio, int) for _, prio in by_id[rid_a])
         assert by_id[empty.id] == []
 
         licensed = await ResourceModel.source_data_by_resource_id(
-            session, [rid_a], licensed_sources=frozenset({"gem"})
+            session, [rid_a], licensed_sources=frozenset({"osm"})
         )
-        assert {s.source for s, _ in licensed[rid_a]} == {"gem"}
+        assert {s.source for s, _ in licensed[rid_a]} == {"osm"}
 
 
 class TestCoalescingEngineParity:
@@ -2226,20 +2029,20 @@ class TestCoalescingEngineParity:
         rid = await _create_resource_with_sources(
             session,
             test_user,
-            {"source": "ccr", "name": "CCR Name", "country": "MEX"},
-            {"source": "wm", "name": "WM First", "country": "USA"},
-            {"source": "wm", "name": "WM Second", "country": "CAN"},
-            {"source": "gem", "name": "GEM Name", "country": "BRA"},
+            {"source": "waste_atlas", "name": "CCR Name", "country": "MEX"},
+            {"source": "lmop", "name": "WM First", "country": "USA"},
+            {"source": "lmop", "name": "WM Second", "country": "CAN"},
+            {"source": "osm", "name": "GEM Name", "country": "BRA"},
         )
         # Overrides for the NAME field: ccr first (it would win if licensed),
         # then both wm records in source_pk order (WM First < WM Second).
-        (ccr_pk,) = await _source_pks(session, rid, "ccr")
+        (ccr_pk,) = await _source_pks(session, rid, "waste_atlas")
         for priority, (source, pk) in enumerate(
-            [("ccr", ccr_pk)]
-            + [("wm", pk) for pk in await _source_pks(session, rid, "wm")]
+            [("waste_atlas", ccr_pk)]
+            + [("lmop", pk) for pk in await _source_pks(session, rid, "lmop")]
         ):
             session.add(
-                OGFieldResourceSourcePriority.create(
+                FacilityResourceSourcePriority.create(
                     created_by=test_user,
                     resource_id=rid,
                     source=source,
@@ -2259,7 +2062,7 @@ class TestCoalescingEngineParity:
         # Detail (Python) winner.
         detail = await resource_actions.get(session, rid, licensed_sources=licensed)
         assert detail.view.name == "WM First"
-        assert detail.provenance["name"][1] == "wm"
+        assert detail.provenance["name"][1] == "lmop"
 
         # List (read model): filtering on the detail winner's coalesced name must
         # return the resource, with the same value + provenance.
@@ -2284,7 +2087,7 @@ class TestMembershipUniqueness:
         rid_a = await _create_resource_with_sources(session, user)
         rid_b = await _create_resource_with_sources(session, user)
         source = make_source_model(
-            source="gem", created_by_id=user.id, name="Shared", country="USA"
+            source="osm", created_by_id=user.id, name="Shared", country="USA"
         )
         session.add(source)
         await session.flush()
@@ -2292,7 +2095,7 @@ class TestMembershipUniqueness:
         for rid in (rid_a, rid_b):
             session.add(
                 MembershipModel.create(
-                    created_by=user, resource_id=rid, source="gem", source_pk=source.id
+                    created_by=user, resource_id=rid, source="osm", source_pk=source.id
                 )
             )
         await session.flush()
@@ -2315,14 +2118,14 @@ class TestMembershipUniqueness:
     ):
         session = seeded_integration_session
         rid = await _create_resource_with_sources(
-            session, test_user, {"source": "gem", "name": "X", "country": "USA"}
+            session, test_user, {"source": "osm", "name": "X", "country": "USA"}
         )
-        (pk,) = await _source_pks(session, rid, "gem")
+        (pk,) = await _source_pks(session, rid, "osm")
         session.add(
             MembershipModel.create(
                 created_by=test_user,
                 resource_id=rid,
-                source="gem",
+                source="osm",
                 source_pk=pk,
                 status=MembershipStatus.INACTIVE,
             )
@@ -2375,7 +2178,7 @@ class TestProfileMask:
         ("sources", "reason"),
         [
             (frozenset(), "missing read access to public source"),
-            (PUBLIC_SOURCES - {"rmi"}, "missing read access to public source"),
+            (PUBLIC_SOURCES - {"ghgrp"}, "missing read access to public source"),
             (PUBLIC_SOURCES | {"foo"}, "a source that isn't supported yet"),
         ],
     )
@@ -2395,7 +2198,7 @@ class TestProfileMask:
         [
             lambda s, src: resource_actions.query(s, _QueryParams(), src),
             lambda s, src: resource_actions.filter_options(
-                s, OGFieldFilterParams(), src
+                s, FacilityFilterParams(), src
             ),
             lambda s, src: merge_candidate_actions.list_merge_candidates(
                 s, MergeCandidateQueryParams(), licensed_sources=src
@@ -2410,5 +2213,5 @@ class TestProfileMask:
         self, seeded_integration_session: AsyncSession, call
     ):
         with pytest.raises(HTTPException) as exc_info:
-            await call(seeded_integration_session, frozenset({"gem"}))
+            await call(seeded_integration_session, frozenset({"osm"}))
         assert exc_info.value.status_code == 403

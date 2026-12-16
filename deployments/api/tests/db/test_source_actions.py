@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from stitch.ogsi.model import GemSource, RMISource
+from stitch.ogsi.model import OSMSource, GHGRPSource
 
 from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db import og_field_source_actions as source_actions
@@ -16,18 +16,18 @@ from stitch.api.db.errors import (
 from stitch.api.db.model import (
     MembershipModel,
     MembershipStatus,
-    OilGasFieldSourceModel,
+    FacilitySourceModel,
     ResourceModel,
 )
 from stitch.api.entities import (
-    OGFieldQueryParams,
+    FacilityQueryParams,
     User,
 )
 from tests.factories import ResourceCreateFactory
 from tests.utils import make_source_record
 
 
-_QueryParams = OGFieldQueryParams
+_QueryParams = FacilityQueryParams
 
 
 class TestSourceQueryAction:
@@ -79,7 +79,7 @@ class TestSourceDetailAction:
         seeded_integration_session: AsyncSession,
         test_user: User,
     ):
-        source = GemSource(
+        source = OSMSource(
             name="Alpha",
             country="USA",
             source_record=make_source_record(
@@ -118,10 +118,10 @@ class TestSourceLicensing:
             session,
             test_user,
             [
-                GemSource(
+                OSMSource(
                     name="Gem", country="USA", source_record=make_source_record({})
                 ),
-                RMISource(
+                GHGRPSource(
                     name="Rmi", country="USA", source_record=make_source_record({})
                 ),
             ],
@@ -134,9 +134,9 @@ class TestSourceLicensing:
         self, seeded_integration_session: AsyncSession, gem_and_rmi_ids
     ):
         items, total = await source_actions.query(
-            seeded_integration_session, _QueryParams(), frozenset({"gem"})
+            seeded_integration_session, _QueryParams(), frozenset({"osm"})
         )
-        assert [item.id for item in items] == [gem_and_rmi_ids["gem"]]
+        assert [item.id for item in items] == [gem_and_rmi_ids["osm"]]
         assert total == 1
 
     @pytest.mark.anyio
@@ -144,14 +144,14 @@ class TestSourceLicensing:
         self, seeded_integration_session: AsyncSession, gem_and_rmi_ids
     ):
         session = seeded_integration_session
-        licensed = frozenset({"gem"})
+        licensed = frozenset({"osm"})
         found = await source_actions.get_source(
-            session, gem_and_rmi_ids["gem"], licensed_sources=licensed
+            session, gem_and_rmi_ids["osm"], licensed_sources=licensed
         )
-        assert found.id == gem_and_rmi_ids["gem"]
+        assert found.id == gem_and_rmi_ids["osm"]
         with pytest.raises(SourceNotFoundError):
             await source_actions.get_source(
-                session, gem_and_rmi_ids["rmi"], licensed_sources=licensed
+                session, gem_and_rmi_ids["ghgrp"], licensed_sources=licensed
             )
 
 
@@ -159,8 +159,8 @@ class TestCreateAndAttachSources:
     """Integration tests for source_actions.create_and_attach_sources()."""
 
     @staticmethod
-    def _gem_source(name: str, **attrs) -> GemSource:
-        return GemSource(
+    def _gem_source(name: str, **attrs) -> OSMSource:
+        return OSMSource(
             name=name,
             country="USA",
             source_record=make_source_record(
@@ -255,7 +255,7 @@ class TestCreateAndAttachSources:
             await source_actions.create_and_attach_sources(
                 session, test_user, [self._gem_source("A")], merged.id
             )
-        assert (await session.scalars(select(OilGasFieldSourceModel))).all() == []
+        assert (await session.scalars(select(FacilitySourceModel))).all() == []
 
 
 class TestAttachSourcesDedup:

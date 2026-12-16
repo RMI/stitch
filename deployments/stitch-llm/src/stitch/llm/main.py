@@ -13,12 +13,12 @@ from stitch.llm.auth import validate_auth_config_at_startup
 from stitch.llm.client import validate_downstream_auth_config_at_startup
 from stitch.llm.middleware import register_middlewares
 from stitch.llm.routers.health import router as health_router
-from stitch.llm.routers.oil_gas_fields import router as oil_gas_fields_router
+from stitch.llm.routers.oil_gas_fields import router as facilities_router
 from stitch.llm.settings import get_settings
 
 base_router = APIRouter(prefix="/api/v1")
 base_router.include_router(health_router)
-base_router.include_router(oil_gas_fields_router)
+base_router.include_router(facilities_router)
 
 # Assigned below once settings are loaded; declared here so `lifespan` (which
 # reads it) can't NameError if an import between here and the assignment fails.

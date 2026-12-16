@@ -38,14 +38,14 @@ def test_extract_output_text_falls_back_to_output_content() -> None:
                         "content": [
                             {
                                 "type": "output_text",
-                                "text": "VALUE: Permian Basin\nRATIONALE: Public sources identify the basin.",
+                                "text": "VALUE: Acme Waste Services\nRATIONALE: Public sources identify the operator.",
                             }
                         ]
                     }
                 ]
             }
         )
-        == "VALUE: Permian Basin\nRATIONALE: Public sources identify the basin."
+        == "VALUE: Acme Waste Services\nRATIONALE: Public sources identify the operator."
     )
 
 
@@ -63,7 +63,7 @@ async def test_generate_field_suggestion_posts_responses_request() -> None:
             json={
                 "id": "resp_123",
                 "model": "test-model",
-                "output_text": "VALUE: Permian Basin\nRATIONALE: Public sources identify the basin.",
+                "output_text": "VALUE: Acme Waste Services\nRATIONALE: Public sources identify the operator.",
             },
         )
 
@@ -71,13 +71,13 @@ async def test_generate_field_suggestion_posts_responses_request() -> None:
     client = AzureResponsesClient(settings=make_settings(), client=raw_client)
 
     result = await client.generate_field_suggestion(
-        field="basin",
+        field="operator",
         input_messages=[{"role": "user", "content": "payload"}],
     )
 
     assert (
         result.output_text
-        == "VALUE: Permian Basin\nRATIONALE: Public sources identify the basin."
+        == "VALUE: Acme Waste Services\nRATIONALE: Public sources identify the operator."
     )
     assert result.model == "test-model"
     assert result.response_id == "resp_123"
@@ -85,7 +85,7 @@ async def test_generate_field_suggestion_posts_responses_request() -> None:
     assert result.response_payload == {
         "id": "resp_123",
         "model": "test-model",
-        "output_text": "VALUE: Permian Basin\nRATIONALE: Public sources identify the basin.",
+        "output_text": "VALUE: Acme Waste Services\nRATIONALE: Public sources identify the operator.",
     }
     assert captured["method"] == "POST"
     assert captured["path"] == "/openai/v1/responses"
@@ -108,7 +108,7 @@ async def test_generate_field_suggestion_wraps_non_json_payload() -> None:
 
     with pytest.raises(AzureResponsesError):
         await client.generate_field_suggestion(
-            field="basin",
+            field="operator",
             input_messages=[{"role": "user", "content": "payload"}],
         )
 

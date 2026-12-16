@@ -12,11 +12,11 @@ export const FILTER_FIELDS = [
     formatValue: getCountryName,
     searchable: true,
   },
-  { key: "region", label: "Region", searchable: true },
-  { key: "state_province", label: "State/Province", searchable: true },
-  { key: "basin", label: "Basin", searchable: true },
-  { key: "field_status", label: "Field status" },
-  { key: "primary_hydrocarbon_group", label: "Primary hydrocarbon group" },
+  { key: "facility_type", label: "Facility type" },
+  { key: "facility_status", label: "Facility status" },
+  { key: "operator", label: "Operator", searchable: true },
+  { key: "owner", label: "Owner", searchable: true },
+  { key: "waste_depth", label: "Waste depth" },
 ];
 
 export const EMPTY_FILTERS = Object.fromEntries(

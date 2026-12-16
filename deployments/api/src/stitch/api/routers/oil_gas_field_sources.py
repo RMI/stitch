@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from stitch.ogsi.model import OGFieldSource, OGFieldSourceView
+from stitch.ogsi.model import FacilitySource, FacilitySourceView
 
 from stitch.api.auth import (
     AuthenticatedUser,
@@ -18,28 +18,28 @@ from stitch.api.db import og_field_source_actions
 from stitch.api.db.config import UnitOfWorkDep
 from stitch.api.db.errors import SourceNotFoundError
 from stitch.api.entities import (
-    OGFieldQueryParams,
+    FacilityQueryParams,
     PaginatedResponse,
 )
 
-router = APIRouter(prefix="/oil-gas-field-sources", tags=["oil_gas_field_sources"])
+router = APIRouter(prefix="/facility-sources", tags=["facility_sources"])
 
 
 @router.post(
     "/",
-    response_model=OGFieldSourceView,
+    response_model=FacilitySourceView,
     deprecated=True,
 )
-async def create_oil_gas_field_source(
-    source: OGFieldSource,
+async def create_facility_source(
+    source: FacilitySource,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(SOURCE_WRITE))],
-) -> OGFieldSourceView:
+) -> FacilitySourceView:
     """Create and return a bare Oil & Gas Field Source. Does not create memberships or associated resource.
 
     Deprecated: creates a source detached from any resource, which breaks the
     invariant that a source is always attached to at least one resource. Use
-    ``POST /oil-gas-fields/{id}/sources`` to create a source and attach it to a
+    ``POST /facilities/{id}/sources`` to create a source and attach it to a
     resource. This route will be removed once STIT-527 lands.
 
     Args:
@@ -48,7 +48,7 @@ async def create_oil_gas_field_source(
         user: the logged in User
 
     Returns:
-        The OGFieldSource_ object with created id
+        The FacilitySource_ object with created id
     """
     session = uow.session
 
@@ -60,11 +60,11 @@ async def create_oil_gas_field_source(
 @router.get(
     "/",
 )
-async def query_oil_gas_field_sources(
+async def query_facility_sources(
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(SOURCE_READ_ANY))],
-    params: Annotated[OGFieldQueryParams, Query()],
-) -> PaginatedResponse[OGFieldSourceView]:
+    params: Annotated[FacilityQueryParams, Query()],
+) -> PaginatedResponse[FacilitySourceView]:
     items, total_count = await og_field_source_actions.query(
         session=uow.session,
         params=params,
@@ -80,13 +80,13 @@ async def query_oil_gas_field_sources(
 
 @router.get(
     "/{id}",
-    response_model=OGFieldSourceView,
+    response_model=FacilitySourceView,
 )
-async def get_oil_gas_field(
+async def get_facility(
     id: int,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(SOURCE_READ_ANY))],
-) -> OGFieldSourceView:
+) -> FacilitySourceView:
     try:
         return await og_field_source_actions.get_source(
             session=uow.session,
@@ -100,11 +100,11 @@ async def get_oil_gas_field(
 @router.get(
     "/{id}/detail",
 )
-async def get_oil_gas_field_detail(
+async def get_facility_detail(
     id: int,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(SOURCE_READ_ANY))],
-) -> OGFieldSource:
+) -> FacilitySource:
     try:
         return await og_field_source_actions.get_source_detail(
             session=uow.session,

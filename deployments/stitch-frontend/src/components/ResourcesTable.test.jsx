@@ -20,13 +20,13 @@ const mockResources = [
     data: {
       name: "Burgan Field",
       country: "NOR",
-      state_province: "Kuwait",
+      owner: "Kuwait",
       region: "Middle East",
-      basin: "Arabian",
-      field_status: "Producing",
-      primary_hydrocarbon_group: "Oil",
+      operator: "Arabian",
+      facility_status: "Active",
+      facility_type: "Oil",
     },
-    provenance: { name: "gem" },
+    provenance: { name: "osm" },
   },
 ];
 
@@ -39,26 +39,26 @@ const multipleMockResources = [
     data: {
       name: "Ghawar Field",
       country: "SAU",
-      state_province: "Eastern Province",
+      owner: "Eastern Province",
       region: "Middle East",
-      basin: "Arabian",
-      field_status: "Producing",
-      primary_hydrocarbon_group: "Oil",
+      operator: "Arabian",
+      facility_status: "Active",
+      facility_type: "Oil",
     },
-    provenance: { name: "gem" },
+    provenance: { name: "osm" },
   },
   {
     id: 384,
     data: {
       name: "Troll Field",
       country: "NOR",
-      state_province: "Rogaland",
+      owner: "Rogaland",
       region: "Europe",
-      basin: "North Sea",
-      field_status: "Producing",
-      primary_hydrocarbon_group: "Gas",
+      operator: "North Sea",
+      facility_status: "Active",
+      facility_type: "Gas",
     },
-    provenance: { name: "gem" },
+    provenance: { name: "osm" },
   },
 ];
 
@@ -151,7 +151,7 @@ describe("ResourcesTable", () => {
       for (const resource of multipleMockResources) {
         expect(
           screen.getByRole("link", { name: resource.data.name }),
-        ).toHaveAttribute("href", `/oil-gas-fields/${resource.id}`);
+        ).toHaveAttribute("href", `/facilities/${resource.id}`);
       }
     });
 
@@ -190,7 +190,7 @@ describe("ResourcesTable", () => {
       expect(rows).toHaveLength(multipleMockResources.length);
 
       rows.forEach((row, index) => {
-        const href = `/oil-gas-fields/${multipleMockResources[index].id}`;
+        const href = `/facilities/${multipleMockResources[index].id}`;
 
         for (const cell of row.querySelectorAll("td")) {
           const links = [...cell.querySelectorAll("a")];

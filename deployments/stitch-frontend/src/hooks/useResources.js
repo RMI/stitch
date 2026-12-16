@@ -107,7 +107,7 @@ function useResourceDetailReal(endpoint = "resources", id, enabled = true) {
 }
 
 function useSourceDetailReal(
-  endpoint = "oil-gas-field-sources",
+  endpoint = "facility-sources",
   id,
   enabled = true,
 ) {
@@ -119,7 +119,7 @@ function useSourceDetailReal(
 }
 
 function useFieldSourceValuesReal(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   id,
   field,
   enabled = true,
@@ -132,7 +132,7 @@ function useFieldSourceValuesReal(
 }
 
 function useMergeCandidatesReal(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   params = {},
   enabled = true,
 ) {
@@ -143,11 +143,7 @@ function useMergeCandidatesReal(
   });
 }
 
-function useMergeCandidateReal(
-  endpoint = "oil-gas-fields",
-  id,
-  enabled = true,
-) {
+function useMergeCandidateReal(endpoint = "facilities", id, enabled = true) {
   const config = useConfig();
   return useAuthenticatedQuery({
     ...resourceQueries.mergeCandidate(config, endpoint, id),
@@ -198,13 +194,7 @@ function compareMockResources(a, b, field, sortOrder = "asc") {
   return String(aValue).localeCompare(String(bValue)) * direction;
 }
 
-const MOCK_SEARCH_FIELDS = [
-  "name",
-  "name_local",
-  "basin",
-  "state_province",
-  "region",
-];
+const MOCK_SEARCH_FIELDS = ["name", "name_translated", "operator", "owner"];
 
 function applyMockSearch(resources, q) {
   const term = q?.trim().toLowerCase();
@@ -344,7 +334,7 @@ function useResourceDetailMock(endpoint = "resources", id, enabled = true) {
 }
 
 function useSourceDetailMock(
-  endpoint = "oil-gas-field-sources",
+  endpoint = "facility-sources",
   id,
   enabled = true,
 ) {
@@ -356,7 +346,7 @@ function useSourceDetailMock(
 }
 
 function useFieldSourceValuesMock(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   id,
   field,
   enabled = true,
@@ -372,7 +362,7 @@ function useFieldSourceValuesMock(
 }
 
 function useMergeCandidatesMock(
-  endpoint = "oil-gas-fields",
+  endpoint = "facilities",
   params = {},
   enabled = true,
 ) {
@@ -393,11 +383,7 @@ function useMergeCandidatesMock(
   });
 }
 
-function useMergeCandidateMock(
-  endpoint = "oil-gas-fields",
-  id,
-  enabled = true,
-) {
+function useMergeCandidateMock(endpoint = "facilities", id, enabled = true) {
   return useQuery({
     ...resourceQueries.mergeCandidate(UNUSED_MOCK_CONFIG, endpoint, id),
     queryFn: () => Promise.resolve(null),
@@ -414,7 +400,7 @@ function useMergeCandidateMock(
 // field-sources, filter-options, and merge-candidates all share the
 // `[endpoint]` key prefix — so any save refreshes whatever is on screen.
 
-export function useCreateSourceForResource(endpoint = "oil-gas-fields") {
+export function useCreateSourceForResource(endpoint = "facilities") {
   const config = useConfig();
   const queryClient = useQueryClient();
   return useAuthenticatedMutation({
@@ -428,7 +414,7 @@ export function useCreateSourceForResource(endpoint = "oil-gas-fields") {
   });
 }
 
-export function useCreateMergeCandidate(endpoint = "oil-gas-fields") {
+export function useCreateMergeCandidate(endpoint = "facilities") {
   const config = useConfig();
   const queryClient = useQueryClient();
   return useAuthenticatedMutation({
@@ -438,7 +424,7 @@ export function useCreateMergeCandidate(endpoint = "oil-gas-fields") {
   });
 }
 
-export function useReviewMergeCandidate(endpoint = "oil-gas-fields") {
+export function useReviewMergeCandidate(endpoint = "facilities") {
   const config = useConfig();
   const queryClient = useQueryClient();
   return useAuthenticatedMutation({

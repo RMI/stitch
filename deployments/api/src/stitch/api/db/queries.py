@@ -1,6 +1,6 @@
 """Pure construction of the source- and resource-list query/count statements.
 
-Attribute values live in the long ``oil_gas_field_source_values`` table, not as
+Attribute values live in the long ``facility_source_values`` table, not as
 wide columns. The *source* path pivots each active-membership record's value rows
 back into a wide, one-row-per-record CTE; the *resource* path first coalesces the
 priority-winning value per ``(resource, colname)`` (``build_coalesced_values``)
@@ -18,10 +18,12 @@ from typing import Any, Final, Literal
 from sqlalchemy import (
     CTE,
     ColumnElement,
+    Integer,
     Select,
     and_,
     asc,
     case,
+    cast,
     desc,
     func,
     or_,
@@ -31,38 +33,40 @@ from sqlalchemy import (
 from stitch.api.db.model import (
     MembershipModel,
     MembershipStatus,
-    OGFieldResourceSourcePriority,
-    OGFieldResourceState,
-    OGFieldSourcePriority,
-    OilGasFieldSourceModel,
-    OilGasFieldSourceValueModel,
+    FacilityResourceSourcePriority,
+    FacilityResourceState,
+    FacilitySourcePriority,
+    FacilitySourceModel,
+    FacilitySourceValueModel,
     ResourceModel,
 )
-from stitch.api.db.model.oil_gas_field_source_value import value_attr_for
+from stitch.api.db.model.oil_gas_field_source_value import (
+    ATTRIBUTE_KINDS,
+    ValueKind,
+    value_attr_for,
+)
 from stitch.api.entities import (
     FILTER_OPTION_FIELDS,
-    OGFieldFilterParams,
-    OGFieldQueryParams,
+    FacilityFilterParams,
+    FacilityQueryParams,
 )
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model.types import FacilitySrcKey
 
 # Single source of truth for the source-list field metadata. This is a shared
 # cross-module contract: the resource-list actions import these constants too.
 Q_FIELDS: Final[tuple[str, ...]] = (
     "name",
-    "name_local",
-    "basin",
-    "state_province",
-    "region",
+    "name_translated",
+    "operator",
+    "owner",
 )
 
 EXACT_MATCH_FIELDS: Final[tuple[str, ...]] = (
     *Q_FIELDS,
     "country",
-    "field_status",
-    "location_type",
-    "production_conventionality",
-    "primary_hydrocarbon_group",
+    "facility_type",
+    "facility_status",
+    "waste_depth",
 )
 
 # Sort targets resolved from a header/identity column rather than a pivoted value
@@ -71,7 +75,7 @@ EXACT_MATCH_FIELDS: Final[tuple[str, ...]] = (
 _HEADER_SORT_FIELDS: Final[frozenset[str]] = frozenset({"id", "source", "resource_id"})
 
 
-def _filter_values(params: OGFieldFilterParams, field_name: str) -> list[Any]:
+def _filter_values(params: FacilityFilterParams, field_name: str) -> list[Any]:
     """The values an exact-match filter is set to, as a list.
 
     Multi-select fields arrive as lists; the rest are scalars, returned as a
@@ -85,7 +89,7 @@ def _filter_values(params: OGFieldFilterParams, field_name: str) -> list[Any]:
     return list(value) if isinstance(value, list) else [value]
 
 
-def _participating_columns(params: OGFieldQueryParams) -> list[str]:
+def _participating_columns(params: FacilityQueryParams) -> list[str]:
     """Value attributes the query actually touches -- the columns to pivot.
 
     The sort field (unless it resolves from a header column), every *set*
@@ -110,8 +114,8 @@ def _participating_columns(params: OGFieldQueryParams) -> list[str]:
 def _override_join(resource_id: Any) -> ColumnElement[bool]:
     """Join condition matching an override row to its value row."""
     m = MembershipModel
-    v = OilGasFieldSourceValueModel
-    o = OGFieldResourceSourcePriority
+    v = FacilitySourceValueModel
+    o = FacilityResourceSourcePriority
     return and_(
         o.resource_id == resource_id,
         o.source_pk == m.source_pk,
@@ -121,15 +125,15 @@ def _override_join(resource_id: Any) -> ColumnElement[bool]:
 
 
 def construct_base_query_statement(
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
     resource_ids: Collection[int] | None = None,
 ) -> CTE:
-    s = OilGasFieldSourceModel
-    v = OilGasFieldSourceValueModel
+    s = FacilitySourceModel
+    v = FacilitySourceValueModel
     m = MembershipModel
     r = ResourceModel
-    p = OGFieldSourcePriority
-    o = OGFieldResourceSourcePriority
+    p = FacilitySourcePriority
+    o = FacilityResourceSourcePriority
 
     active_src = (
         select(
@@ -145,6 +149,7 @@ def construct_base_query_statement(
             v.colname.label("colname"),
             v.value_text,
             v.value_num,
+            v.value_bool,
             v.value_json,
         )
         .select_from(m)
@@ -173,8 +178,8 @@ def construct_base_query_statement(
 
 
 def base_source_query(
-    params: OGFieldQueryParams,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    params: FacilityQueryParams,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> Select[tuple[int]]:
     involved = _participating_columns(params)
     base_cte = construct_base_query_statement(licensed_sources)
@@ -244,7 +249,7 @@ def add_ranking(base_cte: CTE) -> Select[tuple[Any, ...]]:
 
 def coalesced_winner_rows(
     resource_ids: Collection[int],
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> Select[tuple[Any, ...]]:
     """Winning ``(value, source)`` per ``(resource, field)`` for given resources.
 
@@ -263,6 +268,7 @@ def coalesced_winner_rows(
         winners.c.colname,
         winners.c.value_text,
         winners.c.value_num,
+        winners.c.value_bool,
         winners.c.value_json,
         winners.c.source,
         winners.c.source_pk,
@@ -272,7 +278,7 @@ def coalesced_winner_rows(
 def field_source_candidates(
     resource_id: int,
     field: str,
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> Select[tuple[Any, ...]]:
     """Every source record's value for one field of one resource, winner-first.
 
@@ -293,6 +299,7 @@ def field_source_candidates(
             c.source_pk,
             c.value_text,
             c.value_num,
+            c.value_bool,
             c.value_json,
             c.override_priority.is_not(None).label("is_override"),
         )
@@ -303,7 +310,7 @@ def field_source_candidates(
 
 def coalesced_candidate_rows(
     resource_ids: Collection[int],
-    licensed_sources: Collection[OGSISrcKey] | None = None,
+    licensed_sources: Collection[FacilitySrcKey] | None = None,
 ) -> Select[tuple[Any, ...]]:
     """Every ranked candidate value row for the given resources, winner-first.
 
@@ -326,13 +333,14 @@ def coalesced_candidate_rows(
     """
     base = construct_base_query_statement(licensed_sources, resource_ids=resource_ids)
     ranked = _ranked(base)
-    s = OilGasFieldSourceModel
+    s = FacilitySourceModel
     return (
         select(
             ranked.c.resource_id,
             ranked.c.colname,
             ranked.c.value_text,
             ranked.c.value_num,
+            ranked.c.value_bool,
             ranked.c.value_json,
             ranked.c.source,
             ranked.c.source_pk,
@@ -373,7 +381,7 @@ def resource_universe() -> Select[tuple[int]]:
 
 
 def resource_state_query(
-    params: OGFieldQueryParams, permission_mask: int
+    params: FacilityQueryParams, permission_mask: int
 ) -> Select[tuple[int]]:
     """The list's matching resource ids, in list order, for one profile.
 
@@ -382,7 +390,7 @@ def resource_state_query(
     -- no coalescing window. The table only holds listable resources, so it is
     the universe.
     """
-    state = OGFieldResourceState
+    state = FacilityResourceState
     profile = _resource_state_profile(permission_mask)
     stmt = select(state.resource_id).where(state.permission_mask == permission_mask)
     for cond in _build_field_conditions(profile, params):
@@ -393,7 +401,7 @@ def resource_state_query(
 
 
 def resource_state_page_query(
-    params: OGFieldQueryParams, permission_mask: int
+    params: FacilityQueryParams, permission_mask: int
 ) -> Select[Any]:
     """One page of stored rows, chosen and read in a single statement.
 
@@ -402,7 +410,7 @@ def resource_state_page_query(
     rows; the outer query then reads just those rows, in the same order. Being
     one statement, the page is chosen and read from one snapshot.
     """
-    state = OGFieldResourceState
+    state = FacilityResourceState
     page = (
         resource_state_query(params, permission_mask)
         .limit(params.limit)
@@ -421,16 +429,16 @@ def _resource_state_profile(permission_mask: int) -> Select[Any]:
     Also the column source for the shared clause builders: its columns are the
     table's own, so conditions and sorts apply straight to the indexed table.
     """
-    state = OGFieldResourceState
+    state = FacilityResourceState
     return select(state.__table__).where(state.permission_mask == permission_mask)
 
 
 def resource_state_filter_option_query(
     permission_mask: int,
-    params: OGFieldFilterParams,
+    params: FacilityFilterParams,
 ) -> Select[tuple[Any, ...]]:
     """Distinct stored values of every filterable field, for the rows ``params`` matches."""
-    state = OGFieldResourceState
+    state = FacilityResourceState
     stmt = select(*(getattr(state, field) for field in FILTER_OPTION_FIELDS)).where(
         state.permission_mask == permission_mask
     )
@@ -454,10 +462,12 @@ def _add_pivot_columns(
     coalesced CTE); ``colname_col`` is the colname column on the same row.
     """
     for field_name in fields:
+        value = value_col_for(field_name)
+        # Postgres has no max(boolean); pivot booleans as 0/1, which sorts the same.
+        if ATTRIBUTE_KINDS.get(field_name) is ValueKind.BOOL:
+            value = cast(value, Integer)
         stmt = stmt.add_columns(
-            func.max(
-                case((colname_col == field_name, value_col_for(field_name)))
-            ).label(field_name)
+            func.max(case((colname_col == field_name, value))).label(field_name)
         )
     return stmt
 
@@ -482,7 +492,7 @@ def _require_column(cte: CTE | Select, field_name: str) -> ColumnElement[Any]:
 
 def _build_field_conditions(
     cte: CTE | Select,
-    params: OGFieldFilterParams,
+    params: FacilityFilterParams,
 ) -> list[ColumnElement[bool]]:
     """Path-agnostic q-ILIKE + exact-match filters over the pivoted columns.
 
@@ -513,7 +523,7 @@ def _build_field_conditions(
 
 def _build_sort_clauses(
     cte: CTE | Select,
-    params: OGFieldQueryParams,
+    params: FacilityQueryParams,
     default: Literal["resource_id", "source_pk"] = "source_pk",
 ) -> list[Any]:
     direction = desc if params.sort_order == "desc" else asc

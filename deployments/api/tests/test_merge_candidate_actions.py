@@ -15,7 +15,7 @@ from stitch.api.entities import (
 from stitch.api.db.errors import InvalidActionError, ResourceNotFoundError
 from stitch.api.db import merge_candidate_actions as mca
 from stitch.api.db.read_model.permissions import PUBLIC_SOURCES
-from stitch.ogsi.model.og_field import OilGasFieldBase
+from stitch.ogsi.model.og_field import WasteFacilityBase
 
 from datetime import datetime, timezone
 
@@ -454,10 +454,14 @@ def _values_for(compare, field):
 def test_build_comparison_status_is_match_or_different_per_resource():
     # status compares the resources' coalesced values (resource_views); values
     # list every contributing source, tagged with its resource_id.
-    view_a = OilGasFieldBase(name="Ghawar", country="SAU", basin=None, region="R1")
-    view_b = OilGasFieldBase(name="Burgan", country="SAU", basin=None, region=None)
-    src_a = SimpleNamespace(source="rmi", id=10, name="Ghawar", country="SAU")
-    src_b = SimpleNamespace(source="rmi", id=11, name="Burgan", country="SAU")
+    view_a = WasteFacilityBase(
+        name="Ghawar", country="SAU", operator=None, facility_type="Dumpsite"
+    )
+    view_b = WasteFacilityBase(
+        name="Burgan", country="SAU", operator=None, facility_type=None
+    )
+    src_a = SimpleNamespace(source="ghgrp", id=10, name="Ghawar", country="SAU")
+    src_b = SimpleNamespace(source="ghgrp", id=11, name="Burgan", country="SAU")
     sources_with_priority = [(18, src_a, 1), (19, src_b, 1)]
 
     compare = mca._build_comparison([view_a, view_b], sources_with_priority)
@@ -467,40 +471,40 @@ def test_build_comparison_status_is_match_or_different_per_resource():
     # resources agree
     assert _status_for(compare, "country") == "match"
     # both null -> agree
-    assert _status_for(compare, "basin") == "match"
+    assert _status_for(compare, "operator") == "match"
     # one resource has a value, the other is null -> different
-    assert _status_for(compare, "region") == "different"
+    assert _status_for(compare, "facility_type") == "different"
 
     # values are per-source (winner-first), tagged with the attached resource_id
     assert _values_for(compare, "name") == [
-        (18, "rmi", 10, "Ghawar"),
-        (19, "rmi", 11, "Burgan"),
+        (18, "ghgrp", 10, "Ghawar"),
+        (19, "ghgrp", 11, "Burgan"),
     ]
 
-    # every OilGasFieldBase field is represented, once, in field order
-    assert [c.field for c in compare] == list(OilGasFieldBase.model_fields)
+    # every WasteFacilityBase field is represented, once, in field order
+    assert [c.field for c in compare] == list(WasteFacilityBase.model_fields)
 
 
 def test_build_comparison_matches_when_per_resource_winners_agree():
-    # Composite resource A resolves basin to "Foo" (its RMI winner), with a
-    # lower-priority GEM source "Bar" also in play. Resource B resolves basin to
+    # Composite resource A resolves operator to "Foo" (its RMI winner), with a
+    # lower-priority GEM source "Bar" also in play. Resource B resolves operator to
     # "Foo". Three sources in play, but both resources' *winners* agree -> match:
     # status compares the resources' coalesced values, not every raw source.
-    view_a = OilGasFieldBase(name=None, country="SAU", basin="Foo")
-    view_b = OilGasFieldBase(name=None, country="SAU", basin="Foo")
-    src_a_win = SimpleNamespace(source="rmi", id=10, basin="Foo")
-    src_a_lose = SimpleNamespace(source="gem", id=11, basin="Bar")
-    src_b = SimpleNamespace(source="rmi", id=12, basin="Foo")
+    view_a = WasteFacilityBase(name=None, country="SAU", operator="Foo")
+    view_b = WasteFacilityBase(name=None, country="SAU", operator="Foo")
+    src_a_win = SimpleNamespace(source="ghgrp", id=10, operator="Foo")
+    src_a_lose = SimpleNamespace(source="osm", id=11, operator="Bar")
+    src_b = SimpleNamespace(source="ghgrp", id=12, operator="Foo")
     sources_with_priority = [(18, src_a_win, 1), (18, src_a_lose, 2), (19, src_b, 1)]
 
     compare = mca._build_comparison([view_a, view_b], sources_with_priority)
 
-    assert _status_for(compare, "basin") == "match"
+    assert _status_for(compare, "operator") == "match"
     # all three sources are listed (the losing "Bar" is not dropped), winner-first
-    assert _values_for(compare, "basin") == [
-        (18, "rmi", 10, "Foo"),
-        (19, "rmi", 12, "Foo"),
-        (18, "gem", 11, "Bar"),
+    assert _values_for(compare, "operator") == [
+        (18, "ghgrp", 10, "Foo"),
+        (19, "ghgrp", 12, "Foo"),
+        (18, "osm", 11, "Bar"),
     ]
 
 
@@ -508,18 +512,18 @@ def test_build_comparison_keeps_present_values_and_matches_equal():
     # Only None is dropped (unset); present values are kept and compared. Empty
     # strings can't be persisted (write-path skip + DB CHECK), so they never
     # reach here -- a null check is all `_build_comparison` needs.
-    view_a = OilGasFieldBase(name=None, country="SAU", basin="Ghawar")
-    view_b = OilGasFieldBase(name=None, country="SAU", basin="Ghawar")
-    src_a = SimpleNamespace(source="rmi", id=10, basin="Ghawar")
-    src_b = SimpleNamespace(source="rmi", id=11, basin="Ghawar")
+    view_a = WasteFacilityBase(name=None, country="SAU", operator="Ghawar")
+    view_b = WasteFacilityBase(name=None, country="SAU", operator="Ghawar")
+    src_a = SimpleNamespace(source="ghgrp", id=10, operator="Ghawar")
+    src_b = SimpleNamespace(source="ghgrp", id=11, operator="Ghawar")
 
     compare = mca._build_comparison([view_a, view_b], [(18, src_a, 1), (19, src_b, 1)])
 
-    assert _values_for(compare, "basin") == [
-        (18, "rmi", 10, "Ghawar"),
-        (19, "rmi", 11, "Ghawar"),
+    assert _values_for(compare, "operator") == [
+        (18, "ghgrp", 10, "Ghawar"),
+        (19, "ghgrp", 11, "Ghawar"),
     ]
-    assert _status_for(compare, "basin") == "match"
+    assert _status_for(compare, "operator") == "match"
 
 
 @pytest.mark.anyio
@@ -544,15 +548,17 @@ async def test_get_merge_candidate_returns_detail_view_in_item_order(monkeypatch
         assert licensed == licensed_sources
         return {
             rid: SimpleNamespace(
-                source_data=[SimpleNamespace(source="rmi", id=rid, name=f"name-{rid}")],
-                view=OilGasFieldBase(name=f"name-{rid}", country="USA"),
-                provenance={"name": (f"name-{rid}", "rmi", rid)},
+                source_data=[
+                    SimpleNamespace(source="ghgrp", id=rid, name=f"name-{rid}")
+                ],
+                view=WasteFacilityBase(name=f"name-{rid}", country="USA"),
+                provenance={"name": (f"name-{rid}", "ghgrp", rid)},
             )
             for rid in resource_ids
         }
 
     async def fake_default_priority(session_arg):
-        return {"rmi": 1, "gem": 2, "wm": 3, "llm": 4}
+        return {"ghgrp": 1, "osm": 2, "lmop": 3, "llm": 4}
 
     monkeypatch.setattr(mca, "_load_candidate_model", fake_load_candidate_model)
     monkeypatch.setattr(mca, "coalesce_resources_with_sources", fake_coalesce)
@@ -570,7 +576,7 @@ async def test_get_merge_candidate_returns_detail_view_in_item_order(monkeypatch
     assert view.name == "name-18"
     # resources detail objects are gone; compare carries the per-source values
     assert not hasattr(view, "resources")
-    assert [c.field for c in view.compare] == list(OilGasFieldBase.model_fields)
+    assert [c.field for c in view.compare] == list(WasteFacilityBase.model_fields)
     # each source value is tagged with the resource it is attached to
     name_values = next(c for c in view.compare if c.field == "name").values
     assert {(v.resource_id, v.value) for v in name_values} == {
@@ -598,14 +604,14 @@ async def test_get_merge_candidate_after_merge_yields_empty_compare(monkeypatch)
         return {
             rid: SimpleNamespace(
                 source_data=[],
-                view=OilGasFieldBase(name=None, country=None),
+                view=WasteFacilityBase(name=None, country=None),
                 provenance={"name": None},
             )
             for rid in resource_ids
         }
 
     async def fake_default_priority(session_arg):
-        return {"rmi": 1, "gem": 2, "wm": 3, "llm": 4}
+        return {"ghgrp": 1, "osm": 2, "lmop": 3, "llm": 4}
 
     monkeypatch.setattr(mca, "_load_candidate_model", fake_load_candidate_model)
     monkeypatch.setattr(mca, "coalesce_resources_with_sources", fake_coalesce)

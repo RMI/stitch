@@ -6,10 +6,10 @@ from stitch.api.v2 import oil_gas_fields
 from .test_route_permissions import _required_permissions
 
 EXPECTED: dict[tuple[str, str], frozenset[str]] = {
-    ("GET", "/oil-gas-fields"): {RESOURCE_READ},
-    ("POST", "/oil-gas-fields"): {RESOURCE_WRITE},
-    ("GET", "/oil-gas-fields/filter-options"): frozenset(),
-    ("GET", "/oil-gas-fields/{id}"): {RESOURCE_READ},
+    ("GET", "/facilities"): {RESOURCE_READ},
+    ("POST", "/facilities"): {RESOURCE_WRITE},
+    ("GET", "/facilities/filter-options"): frozenset(),
+    ("GET", "/facilities/{id}"): {RESOURCE_READ},
 }
 
 

@@ -20,9 +20,9 @@ import Button from "../components/Button";
 import {
   AI_SUGGESTION_FIELDS,
   FIELD_META,
-  IDENTITY_FIELDS,
-  PRODUCTION_FIELDS,
+  FIELD_SECTIONS,
 } from "../constants/fieldMeta";
+import { formatValue } from "../utils/resourceDisplay";
 
 const LLM_AUDIT_PRODUCER = "stitch-frontend";
 
@@ -96,7 +96,7 @@ function buildLLMSourcePayload({ resourceId, result, persistIntentId }) {
 
 function formatSuggestionValue(value) {
   if (value == null) return null;
-  return String(value);
+  return formatValue(value);
 }
 
 function SuggestionResult({ result }) {
@@ -498,41 +498,6 @@ function AISuggestionPanel({ endpoint, resourceId }) {
   );
 }
 
-function OrgPanel({ items, nameLabel }) {
-  if (items.length === 0) return <div className="flex-1" />;
-  return (
-    <div className="flex-1">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
-        {items.flatMap((o, idx) => [
-          <FieldCard key={`name-${idx}`} label={nameLabel} value={o.name} />,
-          <FieldCard
-            key={`stake-${idx}`}
-            label="Stake"
-            value={o.stake == null ? null : `${o.stake}%`}
-          />,
-        ])}
-      </div>
-    </div>
-  );
-}
-
-function OrganizationsSection({ data }) {
-  const owners = data.owners ?? [];
-  const operators = data.operators ?? [];
-
-  if (owners.length === 0 && operators.length === 0) return null;
-
-  return (
-    <div className="flex flex-col md:flex-row">
-      <OrgPanel items={owners} nameLabel={FIELD_META.owners.label} />
-      {/* Horizontal divider on mobile, vertical on desktop */}
-      <hr className="my-4 border-line md:hidden" />
-      <div className="mx-6 hidden w-px self-stretch bg-line md:block" />
-      <OrgPanel items={operators} nameLabel={FIELD_META.operators.label} />
-    </div>
-  );
-}
-
 function TechnicalImportRecord({ sourceRecord }) {
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
@@ -580,7 +545,7 @@ function SourceRow({ source }) {
     isLoading,
     isError,
     error,
-  } = useSourceDetail("oil-gas-field-sources", source.id, hasId);
+  } = useSourceDetail("facility-sources", source.id, hasId);
 
   const sourceLabel = SOURCE_LABELS[source.source] ?? source.source;
   const sourceRecord = sourceDetail?.source_record ?? null;
@@ -717,7 +682,7 @@ export default function ResourceDetailPage() {
   const location = useLocation();
   const numericId = Number(id);
   const validId = Number.isFinite(numericId);
-  const endpoint = "oil-gas-fields";
+  const endpoint = "facilities";
   // STIT-418: set by the redirect below when a merged-away id is bounced to its
   // canonical resource. Ephemeral by design — it lives in router state, so a
   // fresh load, refresh, or new tab of this URL carries none and shows no
@@ -790,47 +755,24 @@ export default function ResourceDetailPage() {
             </div>
           </section>
 
-          {/* Identity & Location */}
-          <section>
-            <SectionHeader title="Identity and location" />
-            <FieldGrid>
-              {IDENTITY_FIELDS.map((key) => (
-                <ResourceFieldCard
-                  key={key}
-                  endpoint={endpoint}
-                  resourceId={numericId}
-                  fieldKey={key}
-                  label={FIELD_META[key].label}
-                  value={detailView.data[key]}
-                  source={detailView.provenance[key]}
-                />
-              ))}
-            </FieldGrid>
-          </section>
-
-          {/* Organizations */}
-          <section>
-            <SectionHeader title="Organizations" />
-            <OrganizationsSection data={detailView.data} />
-          </section>
-
-          {/* Production & Geology */}
-          <section>
-            <SectionHeader title="Production and geology" />
-            <FieldGrid>
-              {PRODUCTION_FIELDS.map((key) => (
-                <ResourceFieldCard
-                  key={key}
-                  endpoint={endpoint}
-                  resourceId={numericId}
-                  fieldKey={key}
-                  label={FIELD_META[key].label}
-                  value={detailView.data[key]}
-                  source={detailView.provenance[key]}
-                />
-              ))}
-            </FieldGrid>
-          </section>
+          {FIELD_SECTIONS.map((section) => (
+            <section key={section.key}>
+              <SectionHeader title={section.title} />
+              <FieldGrid>
+                {section.fields.map((key) => (
+                  <ResourceFieldCard
+                    key={key}
+                    endpoint={endpoint}
+                    resourceId={numericId}
+                    fieldKey={key}
+                    label={FIELD_META[key].label}
+                    value={detailView.data[key]}
+                    source={detailView.provenance[key]}
+                  />
+                ))}
+              </FieldGrid>
+            </section>
+          ))}
 
           <AISuggestionPanel endpoint={endpoint} resourceId={numericId} />
 

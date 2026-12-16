@@ -15,7 +15,7 @@ class TestResourcesIntegration:
     @pytest.mark.anyio
     async def test_get_nonexistent_returns_404(self, client):
         """GET /resources/999 returns 404 status code."""
-        response = await client.get("/oil-gas-fields/999")
+        response = await client.get("/facilities/999")
 
         assert response.status_code == 404
         assert "999" in response.json()["detail"]
@@ -30,7 +30,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Integration Test Resource")
 
         response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/facilities/", json=resource_in.model_dump(mode="json")
         )
 
         assert response.status_code == 200
@@ -49,13 +49,13 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Roundtrip Resource")
 
         create_response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/facilities/", json=resource_in.model_dump(mode="json")
         )
 
         assert create_response.status_code == 200
         created_id = create_response.json()["id"]
 
-        get_response = await client.get(f"/oil-gas-fields/{created_id}")
+        get_response = await client.get(f"/facilities/{created_id}")
 
         assert get_response.status_code == 200
         data = get_response.json()
@@ -73,7 +73,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Persisted Resource")
 
         response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/facilities/", json=resource_in.model_dump(mode="json")
         )
 
         assert response.status_code == 200
@@ -90,7 +90,7 @@ class TestResourcesIntegration:
             sources = await resource.get_source_data(session)
 
         assert len(sources) > 0
-        rmi_sources = [src for src in sources if src.source == "rmi"]
+        rmi_sources = [src for src in sources if src.source == "ghgrp"]
         assert len(rmi_sources) == 1
         assert rmi_sources[0].name == "Persisted Resource"
 
@@ -105,7 +105,7 @@ class TestResourcesIntegration:
         resource_in = og_create_res_fact(name="Minimal Name", sources=[])
 
         response = await client.post(
-            "/oil-gas-fields/", json=resource_in.model_dump(mode="json")
+            "/facilities/", json=resource_in.model_dump(mode="json")
         )
 
         assert response.status_code == 200
@@ -120,7 +120,7 @@ class TestRepointedResourceRedirect:
 
     async def _create(self, client: AsyncClient, fact, name: str) -> int:
         resp = await client.post(
-            "/oil-gas-fields/", json=fact(name=name).model_dump(mode="json")
+            "/facilities/", json=fact(name=name).model_dump(mode="json")
         )
         assert resp.status_code == 200, resp.text
         return resp.json()["id"]
@@ -143,7 +143,7 @@ class TestRepointedResourceRedirect:
         old_id = await self._create(client, og_create_res_fact, "Old Shell")
         await self._repoint(integration_session_factory, old_id, root_id)
 
-        resp = await client.get(f"/oil-gas-fields/{old_id}/detail")
+        resp = await client.get(f"/facilities/{old_id}/detail")
 
         assert resp.status_code == 200, resp.text
         body = resp.json()
@@ -163,7 +163,7 @@ class TestRepointedResourceRedirect:
         old_id = await self._create(client, og_create_res_fact, "Old Shell")
         await self._repoint(integration_session_factory, old_id, root_id)
 
-        resp = await client.get(f"/oil-gas-fields/{old_id}")
+        resp = await client.get(f"/facilities/{old_id}")
 
         assert resp.status_code == 200, resp.text
         body = resp.json()
@@ -179,7 +179,7 @@ class TestRepointedResourceRedirect:
     ):
         root_id = await self._create(client, og_create_res_fact, "Live")
 
-        resp = await client.get(f"/oil-gas-fields/{root_id}/detail")
+        resp = await client.get(f"/facilities/{root_id}/detail")
 
         assert resp.status_code == 200, resp.text
         assert resp.json()["requested_resource_id"] is None

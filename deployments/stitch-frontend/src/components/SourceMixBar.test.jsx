@@ -3,10 +3,10 @@ import { render, screen } from "@testing-library/react";
 import SourceMixBar from "./SourceMixBar";
 import { SOURCE_LABELS, UNKNOWN_SOURCE_LABEL } from "../constants/sourceMeta";
 
-const singleSource = { foo: "gem", bar: "gem", baz: null };
-const mixedSources = { foo: "gem", bar: "wm", baz: null };
+const singleSource = { foo: "osm", bar: "osm", baz: null };
+const mixedSources = { foo: "osm", bar: "lmop", baz: null };
 const noSources = { foo: null, bar: null, baz: null };
-const unknownSources = { foo: "gem", bar: "external", baz: null };
+const unknownSources = { foo: "osm", bar: "external", baz: null };
 
 describe("SourceMixBar", () => {
   it("renders a placeholder bar when all source counts are zero", () => {
@@ -37,30 +37,30 @@ describe("SourceMixBar", () => {
   it("renders a text source summary by default", () => {
     render(<SourceMixBar provenance={singleSource} />);
     expect(
-      screen.getByText(`${SOURCE_LABELS.gem}: 2 fields (100%)`),
+      screen.getByText(`${SOURCE_LABELS.osm}: 2 fields (100%)`),
     ).toBeInTheDocument();
   });
 
   it("renders source labels when showLabels is true", () => {
     render(<SourceMixBar provenance={singleSource} showLabels />);
     expect(
-      screen.getByText(`${SOURCE_LABELS.gem}: 2 fields (100%)`),
+      screen.getByText(`${SOURCE_LABELS.osm}: 2 fields (100%)`),
     ).toBeInTheDocument();
   });
 
   it("only renders labels for sources with records", () => {
     render(<SourceMixBar provenance={singleSource} showLabels />);
     // wm has 0 records — its label should not appear
-    expect(screen.queryByText(SOURCE_LABELS.wm)).not.toBeInTheDocument();
+    expect(screen.queryByText(SOURCE_LABELS.lmop)).not.toBeInTheDocument();
   });
 
   it("renders labels for all active sources in a mixed dataset", () => {
     render(<SourceMixBar provenance={mixedSources} showLabels />);
     expect(
-      screen.getByText(`${SOURCE_LABELS.gem}: 1 field (50%)`),
+      screen.getByText(`${SOURCE_LABELS.osm}: 1 field (50%)`),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`${SOURCE_LABELS.wm}: 1 field (50%)`),
+      screen.getByText(`${SOURCE_LABELS.lmop}: 1 field (50%)`),
     ).toBeInTheDocument();
   });
 
@@ -68,7 +68,7 @@ describe("SourceMixBar", () => {
     render(<SourceMixBar provenance={mixedSources} />);
     expect(
       screen.getByRole("group", {
-        name: /data source mix: woodmac: 1 field \(50%\); gem: 1 field \(50%\)/i,
+        name: /data source mix: epa lmop: 1 field \(50%\); openstreetmap: 1 field \(50%\)/i,
       }),
     ).toBeInTheDocument();
   });
@@ -76,7 +76,7 @@ describe("SourceMixBar", () => {
   it("does not drop unknown provenance values", () => {
     render(<SourceMixBar provenance={unknownSources} showLabels />);
     expect(
-      screen.getByText(`${SOURCE_LABELS.gem}: 1 field (50%)`),
+      screen.getByText(`${SOURCE_LABELS.osm}: 1 field (50%)`),
     ).toBeInTheDocument();
     expect(
       screen.getByText(`${UNKNOWN_SOURCE_LABEL}: 1 field (50%)`),

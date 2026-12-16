@@ -161,14 +161,14 @@ class TestJsonFormatter:
             args=(),
             exc_info=None,
         )
-        record.event = {"duration_ms": 12.3, "route": "/oil-gas-fields/"}
+        record.event = {"duration_ms": 12.3, "route": "/facilities/"}
 
         import json
 
         payload = json.loads(formatter.format(record))
         assert payload["msg"] == "db_query"
         assert payload["duration_ms"] == 12.3
-        assert payload["route"] == "/oil-gas-fields/"
+        assert payload["route"] == "/facilities/"
         assert payload["level"] == "INFO"
 
 

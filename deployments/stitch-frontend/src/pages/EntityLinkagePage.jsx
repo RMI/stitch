@@ -136,7 +136,7 @@ export default function EntityLinkagePage() {
 
       // apply_merges is a query parameter on this route, not a body field.
       const response = await fetch(
-        `${baseUrl}/oil-gas-fields/merge-candidates/link-all?apply_merges=${applyMerges}`,
+        `${baseUrl}/facilities/merge-candidates/link-all?apply_merges=${applyMerges}`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },

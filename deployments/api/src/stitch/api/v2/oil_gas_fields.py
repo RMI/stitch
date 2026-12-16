@@ -1,4 +1,4 @@
-"""v2 oil & gas field routes.
+"""v2 waste facility routes.
 
 Routes are matched in declaration order and ``{id}`` matches any segment, so
 the fixed paths (``/filter-options``, ``/sources``, ``/merges``...) must stay
@@ -15,19 +15,19 @@ from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db.config import UnitOfWorkDep
 from stitch.api.db.utils import resource_to_detail_view
 from stitch.api.entities import (
-    OGFieldFilterOptionsResponse,
-    OGFieldFilterParams,
-    OGFieldQueryParams,
+    FacilityFilterOptionsResponse,
+    FacilityFilterParams,
+    FacilityQueryParams,
     PaginatedResponse,
 )
 from stitch.ogsi.model import (
-    OGFieldDetailView,
-    OGFieldListItemView,
-    OGFieldResource,
-    OGFieldResourceView,
+    FacilityDetailView,
+    FacilityListItemView,
+    FacilityResource,
+    FacilityResourceView,
 )
 
-router = APIRouter(prefix="/oil-gas-fields", tags=["oil_gas_fields"])
+router = APIRouter(prefix="/facilities", tags=["facilities"])
 
 
 @router.get("")
@@ -35,8 +35,8 @@ async def list_resources(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
-    params: Annotated[OGFieldQueryParams, Query()],
-) -> PaginatedResponse[OGFieldListItemView]:
+    params: Annotated[FacilityQueryParams, Query()],
+) -> PaginatedResponse[FacilityListItemView]:
     items, total_count = await resource_actions.query(
         session=uow.session,
         params=params,
@@ -50,13 +50,13 @@ async def list_resources(
     )
 
 
-@router.post("", response_model=OGFieldResourceView)
+@router.post("", response_model=FacilityResourceView)
 async def create_resource(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_WRITE))],
-    resource_in: OGFieldResource,
-) -> OGFieldResourceView:
+    resource_in: FacilityResource,
+) -> FacilityResourceView:
     return await resource_actions.create(
         session=uow.session, user=user, resource=resource_in
     )
@@ -67,26 +67,26 @@ async def get_filter_options(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user())],
-    params: Annotated[OGFieldFilterParams, Query()],
-) -> OGFieldFilterOptionsResponse:
+    params: Annotated[FacilityFilterParams, Query()],
+) -> FacilityFilterOptionsResponse:
     opts = await resource_actions.filter_options(
         session=uow.session,
         params=params,
         licensed_sources=licensed_sources(user.claims),
     )
-    return OGFieldFilterOptionsResponse(**opts)
+    return FacilityFilterOptionsResponse(**opts)
 
 
 # --- Routes under /{id} stay below every fixed path. ---
 
 
-@router.get("/{id}", response_model=OGFieldDetailView)
+@router.get("/{id}", response_model=FacilityDetailView)
 async def get_resource(
     *,
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
     id: int,
-) -> OGFieldDetailView:
+) -> FacilityDetailView:
     """The resource's detail view. A merged-away ``id`` returns the resource it
     was merged into, with ``requested_resource_id`` set to ``id``."""
     res = await resource_actions.get_resolved(

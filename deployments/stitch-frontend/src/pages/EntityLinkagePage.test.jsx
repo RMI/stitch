@@ -6,7 +6,7 @@ import EntityLinkagePage from "./EntityLinkagePage";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
 
 const LINK_ALL_URL =
-  "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates/link-all";
+  "http://localhost:8000/api/v1/facilities/merge-candidates/link-all";
 
 const LINK_ALL_RESPONSE = {
   apply_merges: false,

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createAuthenticatedFetcher } from "./api";
+import { DEMO_HIDE_SOURCES_HEADER, setDemoAccess } from "./demoAccess";
 
 describe("createAuthenticatedFetcher", () => {
   const config = {
@@ -28,6 +29,25 @@ describe("createAuthenticatedFetcher", () => {
 
     const [, options] = fetch.mock.calls[0];
     expect(options.headers.get("Authorization")).toBe("Bearer test-token");
+  });
+
+  it("sends no demo header when every source is visible", async () => {
+    setDemoAccess("all");
+    await fetcher("http://api.test/data");
+
+    const [, options] = fetch.mock.calls[0];
+    expect(options.headers.has(DEMO_HIDE_SOURCES_HEADER)).toBe(false);
+  });
+
+  it("sends the hidden sources for the chosen demo access", async () => {
+    setDemoAccess("public");
+    await fetcher("http://api.test/data");
+
+    const [, options] = fetch.mock.calls[0];
+    expect(options.headers.get(DEMO_HIDE_SOURCES_HEADER)).toBe(
+      "lmop,waste_atlas",
+    );
+    setDemoAccess("all");
   });
 
   it("passes audience to getAccessTokenSilently", async () => {

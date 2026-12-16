@@ -5,9 +5,10 @@ import {
   UNKNOWN_SOURCE_LABEL,
   DEFAULT_FIELD_COLOR,
 } from "../constants/sourceMeta";
+import { formatValue } from "../utils/resourceDisplay";
 
 // Used to display a single field value in a card, as seen in the ResourceDetailPage.
-// Pass `source` (one of "gem" | "wm" | "ccr" | "bc" | "alb" | "nor" | "rmi" | "llm") to tint the left border by data source.
+// Pass `source` (a key of SOURCE_LABELS in constants/sourceMeta.js) to tint the left border by data source.
 // Pass `expandable` + `isOpen` + `onToggle` to make the value a toggle button; `children`
 // (e.g. an "All sources" panel) render below the box while open. The card is presentational:
 // the parent owns open state and any data fetching.
@@ -24,7 +25,7 @@ export function FieldCard({
   const display =
     value === null || value === undefined || value === ""
       ? null
-      : String(value);
+      : formatValue(value);
   const borderColor = SOURCE_COLORS[source] ?? DEFAULT_FIELD_COLOR;
   const hasSource = source !== null && source !== undefined && source !== "";
   const sourceLabel = hasSource

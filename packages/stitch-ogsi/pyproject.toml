@@ -1,7 +1,7 @@
 [project]
 name = "stitch-ogsi"
 version = "0.1.0"
-description = "Oil & Gas specific types, classes, and features"
+description = "Waste facility types, classes, and features (SFW spike; package name kept from oil & gas)"
 readme = "README.md"
 authors = [{ name = "Michael Barlow", email = "mbarlow@rmi.org" }]
 requires-python = ">=3.12.12"

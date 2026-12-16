@@ -12,12 +12,12 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from stitch.api.db.errors import ResourceNotFoundError
-from stitch.ogsi.model import OGFieldSource, OGFieldResource
-from stitch.ogsi.model.types import OGSISrcKey
+from stitch.ogsi.model import FacilitySource, FacilityResource
+from stitch.ogsi.model.types import FacilitySrcKey
 
 from .membership import MembershipModel, MembershipStatus
-from .oil_gas_field_source import OilGasFieldSourceModel
-from .og_field_source_priority import OGFieldSourcePriority
+from .oil_gas_field_source import FacilitySourceModel
+from .og_field_source_priority import FacilitySourcePriority
 
 from stitch.api.entities import User as UserEntity
 from .common import Base
@@ -26,14 +26,14 @@ from .types import PORTABLE_BIGINT
 
 
 class ResourceModel(TimestampMixin, UserAuditMixin, Base):
-    __tablename__ = "og_field_resources"
+    __tablename__ = "facility_resources"
     __table_args__ = (Index("rp_repointed_id_idx", "repointed_id"),)
 
     id: Mapped[int] = mapped_column(
         PORTABLE_BIGINT, primary_key=True, autoincrement=True
     )
     repointed_id: Mapped[int | None] = mapped_column(
-        PORTABLE_BIGINT, ForeignKey("og_field_resources.id"), nullable=True
+        PORTABLE_BIGINT, ForeignKey("facility_resources.id"), nullable=True
     )
 
     # SQLAlchemy will automatically see the foreign key `memberships.resource_id`
@@ -41,7 +41,7 @@ class ResourceModel(TimestampMixin, UserAuditMixin, Base):
     memberships: Mapped[list[MembershipModel]] = relationship()
 
     def as_empty_entity(self):
-        return OGFieldResource(
+        return FacilityResource(
             id=self.id,
             source_data=[],
             constituents=frozenset(),
@@ -52,8 +52,8 @@ class ResourceModel(TimestampMixin, UserAuditMixin, Base):
         cls,
         session: AsyncSession,
         resource_ids: Collection[int],
-        licensed_sources: Collection[OGSISrcKey] | None = None,
-    ) -> dict[int, list[tuple[OGFieldSource, int]]]:
+        licensed_sources: Collection[FacilitySrcKey] | None = None,
+    ) -> dict[int, list[tuple[FacilitySource, int]]]:
         """Active ``(source entity, default priority)`` rows per resource id.
 
         One query mirroring the SQL ``active_src`` CTE: membership -> resource ->
@@ -66,14 +66,14 @@ class ResourceModel(TimestampMixin, UserAuditMixin, Base):
         SQL ranking (``field_source_values`` / ``queries.add_ranking``), not here.
         Rows are ordered by ``(default priority, source, source_pk)``.
         """
-        by_id: dict[int, list[tuple[OGFieldSource, int]]] = {
+        by_id: dict[int, list[tuple[FacilitySource, int]]] = {
             rid: [] for rid in resource_ids
         }
         if not by_id:
             return by_id
 
-        m, r, s = MembershipModel, cls, OilGasFieldSourceModel
-        p = OGFieldSourcePriority
+        m, r, s = MembershipModel, cls, FacilitySourceModel
+        p = FacilitySourcePriority
         stmt = (
             select(m.resource_id, s, p.priority.label("priority"))
             .select_from(m)
@@ -97,7 +97,7 @@ class ResourceModel(TimestampMixin, UserAuditMixin, Base):
             by_id[resource_id].append((src_model.as_entity(), prio))
         return by_id
 
-    async def get_source_data(self, session: AsyncSession) -> Sequence[OGFieldSource]:
+    async def get_source_data(self, session: AsyncSession) -> Sequence[FacilitySource]:
         by_id = await type(self).source_data_by_resource_id(session, [self.id])
         return [src for src, _ in by_id[self.id]]
 

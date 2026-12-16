@@ -68,14 +68,14 @@ const pendingDetail = {
       status: "different",
       values: [
         {
-          source: "gem",
+          source: "osm",
           source_id: 1,
           value: "Burgan",
           priority: 0,
           resource_id: 101,
         },
         {
-          source: "wm",
+          source: "lmop",
           source_id: 2,
           value: "Bergan",
           priority: 1,
@@ -351,11 +351,11 @@ describe("MergeCandidateReviewPage", () => {
 
     expect(screen.getByRole("link", { name: "101" })).toHaveAttribute(
       "href",
-      "/oil-gas-fields/101",
+      "/facilities/101",
     );
     expect(screen.getByRole("link", { name: "102" })).toHaveAttribute(
       "href",
-      "/oil-gas-fields/102",
+      "/facilities/102",
     );
   });
 
@@ -363,15 +363,15 @@ describe("MergeCandidateReviewPage", () => {
     vi.mocked(getResourceDetail).mockImplementation((_config, id) =>
       Promise.resolve(
         {
-          101: { provenance: { name: "gem" } },
-          102: { provenance: { name: "wm" } },
+          101: { provenance: { name: "osm" } },
+          102: { provenance: { name: "lmop" } },
         }[id],
       ),
     );
     renderWithQueryClient(<MergeCandidateReviewPage />);
 
     expect(
-      await screen.findByText(/\(name sources: gem, wm\)/),
+      await screen.findByText(/\(name sources: osm, lmop\)/),
     ).toBeInTheDocument();
   });
 
@@ -409,13 +409,13 @@ describe("MergeCandidateReviewPage", () => {
         11,
         "approve",
         expect.any(Function),
-        "oil-gas-fields",
+        "facilities",
         "Looks safe",
       );
     });
   });
 
-  it("refreshes all cached oil-gas-fields data after a review", async () => {
+  it("refreshes all cached facilities data after a review", async () => {
     const user = userEvent.setup();
     const { queryClient } = renderWithQueryClient(<MergeCandidateReviewPage />);
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -426,7 +426,7 @@ describe("MergeCandidateReviewPage", () => {
     // the endpoint (lists, details, merge candidates) must be refetched.
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ["oil-gas-fields"],
+        queryKey: ["facilities"],
       });
     });
   });
@@ -508,7 +508,7 @@ describe("MergeCandidateReviewPage", () => {
         11,
         "approve",
         expect.any(Function),
-        "oil-gas-fields",
+        "facilities",
         "",
       );
     });
@@ -605,7 +605,7 @@ describe("MergeCandidateReviewPage", () => {
 
     expect(screen.getByRole("link", { name: "301" })).toHaveAttribute(
       "href",
-      "/oil-gas-fields/301",
+      "/facilities/301",
     );
   });
 
@@ -803,7 +803,7 @@ describe("MergeCandidateReviewPage", () => {
           125,
           "approve",
           expect.any(Function),
-          "oil-gas-fields",
+          "facilities",
           "",
         );
       });
