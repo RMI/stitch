@@ -9,7 +9,7 @@ from pydantic import (
     field_validator,
 )
 from pydantic_settings import SettingsConfigDict
-from stitch.observability import OTelSettings
+from stitch.core.observability import OTelSettings
 
 
 class Settings(OTelSettings):

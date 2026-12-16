@@ -5,7 +5,7 @@ from typing import Annotated, ClassVar, Literal
 from fastapi import Depends
 from pydantic import AfterValidator, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from stitch.observability import OTelSettings
+from stitch.core.observability import OTelSettings
 from sqlalchemy import URL
 
 Dialect = Literal["postgresql", "sqlite"]
