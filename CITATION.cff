@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: >-
+  If you use Stitch, including its code, its API, or data you got through it,
+  please cite it as below. See the README for how to credit RMI in software
+  products.
+type: software
+title: "Stitch: integrated climate and energy data"
+abstract: >-
+  Stitch is a platform built by RMI to integrate diverse sector-specific
+  datasets and enhance them with AI, starting with oil & gas.
+authors:
+  - name: RMI
+    website: "https://rmi.org"
+contact:
+  - name: RMI
+    email: spd@rmi.org
+date-released: 2027-01-01
+repository-code: "https://github.com/RMI/stitch"
+license: MIT
+keywords:
+  - climate
+  - energy
+  - data integration
+  - oil and gas

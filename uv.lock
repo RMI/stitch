@@ -13,7 +13,6 @@ members = [
     "stitch-api",
     "stitch-client",
     "stitch-llm",
-    "stitch-observability",
     "stitch-ogsi",
     "stitch-seed",
 ]
@@ -1006,7 +1005,7 @@ wheels = [
 
 [[package]]
 name = "openai"
-version = "3.69.0"
+version = "3.68.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1016,9 +1015,9 @@ dependencies = [
     { name = "sniffio" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ac/4d/fc113e10e293a8cbf1f4a7b087aa5113b6d8c5079893822ad88003049bf0/openai-3.69.0.tar.gz", hash = "sha256:98f919b77cb07b08ebe97b14dd15085689227c7551770eeff3193db3ebeb6101", size = 2565860, upload-time = "2026-12-14T15:31:59.937Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/77/d50158769fc3c645b55c50c9eb9d35e958b3fe13f1869ccf5144dcc5ad86/openai-3.68.0.tar.gz", hash = "sha256:a04a68c6806814da43fef48d889533437f7407b0ac676444447604b6032e006a", size = 2553289, upload-time = "2026-12-12T04:28:09.691Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/71/cb/05eb75de120609847368545e6dc8082ed6811b417f31e786e84516203692/openai-3.69.0-py3-none-any.whl", hash = "sha256:df0a36baee20ffaa417e203c636229ff2d20680d9d2ca3d94652d028fc952589", size = 2689158, upload-time = "2026-12-14T15:31:57.747Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/c1/a6544b3d4cb0cf0f129ab3a0d66e81be1f1d885225542c90c69eb7008f75/openai-3.68.0-py3-none-any.whl", hash = "sha256:02f47b83d2cb76bc9b6717a41910d142ab5e99c5e1eeed66b1577bcb09f400aa", size = 2683719, upload-time = "2026-12-12T04:28:07.695Z" },
 ]
 
 [[package]]
@@ -1674,6 +1673,17 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/be/10/3cf207e2a12efe78eb9c5130c77b67b451f333f395737d3413291ae159d4/rmi_stitch_core-0.4.0-py3-none-any.whl", hash = "sha256:6f29d5ad4e893e5ff03dbf1e58c91ffb5c5719e89db161ef5ac34a1dbc4f676e", size = 16666, upload-time = "2026-12-11T21:38:36.57Z" },
 ]
 
+[package.optional-dependencies]
+asgi = [
+    { name = "opentelemetry-exporter-otlp-proto-grpc" },
+    { name = "opentelemetry-instrumentation-fastapi" },
+    { name = "opentelemetry-instrumentation-httpx" },
+    { name = "opentelemetry-instrumentation-sqlalchemy" },
+    { name = "opentelemetry-sdk" },
+    { name = "pydantic-settings" },
+    { name = "starlette" },
+]
+
 [[package]]
 name = "ruff"
 version = "0.17.3"
@@ -1833,9 +1843,8 @@ dependencies = [
     { name = "opentelemetry-sdk" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
-    { name = "rmi-stitch-core" },
+    { name = "rmi-stitch-core", extra = ["asgi"] },
     { name = "sqlalchemy" },
-    { name = "stitch-observability", extra = ["asgi"] },
     { name = "stitch-ogsi" },
 ]
 
@@ -1858,8 +1867,8 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
     { name = "rmi-stitch-core", specifier = ">=0.3.0,<0.5.0" },
+    { name = "rmi-stitch-core", extras = ["asgi"], specifier = "==0.4.0" },
     { name = "sqlalchemy", specifier = ">=2.0.44" },
-    { name = "stitch-observability", extras = ["asgi"], editable = "packages/stitch-observability" },
     { name = "stitch-ogsi", editable = "packages/stitch-ogsi" },
 ]
 
@@ -1908,8 +1917,8 @@ dependencies = [
     { name = "fastapi", extra = ["standard-no-fastapi-cloud-cli"] },
     { name = "httpx" },
     { name = "pydantic-settings" },
+    { name = "rmi-stitch-core", extra = ["asgi"] },
     { name = "stitch-client" },
-    { name = "stitch-observability", extra = ["asgi"] },
     { name = "stitch-ogsi" },
 ]
 
@@ -1926,8 +1935,8 @@ requires-dist = [
     { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = ">=0.162.0" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
+    { name = "rmi-stitch-core", extras = ["asgi"], specifier = "==0.4.0" },
     { name = "stitch-client", editable = "packages/stitch-client" },
-    { name = "stitch-observability", extras = ["asgi"], editable = "packages/stitch-observability" },
     { name = "stitch-ogsi", editable = "packages/stitch-ogsi" },
 ]
 
@@ -1936,50 +1945,6 @@ dev = [
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-anyio", specifier = ">=0.0.0" },
-]
-
-[[package]]
-name = "stitch-observability"
-version = "0.1.0"
-source = { editable = "packages/stitch-observability" }
-dependencies = [
-    { name = "opentelemetry-exporter-otlp-proto-grpc" },
-    { name = "opentelemetry-instrumentation-fastapi" },
-    { name = "opentelemetry-instrumentation-httpx" },
-    { name = "opentelemetry-instrumentation-sqlalchemy" },
-    { name = "opentelemetry-sdk" },
-    { name = "pydantic-settings" },
-]
-
-[package.optional-dependencies]
-asgi = [
-    { name = "starlette" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "fastapi", extra = ["standard-no-fastapi-cloud-cli"] },
-    { name = "httpx" },
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = ">=1.30.0" },
-    { name = "opentelemetry-instrumentation-fastapi", specifier = ">=0.65b0" },
-    { name = "opentelemetry-instrumentation-httpx", specifier = ">=0.65b0" },
-    { name = "opentelemetry-instrumentation-sqlalchemy", specifier = ">=0.65b0" },
-    { name = "opentelemetry-sdk", specifier = ">=1.30.0" },
-    { name = "pydantic-settings", specifier = ">=2.15.0" },
-    { name = "starlette", marker = "extra == 'asgi'", specifier = ">=1.6.0" },
-]
-provides-extras = ["asgi"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = ">=0.162.0" },
-    { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pytest", specifier = ">=9.2.0" },
 ]
 
 [[package]]

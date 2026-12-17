@@ -8,7 +8,7 @@ the SQLAlchemy query-timing listener accumulates into it, then contributes the
 totals to the request-summary log event.
 """
 
-from stitch.observability.middleware import RequestContextMiddleware
+from stitch.core.observability.middleware import RequestContextMiddleware
 
 from .context import db_stats_var, new_db_stats
 
