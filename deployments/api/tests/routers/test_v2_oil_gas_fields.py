@@ -65,3 +65,51 @@ class TestResources:
         resp = await client.get(f"{V2}/999")
 
         assert resp.status_code == 404
+
+
+def _source_body(name: str) -> dict:
+    return {
+        "source": "rmi",
+        "name": name,
+        "country": "SAU",
+        "source_record": {
+            "observed_at": "2026-01-01T00:00:00Z",
+            "producer": "test",
+            "payload": {},
+        },
+    }
+
+
+class TestResourceSources:
+    @pytest.mark.anyio
+    async def test_attach_list_and_reprioritize(
+        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
+    ):
+        resource_id = await _create_resource(client, og_create_res_fact, "Ghawar")
+        attached = await client.post(
+            f"{V2}/{resource_id}/sources", json=_source_body("Ghawar North")
+        )
+        assert attached.status_code == 200, attached.text
+
+        sources = await client.get(f"{V2}/{resource_id}/sources")
+        assert sources.status_code == 200, sources.text
+        assert attached.json()["id"] in {s["id"] for s in sources.json()}
+
+        field_url = f"{resource_id}/fields/name/sources"
+        v1 = await client.get(f"/oil-gas-fields/{field_url}")
+        v2 = await client.get(f"{V2}/{field_url}")
+        assert v2.status_code == 200, v2.text
+        assert v2.json() == v1.json()
+
+        reversed_pks = [value["source_id"] for value in reversed(v2.json())]
+        reordered = await client.put(
+            f"{V2}/{field_url}/priority", json={"ordered_source_pks": reversed_pks}
+        )
+        assert reordered.status_code == 200, reordered.text
+        assert [value["source_id"] for value in reordered.json()] == reversed_pks
+
+    @pytest.mark.anyio
+    async def test_attach_to_unknown_resource_returns_404(self, client: AsyncClient):
+        resp = await client.post(f"{V2}/999/sources", json=_source_body("Nowhere"))
+
+        assert resp.status_code == 404

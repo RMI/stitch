@@ -10,8 +10,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from stitch.api.auth import AuthenticatedUser, licensed_sources, require_user
-from stitch.api.auth.permissions import RESOURCE_READ, RESOURCE_WRITE
+from stitch.api.auth.permissions import (
+    RESOURCE_READ,
+    RESOURCE_WRITE,
+    SOURCE_READ_PERMISSIONS,
+    SOURCE_WRITE,
+)
 from stitch.api.db import og_field_resource_actions as resource_actions
+from stitch.api.db import og_field_source_actions as source_actions
 from stitch.api.db.config import UnitOfWorkDep
 from stitch.api.db.utils import resource_to_detail_view
 from stitch.api.entities import (
@@ -19,12 +25,17 @@ from stitch.api.entities import (
     OGFieldFilterParams,
     OGFieldQueryParams,
     PaginatedResponse,
+    SetFieldPriorityRequest,
 )
 from stitch.ogsi.model import (
     OGFieldDetailView,
     OGFieldListItemView,
+    OGFieldName,
     OGFieldResource,
     OGFieldResourceView,
+    OGFieldSource,
+    OGFieldSourceValueView,
+    OGFieldSourceView,
 )
 
 router = APIRouter(prefix="/oil-gas-fields", tags=["oil_gas_fields"])
@@ -94,4 +105,77 @@ async def get_resource(
     )
     return resource_to_detail_view(
         resource=res, requested_resource_id=id if res.id != id else None
+    )
+
+
+@router.get("/{id}/sources")
+async def list_resource_sources(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
+    id: int,
+) -> list[OGFieldSource]:
+    """The sources the caller can see on resource ``id`` (following merges)."""
+    res = await resource_actions.get_resolved(
+        session=uow.session, id=id, licensed_sources=licensed_sources(user.claims)
+    )
+    return list(res.source_data)
+
+
+@router.post("/{id}/sources", response_model=OGFieldSourceView)
+async def create_resource_source(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[
+        AuthenticatedUser, Depends(require_user(RESOURCE_WRITE, SOURCE_WRITE))
+    ],
+    id: int,
+    source: OGFieldSource,
+) -> OGFieldSourceView:
+    """Create a source and attach it to resource ``id``."""
+    return await source_actions.create_and_attach_source(
+        session=uow.session, user=user, source=source, resource_id=id
+    )
+
+
+@router.get("/{id}/fields/{field}/sources", response_model=list[OGFieldSourceValueView])
+async def list_field_source_values(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
+    id: int,
+    field: OGFieldName,
+) -> list[OGFieldSourceValueView]:
+    return await resource_actions.field_source_values(
+        session=uow.session,
+        id=id,
+        field=field,
+        licensed_sources=licensed_sources(user.claims),
+    )
+
+
+# Requires read access to every source, as v1 does: reordering rewrites the
+# field's whole ordering, including sources the caller might not see.
+@router.put(
+    "/{id}/fields/{field}/sources/priority",
+    response_model=list[OGFieldSourceValueView],
+)
+async def set_field_source_priority(
+    *,
+    uow: UnitOfWorkDep,
+    user: Annotated[
+        AuthenticatedUser,
+        Depends(require_user(RESOURCE_WRITE, *SOURCE_READ_PERMISSIONS)),
+    ],
+    id: int,
+    field: OGFieldName,
+    request: SetFieldPriorityRequest,
+) -> list[OGFieldSourceValueView]:
+    return await resource_actions.set_field_source_priority(
+        session=uow.session,
+        user=user,
+        id=id,
+        field=field,
+        ordered_source_pks=request.ordered_source_pks,
+        licensed_sources=licensed_sources(user.claims),
     )
