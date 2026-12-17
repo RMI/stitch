@@ -1,8 +1,8 @@
-from stitch.api.llm import AllowedSuggestionField
+from stitch.api.llm import AllowedSuggestionField, OGFieldSuggestable
 import logging
 from typing import Annotated
 
-import stitch.api.llm as llm
+import stitch.core.llm as llm
 from fastapi import APIRouter, Depends, HTTPException, Query
 from stitch.api.auth import (
     AuthenticatedUser,
@@ -344,11 +344,14 @@ async def suggest_field_value(
     field: Annotated[AllowedSuggestionField, Query()],
 ) -> FieldSuggestion:
     try:
-        suggestions = await llm.og_suggest_missing_field_values(
-            session=uow.session,
-            resource_id=id,
-            fields=[field],
-            licensed_sources=licensed_sources(claims),
+        resource = await resource_actions.get_resolved(
+            session=uow.session, id=id, licensed_sources=licensed_sources(claims)
+        )
+        await uow.session.rollback()
+        dv = resource_to_detail_view(resource)
+        detail_view = OGFieldSuggestable(**dv.model_dump())
+        suggestions = await llm.suggest_missing_field_values(
+            resource_id=id, detail_view=detail_view, fields=[field]
         )
     except LLMConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
