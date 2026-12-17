@@ -114,6 +114,10 @@ class AllFieldOptions(FieldOptions):
 
 
 class OilGasFieldBase_(BaseModel):
+    """
+    NOTE: OilGasFieldBase is temporarily duplicated to illustrate the new annotation classes.
+    """
+
     model_config: ClassVar[ConfigDict] = ConfigDict(use_attribute_docstrings=True)
     name: Annotated[str | None, AllFieldOptions()] = Field(min_length=1)
     country: Annotated[
