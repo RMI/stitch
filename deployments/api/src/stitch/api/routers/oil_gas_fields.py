@@ -347,11 +347,14 @@ async def suggest_field_value(
         resource = await resource_actions.get_resolved(
             session=uow.session, id=id, licensed_sources=licensed_sources(claims)
         )
+
+        # LLM API calls can take a long time, free the sesion so other requests aren't blocked
         await uow.session.rollback()
-        dv = resource_to_detail_view(resource)
-        detail_view = OGFieldSuggestable(**dv.model_dump())
+
+        detail_view = resource_to_detail_view(resource)
+        suggestable_detail = OGFieldSuggestable(**detail_view.model_dump())
         suggestions = await llm.suggest_missing_field_values(
-            resource_id=id, detail_view=detail_view, fields=[field]
+            resource_id=id, detail_view=suggestable_detail, fields=[field]
         )
     except LLMConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
