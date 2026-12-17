@@ -349,7 +349,7 @@ async def suggest_field_value(
         )
 
         # LLM API calls can take a long time, free the sesion so other requests aren't blocked
-        await uow.session.rollback()
+        await uow.rollback()
 
         detail_view = resource_to_detail_view(resource)
         suggestable_detail = OGFieldSuggestable(**detail_view.model_dump())
