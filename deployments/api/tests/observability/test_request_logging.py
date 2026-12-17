@@ -4,7 +4,7 @@ Exercises the full middleware -> endpoint -> DB path, which is where the
 per-request DB aggregation depends on contextvar propagation surviving
 BaseHTTPMiddleware's task hand-off and SQLAlchemy's async bridge. The generic
 request-summary log is emitted by the shared ``RequestContextMiddleware`` under
-the ``stitch.observability.request`` logger (captured via caplog); the API
+the ``stitch.core.observability.request`` logger (captured via caplog); the API
 subclass grafts on the ``db_query_count`` / ``db_time_ms`` fields.
 """
 
@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from stitch.api.observability import RequestTimingMiddleware, register_query_timing
 from stitch.api.observability import query_timing
 
-_REQUEST_LOGGER = "stitch.observability.request"
+_REQUEST_LOGGER = "stitch.core.observability.request"
 _SCENARIO_HEADER = "X-Stitch-Perf-Scenario"
 
 
