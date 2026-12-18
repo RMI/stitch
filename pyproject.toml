@@ -16,6 +16,7 @@ members = [
 
 [tool.uv.sources]
 stitch-client = { workspace = true }
+rmi-stitch-core = { url = "https://github.com/RMI/stitch-core/archive/b1d29c244a085a630f223b8132e96ee2487d87e1.tar.gz" }
 
 [dependency-groups]
 dev = ["pytest>=9.2.0", "ruff>=0.17.3"]
