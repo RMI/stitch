@@ -122,7 +122,7 @@ Example:
 ```json
 {
   "appEnv": "local",
-  "apiUrl": "http://localhost:8000/api/v1",
+  "apiUrl": "http://localhost:8000/api/v2",
   "auth0Domain": "rmi-spd.us.auth0.com",
   "auth0ClientId": "TS1V1soQbccAV1sitFFCfUaIlSwHD2S2",
   "auth0Audience": "https://stitch-api.local"
@@ -554,7 +554,7 @@ Recommended deploy sequence:
 ```text
 SWA_NAME=stitch-frontend-demo-02
 RESOURCE_GROUP=STITCH-DEV-RG
-API_URL=https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v1
+API_URL=https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v2
 AUTH0_DOMAIN=rmi-spd.us.auth0.com
 AUTH0_CLIENT_ID=<public-client-id>
 AUTH_AUDIENCE=https://stitch-api.local
@@ -565,7 +565,7 @@ Example runtime config:
 ```json
 {
   "appEnv": "preview",
-  "apiUrl": "https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v1",
+  "apiUrl": "https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v2",
   "auth0Domain": "rmi-spd.us.auth0.com",
   "auth0ClientId": "<public-client-id>",
   "auth0Audience": "https://stitch-api.local"

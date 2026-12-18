@@ -41,191 +41,53 @@ describe("EtlPage", () => {
     ).toHaveLength(6);
   });
 
-  it("starts a GEM run with an authenticated token and shows the returned state", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 202,
-      text: async () =>
-        JSON.stringify({
-          job_id: "job-123",
-          state: "running",
-          started_at: "2026-06-11T10:00:00Z",
-          initiated_by: "Test User",
-        }),
-    });
+  it.each([
+    ["GEM", "gem"],
+    ["WoodMac", "wm"],
+    ["CCR", "ccr"],
+    ["BC", "bc"],
+    ["Alberta", "alb"],
+    ["Norway", "nor"],
+  ])(
+    "starts an authenticated %s run and shows the returned state",
+    async (title, pipeline) => {
+      const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        status: 202,
+        text: async () =>
+          JSON.stringify({
+            job_id: "job-123",
+            state: "running",
+            started_at: "2026-06-11T10:00:00Z",
+            initiated_by: "Test User",
+          }),
+      });
 
-    renderWithQueryClient(<EtlPage />);
+      renderWithQueryClient(<EtlPage />);
 
-    const gemPanel = getPanel("GEM");
-    await userEvent.click(
-      within(gemPanel).getByRole("button", { name: "Start run" }),
-    );
-
-    await waitFor(() => {
-      expect(within(gemPanel).getAllByText("running").length).toBeGreaterThan(
-        0,
+      const panel = getPanel(title);
+      await userEvent.click(
+        within(panel).getByRole("button", { name: "Start run" }),
       );
-    });
 
-    expect(getAccessTokenSilently).toHaveBeenCalledWith({
-      authorizationParams: { audience: "https://stitch-api.local" },
-    });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8100/api/v1/etl/gem/start",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
+      await waitFor(() => {
+        expect(within(panel).getAllByText("running").length).toBeGreaterThan(0);
+      });
+
+      expect(getAccessTokenSilently).toHaveBeenCalledWith({
+        authorizationParams: { audience: "https://stitch-api.local" },
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://etl.test/pipelines/${pipeline}/start`,
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            Authorization: "Bearer test-access-token",
+          }),
         }),
-      }),
-    );
-  });
-
-  it("starts a CCR run against the ccr ETL endpoint", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 202,
-      text: async () =>
-        JSON.stringify({
-          job_id: "job-456",
-          state: "running",
-          started_at: "2026-06-11T10:00:00Z",
-          initiated_by: "Test User",
-        }),
-    });
-
-    renderWithQueryClient(<EtlPage />);
-
-    const ccrPanel = getPanel("CCR");
-    await userEvent.click(
-      within(ccrPanel).getByRole("button", { name: "Start run" }),
-    );
-
-    await waitFor(() => {
-      expect(within(ccrPanel).getAllByText("running").length).toBeGreaterThan(
-        0,
       );
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8100/api/v1/etl/ccr/start",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
-        }),
-      }),
-    );
-  });
-
-  it("starts a BC run against the bc ETL endpoint", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 202,
-      text: async () =>
-        JSON.stringify({
-          job_id: "job-bc",
-          state: "running",
-          started_at: "2026-06-11T10:00:00Z",
-          initiated_by: "Test User",
-        }),
-    });
-
-    renderWithQueryClient(<EtlPage />);
-
-    const bcPanel = getPanel("BC");
-    await userEvent.click(
-      within(bcPanel).getByRole("button", { name: "Start run" }),
-    );
-
-    await waitFor(() => {
-      expect(within(bcPanel).getAllByText("running").length).toBeGreaterThan(0);
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8100/api/v1/etl/bc/start",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
-        }),
-      }),
-    );
-  });
-
-  it("starts an Alberta run against the alb ETL endpoint", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 202,
-      text: async () =>
-        JSON.stringify({
-          job_id: "job-alb",
-          state: "running",
-          started_at: "2026-06-11T10:00:00Z",
-          initiated_by: "Test User",
-        }),
-    });
-
-    renderWithQueryClient(<EtlPage />);
-
-    const albPanel = getPanel("Alberta");
-    await userEvent.click(
-      within(albPanel).getByRole("button", { name: "Start run" }),
-    );
-
-    await waitFor(() => {
-      expect(within(albPanel).getAllByText("running").length).toBeGreaterThan(
-        0,
-      );
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8100/api/v1/etl/alb/start",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
-        }),
-      }),
-    );
-  });
-
-  it("starts a Norway run against the nor ETL endpoint", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      status: 202,
-      text: async () =>
-        JSON.stringify({
-          job_id: "job-nor",
-          state: "running",
-          started_at: "2026-06-11T10:00:00Z",
-          initiated_by: "Test User",
-        }),
-    });
-
-    renderWithQueryClient(<EtlPage />);
-
-    const norPanel = getPanel("Norway");
-    await userEvent.click(
-      within(norPanel).getByRole("button", { name: "Start run" }),
-    );
-
-    await waitFor(() => {
-      expect(within(norPanel).getAllByText("running").length).toBeGreaterThan(
-        0,
-      );
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8100/api/v1/etl/nor/start",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
-        }),
-      }),
-    );
-  });
+    },
+  );
 
   it("surfaces a friendly message when a run is already in progress (409)", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
@@ -278,7 +140,7 @@ describe("EtlPage", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8100/api/v1/etl/wm/status",
+      "https://etl.test/pipelines/wm/status",
     );
   });
 });

@@ -614,8 +614,7 @@ describe("ResourceDetailPage", () => {
 
     expect(createSourceSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        apiBaseUrl: "http://localhost:8000/api/v1",
-        stitchLlmBaseUrl: "http://localhost:8002/api/v1",
+        apiV2BaseUrl: "http://localhost:8000/api/v2",
       }),
       1,
       {

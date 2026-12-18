@@ -465,7 +465,7 @@ describe("ResourceFieldCard", () => {
 
       expect(createSourceForResource).toHaveBeenCalledWith(
         expect.objectContaining({
-          apiBaseUrl: "http://localhost:8000/api/v1",
+          apiV2BaseUrl: "http://localhost:8000/api/v2",
         }),
         42,
         expect.objectContaining({

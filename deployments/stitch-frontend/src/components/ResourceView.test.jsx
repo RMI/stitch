@@ -24,49 +24,39 @@ beforeEach(() => {
 
 describe("ResourceView", () => {
   it("stays disabled in interactive mode until Fetch/Enter is used", () => {
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
-    expect(useResource).toHaveBeenLastCalledWith(
-      "/api/v1/resources/{id}",
-      1,
-      false,
-    );
+    expect(useResource).toHaveBeenLastCalledWith("resources", 1, false);
   });
 
   it("auto-fetches in embedded mode (showControls=false with a known id)", () => {
     renderWithQueryClient(
-      <ResourceView
-        endpoint="/api/v1/resources/{id}"
-        showControls={false}
-        initialID={7}
-      />,
+      <ResourceView endpoint="resources" showControls={false} initialID={7} />,
     );
 
-    expect(useResource).toHaveBeenLastCalledWith(
-      "/api/v1/resources/{id}",
-      7,
-      true,
-    );
+    expect(useResource).toHaveBeenLastCalledWith("resources", 7, true);
   });
 
   it("renders heading with default ID and endpoint information", () => {
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(
       screen.getByRole("heading", { name: /^Resource ID: \d+$/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/\/api\/v1\/resources\//)).toBeInTheDocument();
+    expect(
+      screen.getByText("http://localhost:8000/api/v2/resources"),
+    ).toBeInTheDocument();
   });
 
   it("renders input field with default value of 1", () => {
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     const input = screen.getByRole("spinbutton");
     expect(input).toHaveValue(1);
   });
 
   it("renders Fetch and Clear Cache buttons", () => {
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(screen.getByRole("button", { name: /fetch/i })).toBeInTheDocument();
     expect(
@@ -75,14 +65,14 @@ describe("ResourceView", () => {
   });
 
   it("shows initial message before data is fetched", () => {
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(screen.getByText(/No resource loaded/i)).toBeInTheDocument();
   });
 
   it("allows changing the resource ID in the input", async () => {
     const user = userEvent.setup();
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     const input = screen.getByRole("spinbutton");
     await user.clear(input);
@@ -102,7 +92,7 @@ describe("ResourceView", () => {
       refetch: mockRefetch,
     });
 
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     await user.click(screen.getByRole("button", { name: /fetch/i }));
 
@@ -117,7 +107,7 @@ describe("ResourceView", () => {
       refetch: mockRefetch,
     });
 
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     const input = screen.getByRole("spinbutton");
     await user.clear(input);
@@ -138,7 +128,7 @@ describe("ResourceView", () => {
       data: mockResource,
     });
 
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     const dataScope = within(screen.getByLabelText("Resource data"));
     expect(dataScope.getByText("ID")).toBeInTheDocument();
@@ -158,13 +148,13 @@ describe("ResourceView", () => {
       error: new Error("HTTP error! status: 404"),
     });
 
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(screen.getByText(/HTTP error! status: 404/)).toBeInTheDocument();
   });
 
   it("disables Clear Cache button when no data", () => {
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(screen.getByRole("button", { name: /clear cache/i })).toBeDisabled();
   });
@@ -175,7 +165,7 @@ describe("ResourceView", () => {
       data: { id: 1, name: "Test Resource" },
     });
 
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(
       screen.getByRole("button", { name: /clear cache/i }),
@@ -189,7 +179,7 @@ describe("ResourceView", () => {
       error: new Error("HTTP error! status: 500"),
     });
 
-    renderWithQueryClient(<ResourceView endpoint="/api/v1/resources/{id}" />);
+    renderWithQueryClient(<ResourceView endpoint="resources" />);
 
     expect(
       screen.getByRole("button", { name: /clear cache/i }),
@@ -204,13 +194,13 @@ describe("ResourceView", () => {
     });
 
     const { queryClient } = renderWithQueryClient(
-      <ResourceView endpoint="/api/v1/resources/{id}" />,
+      <ResourceView endpoint="resources" />,
     );
     // useResource is mocked, so nothing populates the cache on its own.
     // Seed the real cache entry under the "view" key (what useResource
     // actually uses) so this test can prove Clear Cache removes it, rather
     // than passing vacuously because nothing was ever there.
-    const viewKey = ["/api/v1/resources/{id}", "view", 1];
+    const viewKey = ["resources", "view", 1];
     queryClient.setQueryData(viewKey, { id: 1, name: "Test Resource" });
 
     await user.click(screen.getByRole("button", { name: /clear cache/i }));
