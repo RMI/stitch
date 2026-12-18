@@ -4,10 +4,13 @@ v2 calls the same db actions as v1, so most checks compare a v2 response with
 its v1 equivalent rather than re-testing the behavior behind it.
 """
 
+from unittest.mock import patch
+
 from httpx import AsyncClient
 import pytest
 
 from tests.factories import ResourceCreateFactory
+from stitch.api.db import link_actions
 
 # ``client`` is based at /api/v1; an absolute URL reaches the v2 app.
 V2 = "http://test/api/v2/oil-gas-fields"
@@ -113,3 +116,121 @@ class TestResourceSources:
         resp = await client.post(f"{V2}/999/sources", json=_source_body("Nowhere"))
 
         assert resp.status_code == 404
+
+
+class TestSources:
+    @pytest.mark.anyio
+    async def test_list_and_get_match_v1(
+        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
+    ):
+        await _create_resource(client, og_create_res_fact, "Ghawar")
+
+        v1 = await client.get("/oil-gas-field-sources/")
+        v2 = await client.get(f"{V2}/sources")
+        assert v2.status_code == 200, v2.text
+        assert v2.json() == v1.json()
+
+        source_id = v2.json()["items"][0]["id"]
+        v1 = await client.get(f"/oil-gas-field-sources/{source_id}/detail")
+        v2 = await client.get(f"{V2}/sources/{source_id}")
+        assert v2.status_code == 200, v2.text
+        assert v2.json() == v1.json()
+
+
+class TestMerges:
+    @pytest.mark.anyio
+    async def test_create_skips_groups_already_queued(
+        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
+    ):
+        a, b, c = [
+            await _create_resource(client, og_create_res_fact, name)
+            for name in ("Ghawar", "Burgan", "Safaniya")
+        ]
+        first = await client.post(f"{V2}/merges", json=[{"resource_ids": [a, b]}])
+        assert first.status_code == 200, first.text
+
+        second = await client.post(
+            f"{V2}/merges",
+            json=[{"resource_ids": [b, a]}, {"resource_ids": [a, c]}],
+        )
+
+        assert second.status_code == 200, second.text
+        assert second.json()["skipped"] == [[b, a]]
+        assert [m["resource_ids"] for m in second.json()["created"]] == [[a, c]]
+
+    @pytest.mark.anyio
+    async def test_create_rejects_unknown_resources(self, client: AsyncClient):
+        resp = await client.post(f"{V2}/merges", json=[{"resource_ids": [998, 999]}])
+
+        assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_list_and_get_match_v1(
+        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
+    ):
+        a = await _create_resource(client, og_create_res_fact, "Ghawar")
+        b = await _create_resource(client, og_create_res_fact, "Burgan")
+        created = await client.post(f"{V2}/merges", json=[{"resource_ids": [a, b]}])
+        merge_id = created.json()["created"][0]["id"]
+
+        v1 = await client.get("/oil-gas-fields/merge-candidates")
+        v2 = await client.get(f"{V2}/merges")
+        assert v2.status_code == 200, v2.text
+        assert v2.json() == v1.json()
+
+        v1 = await client.get(f"/oil-gas-fields/merge-candidates/{merge_id}")
+        v2 = await client.get(f"{V2}/merges/{merge_id}")
+        assert v2.status_code == 200, v2.text
+        assert v2.json() == v1.json()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("status", ["APPROVED", "DENIED"])
+    async def test_review_sets_status_once(
+        self,
+        client: AsyncClient,
+        og_create_res_fact: ResourceCreateFactory,
+        status: str,
+    ):
+        a = await _create_resource(client, og_create_res_fact, "Ghawar")
+        b = await _create_resource(client, og_create_res_fact, "Burgan")
+        created = await client.post(f"{V2}/merges", json=[{"resource_ids": [a, b]}])
+        merge_url = f"{V2}/merges/{created.json()['created'][0]['id']}"
+
+        reviewed = await client.patch(
+            merge_url, json={"status": status, "review_notes": "checked"}
+        )
+        assert reviewed.status_code == 200, reviewed.text
+        assert reviewed.json()["status"] == status
+        assert reviewed.json()["review_notes"] == "checked"
+        assert (reviewed.json()["merged_resource_id"] is not None) == (
+            status == "APPROVED"
+        )
+
+        again = await client.patch(merge_url, json={"status": status})
+        assert again.status_code == 400
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "body", [{"status": "PENDING"}, {"status": "APPROVED", "resource_ids": [1]}]
+    )
+    async def test_review_rejects_other_changes(self, client: AsyncClient, body):
+        resp = await client.patch(f"{V2}/merges/1", json=body)
+
+        assert resp.status_code == 422
+
+    @pytest.mark.anyio
+    async def test_suggest_leaves_out_queued_groups(
+        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory
+    ):
+        a, b, c, d = [
+            await _create_resource(client, og_create_res_fact, f"Field {n}")
+            for n in range(4)
+        ]
+        await client.post(f"{V2}/merges", json=[{"resource_ids": [a, b]}])
+
+        with patch.object(link_actions, "match", autospec=True) as match:
+            match.return_value = [(a, b), (c, d)]
+            resp = await client.get(f"{V2}/merges/suggest")
+
+        assert resp.status_code == 200, resp.text
+        assert resp.json() == {"groups": [[c, d]], "already_queued": 1}
