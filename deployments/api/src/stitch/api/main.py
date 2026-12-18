@@ -87,6 +87,8 @@ def create_app(
     # Share one overrides dict, so overriding a dependency on the app (as the
     # tests do) also overrides it for v2's routes.
     v2_app.dependency_overrides = application.dependency_overrides
+    # Share state, so v2's /health/details sees what lifespan records on it.
+    v2_app.state = application.state
     application.mount("/api/v2", v2_app)
     return application
 
