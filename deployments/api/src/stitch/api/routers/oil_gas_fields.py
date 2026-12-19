@@ -1,11 +1,15 @@
+from stitch.api.llm import AllowedSuggestionField, OGFieldSuggestable
 import logging
 from typing import Annotated
 
+import stitch.core.llm as llm
 from fastapi import APIRouter, Depends, HTTPException, Query
 from stitch.api.auth import (
     AuthenticatedUser,
     licensed_sources,
     require_user,
+    require_auth,
+    TokenClaims,
 )
 from stitch.api.auth.permissions import (
     MERGE_CANDIDATE_CREATE,
@@ -15,6 +19,7 @@ from stitch.api.auth.permissions import (
     RESOURCE_WRITE,
     SOURCE_READ_PERMISSIONS,
     SOURCE_WRITE,
+    SERVICE_LLM_SUGGEST,
 )
 from stitch.api.db import link_actions, merge_candidate_actions, og_field_source_actions
 from stitch.api.db import og_field_resource_actions as resource_actions
@@ -53,6 +58,12 @@ from stitch.ogsi.model import (
     OGFieldSourceValueView,
     OGFieldSourceView,
     OGFieldView,
+)
+from stitch.core.llm import (
+    AzureResponsesError,
+    LLMConfigurationError,
+    ModelOutputError,
+    FieldSuggestion,
 )
 
 logger = logging.getLogger(__name__)
@@ -318,6 +329,43 @@ async def get_resource_detail(
     return resource_to_detail_view(
         resource=res, requested_resource_id=_requested_resource_id(id, res)
     )
+
+
+@router.get(
+    "/{id}/suggest",
+    response_model=FieldSuggestion,
+    dependencies=[Depends(require_auth(RESOURCE_READ, SERVICE_LLM_SUGGEST))],
+)
+async def suggest_field_value(
+    *,
+    uow: UnitOfWorkDep,
+    claims: TokenClaims,
+    id: int,
+    field: Annotated[AllowedSuggestionField, Query()],
+) -> FieldSuggestion:
+    try:
+        resource = await resource_actions.get_resolved(
+            session=uow.session, id=id, licensed_sources=licensed_sources(claims)
+        )
+
+        # LLM API calls can take a long time, free the sesion so other requests aren't blocked
+        await uow.session.rollback()
+
+        detail_view = resource_to_detail_view(resource)
+        suggestable_detail = OGFieldSuggestable(**detail_view.model_dump())
+        suggestions = await llm.suggest_missing_field_values(
+            resource_id=id, detail_view=suggestable_detail, fields=[field]
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except (AzureResponsesError, ModelOutputError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    if not suggestions:
+        raise HTTPException(
+            status_code=404, detail=f"`{field}` already has a value on this resource."
+        )
+    return suggestions[0]
 
 
 @router.get(

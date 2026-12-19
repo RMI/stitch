@@ -18,6 +18,7 @@ dependencies = [
   "pydantic-settings>=2.12.0",
   "sqlalchemy>=2.0.44",
   "stitch-ogsi",
+  "rmi-stitch-core>=0.3.0,<0.5.0",
   "auth0-fastapi-api>=1.0.0b9",
   "rmi-stitch-core[asgi]==0.4.0",
 ]
