@@ -10,16 +10,15 @@ every record of the chosen datasets and what happens to it. Then:
   --merge    Merges every "merge" pair without review, and queues every
              "review" pair for a person to decide.
 
-Every mode is safe to re-run: a pair is never queued twice, merged pairs
-show as "already merged", and denied pairs are never merged.
+Every mode is safe to re-run: nothing is queued twice, and a pair denied in
+the app, alone or in a group, is never merged.
 
 Run instructions
 ----------------
 1. Choose the API. --api-url defaults to the local stack, where login is
-   usually off. For a deployed environment, pass its API address ending in
+   usually off. For a deployed environment, pass its address ending in
    /api/v1 and put an access token in STITCH_API_TOKEN. Merges and queued
    candidates are recorded under the token's account.
-
 2. Check the token's permissions:
 
      curl -s -H "Authorization: Bearer $STITCH_API_TOKEN" <api-url>/auth/me
@@ -28,9 +27,7 @@ Run instructions
    merge-candidate:create, merge-candidate:review (for --merge), and
    source:read:<dataset> for EVERY dataset (alb, bc, ccr, gem, llm, nor, rmi,
    wm). The API hides datasets a token isn't licensed for, so without e.g.
-   source:read:wm the script can't see existing WoodMac records, and a merge
-   could put two of them in one resource.
-
+   source:read:wm a merge could put two WoodMac records in one resource.
 3. Dry run, then read the summary and the CSV, especially the "review" rows
    and the "merge" rows with the largest distances:
 
@@ -38,17 +35,16 @@ Run instructions
 
 4. Optionally (recommended the first time), add --queue, then approve or
    deny the candidates on the app's merge review page.
-
 5. Add --merge. This also approves pending candidates nobody has reviewed
    yet, so finish reviewing first. Failed pairs are listed and the script
    exits with status 1.
-
 6. Repeat for each dataset, one run at a time: --sources alb bc, then
    --sources nor. Each run re-reads the data, so it sees earlier merges.
 
-No rebuild is needed afterwards: every change goes through the API. The CSV
-goes to <sources>_gem_matches.csv (or --out), one row per record, sorted
-merge, review, skip. It is a working file: don't commit it.
+If the script can't read every record it needs, it stops before changing
+anything. No rebuild is needed afterwards: every change goes through the
+API. The CSV goes to <sources>_gem_matches.csv (or --out), one row per
+record. It is a working file: don't commit it.
 
 Rules
 -----
@@ -63,21 +59,22 @@ Names are normalized per dataset:
 A record is paired with a GEM field when:
 
   1. exactly one GEM field in the same area has the same normalized name
-     (the same province for alb and bc; anywhere in Norway for nor, whose
-     records have no province),
+     (the same province for alb and bc; anywhere in Norway for nor),
   2. both records have coordinates and are at most --max-miles apart, and
   3. no other GEM field in that area is closer to the record.
 
 Pairs that meet all three are "merge" pairs. Pairs that fail 2 or 3 are
 "review" pairs, as are pairs whose GEM field is claimed by more than one
-record, and pairs whose merge would put two records from the same dataset in
-one resource. Everything else is skipped, with the reason in the CSV.
+record, pairs already in a pending candidate with other resources, and pairs
+whose merge would put two records from one dataset in one resource.
+Everything else is skipped, with the reason in the CSV.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import json
 import math
 import os
@@ -109,9 +106,7 @@ NATIONAL_DATASETS = {
     "nor": Dataset("NOR", None, "Norway"),
 }
 
-MERGE = "merge"
-REVIEW = "review"
-SKIP = "skip"
+MERGE, REVIEW, SKIP = "merge", "review", "skip"  # what happens to a record
 
 _GEM_LOCATION_SUFFIX = re.compile(r"\s*\([^()]*\)$")
 _GEM_FIELD_SUFFIX = re.compile(r"\s+(?:oil and gas|oil|gas) field$")
@@ -131,9 +126,7 @@ def normalize_gem_field_name(name: str) -> str | None:
     base = normalize_national_name(name)
     base = _GEM_LOCATION_SUFFIX.sub("", base).strip()
     stripped = _GEM_FIELD_SUFFIX.sub("", base).strip()
-    if stripped == base or not stripped:
-        return None
-    return stripped
+    return None if stripped == base or not stripped else stripped
 
 
 # --- reading from the API ---------------------------------------------------
@@ -162,28 +155,25 @@ class StitchApi:
         url = f"{self.base_url}{path}"
         if params:
             url += "?" + urllib.parse.urlencode(params, doseq=True)
-        request = urllib.request.Request(url, headers=self.headers)
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as exc:
-            body = exc.read().decode(errors="replace")[:500]
-            raise RuntimeError(f"GET {url} failed: {exc.code} {body}") from exc
+        return self._send(urllib.request.Request(url, headers=self.headers))
 
     def post(self, path: str, payload: dict) -> dict:
+        headers = {**self.headers, "Content-Type": "application/json"}
+        data = json.dumps(payload).encode()
         url = f"{self.base_url}{path}"
-        request = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode(),
-            headers={**self.headers, "Content-Type": "application/json"},
-            method="POST",
-        )
+        return self._send(urllib.request.Request(url, data, headers, method="POST"))
+
+    def _send(self, request: urllib.request.Request) -> dict:
+        """Send ``request``. Any failure, HTTP or network, is a RuntimeError."""
+        what = f"{request.get_method()} {request.full_url}"
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 return json.load(response)
         except urllib.error.HTTPError as exc:
             body = exc.read().decode(errors="replace")[:500]
-            raise RuntimeError(f"POST {url} failed: {exc.code} {body}") from exc
+            raise RuntimeError(f"{what} failed: {exc.code} {body}") from exc
+        except OSError as exc:  # unreachable host, timeout, dropped connection
+            raise RuntimeError(f"{what} failed: {exc}") from exc
 
     def get_all_pages(self, path: str, params: dict) -> list[dict]:
         items: list[dict] = []
@@ -230,18 +220,57 @@ def load_source_records(api: StitchApi, countries: set[str]) -> list[SourceRecor
     return records
 
 
+def check_coverage(api: StitchApi, records: list[SourceRecord], sources: list[str]):
+    """Fail unless every record of ``sources``, and every GEM record in their
+    countries, was read. Resources are found by their listed country, which a
+    higher-priority dataset can override, so a record can be missed; a missed
+    GEM field could make another's name look unique."""
+    countries = {(s, NATIONAL_DATASETS[s].country) for s in sources}
+    for source, country in countries | {("gem", c) for _, c in countries}:
+        params = {"source": source, "country": country, "page_size": 1}
+        total = api.get("/oil-gas-field-sources/", params)["total_count"]
+        found = sum(r.source == source and r.country == country for r in records)
+        if found != total:
+            raise RuntimeError(
+                f"read {found} of {total} {source} records in {country}: the rest "
+                "are on resources listed under another country"
+            )
+
+
 @dataclass(frozen=True)
 class Candidate:
     id: int
     status: str
+    resource_ids: tuple[int, ...]
 
 
 def load_merge_candidates(api: StitchApi) -> dict[frozenset[int], Candidate]:
-    """Every existing merge candidate, keyed by its resource ids."""
-    items = api.get_all_pages("/oil-gas-fields/merge-candidates", {})
-    return {
-        frozenset(c["resource_ids"]): Candidate(c["id"], c["status"]) for c in items
-    }
+    """The candidate that governs each pair of current resources.
+
+    Every candidate holding both resources counts, not only one of exactly
+    that pair: like the API's own linker, a denied group denies every pair in
+    it. A later merge repoints resources but leaves a denied candidate's ids
+    as they were (only pending ones are rerouted), so denied ids are resolved
+    to the resources they now belong to. A denial wins over a pending
+    candidate, and a pending pair over a larger pending group.
+    """
+    items = api.get_all_pages(CANDIDATES_PATH, {})
+    candidates = [
+        Candidate(c["id"], c["status"], tuple(c["resource_ids"])) for c in items
+    ]
+    denied = {i for c in candidates if c.status == "DENIED" for i in c.resource_ids}
+    current = {i: api.get(f"/oil-gas-fields/{i}/detail")["id"] for i in denied}
+    governing: dict[frozenset[int], Candidate] = {}
+    for c in sorted(candidates, key=lambda c: (c.status, len(c.resource_ids))):
+        if c.status == "DENIED":
+            ids = {current[i] for i in c.resource_ids}
+        elif c.status == "PENDING":
+            ids = set(c.resource_ids)
+        else:
+            continue  # approved: its resources are merged already
+        for pair in itertools.combinations(sorted(ids), 2):
+            governing.setdefault(frozenset(pair), c)
+    return governing
 
 
 # --- matching ---------------------------------------------------------------
@@ -340,11 +369,16 @@ def match(
             continue
         pair = frozenset({row.national.resource_id, row.gem.resource_id})
         row.existing_candidate = candidates.get(pair)
-        status = row.existing_candidate.status if row.existing_candidate else None
+        candidate = row.existing_candidate
         if row.national.resource_id == row.gem.resource_id:
             row.decision, row.reason = SKIP, "already merged"
-        elif status is not None and status != "PENDING":
-            row.decision, row.reason = SKIP, f"merge candidate was {status.lower()}"
+        elif candidate and candidate.status == "DENIED":
+            row.decision, row.reason = (
+                SKIP,
+                f"merge candidate #{candidate.id} was denied",
+            )
+        elif candidate and len(candidate.resource_ids) > 2:
+            row.reason = "in a pending merge candidate with other resources"
         elif duplicated := _duplicated_datasets(
             datasets_by_resource[row.national.resource_id]
             + datasets_by_resource[row.gem.resource_id]
@@ -405,22 +439,20 @@ def apply(api: StitchApi, rows: list[Row], merge: bool) -> int:
     """Queue (or, with ``merge``, merge) the pairs. Returns how many failed.
 
     Without ``merge``: queue every "merge" pair that isn't queued yet.
-    With ``merge``: merge every "merge" pair, and queue every "review" pair
-    that isn't queued yet. A failed pair is reported and the rest carry on.
+    With ``merge``: queue every "review" pair that isn't queued yet, then
+    merge every "merge" pair. A failed pair is reported and the rest carry on.
     """
+    # With merge, review pairs are queued first: a merge repoints its
+    # resources, and the API reroutes pending candidates onto the result but
+    # can't queue new ones for resources that are already merged away.
+    to_queue = REVIEW if merge else MERGE
+    jobs = [
+        (row, "queue", _queue)
+        for row in rows
+        if row.decision == to_queue and row.existing_candidate is None
+    ]
     if merge:
-        jobs = [(row, "merge", _merge) for row in rows if row.decision == MERGE]
-        jobs += [
-            (row, "queue", _queue)
-            for row in rows
-            if row.decision == REVIEW and row.existing_candidate is None
-        ]
-    else:
-        jobs = [
-            (row, "queue", _queue)
-            for row in rows
-            if row.decision == MERGE and row.existing_candidate is None
-        ]
+        jobs += [(row, "merge", _merge) for row in rows if row.decision == MERGE]
 
     done: Counter[str] = Counter()
     failures: list[str] = []
@@ -440,66 +472,49 @@ def apply(api: StitchApi, rows: list[Row], merge: bool) -> int:
 # --- output -----------------------------------------------------------------
 
 DECISION_ORDER = {MERGE: 0, REVIEW: 1, SKIP: 2}
-CSV_COLUMNS = [
-    "decision",
-    "reason",
-    "existing_candidate",
-    "distance_miles",
-    "nearest_other_gem_miles",
-    "nearest_other_gem_name",
-    "source",
-    "name",
-    "normalized_name",
-    "source_id",
-    "resource_id",
-    "gem_name",
-    "gem_normalized_name",
-    "gem_source_id",
-    "gem_resource_id",
-]
 
 
 def _miles(value: float | None) -> str:
     return "" if value is None else f"{value:.2f}"
 
 
+def _csv_row(r: Row) -> dict[str, object]:
+    candidate, gem, near = r.existing_candidate, r.gem, r.nearest_other_gem
+    return {
+        "decision": r.decision,
+        "reason": r.reason,
+        "existing_candidate": f"{candidate.status} #{candidate.id}"
+        if candidate
+        else "",
+        "distance_miles": _miles(r.distance_miles),
+        "nearest_other_gem_miles": _miles(r.nearest_other_gem_miles),
+        "nearest_other_gem_name": near.name if near else "",
+        "source": r.national.source,
+        "name": r.national.name,
+        "normalized_name": normalize_national_name(r.national.name),
+        "source_id": r.national.source_id,
+        "resource_id": r.national.resource_id,
+        "gem_name": gem.name if gem else "",
+        "gem_normalized_name": normalize_gem_field_name(gem.name) if gem else "",
+        "gem_source_id": gem.source_id if gem else "",
+        "gem_resource_id": gem.resource_id if gem else "",
+    }
+
+
 def write_csv(rows: list[Row], path: str) -> None:
-    rows = sorted(
-        rows,
-        key=lambda r: (
-            DECISION_ORDER[r.decision],
-            r.reason,
-            r.distance_miles if r.distance_miles is not None else math.inf,
-            r.national.name,
-        ),
-    )
+    def order(r: Row) -> tuple:
+        distance = r.distance_miles if r.distance_miles is not None else math.inf
+        return (DECISION_ORDER[r.decision], r.reason, distance, r.national.name)
+
+    lines = [_csv_row(r) for r in sorted(rows, key=order)]
     with open(path, "w", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(CSV_COLUMNS)
-        for r in rows:
-            writer.writerow(
-                [
-                    r.decision,
-                    r.reason,
-                    (
-                        f"{r.existing_candidate.status} #{r.existing_candidate.id}"
-                        if r.existing_candidate
-                        else ""
-                    ),
-                    _miles(r.distance_miles),
-                    _miles(r.nearest_other_gem_miles),
-                    r.nearest_other_gem.name if r.nearest_other_gem else "",
-                    r.national.source,
-                    r.national.name,
-                    normalize_national_name(r.national.name),
-                    r.national.source_id,
-                    r.national.resource_id,
-                    r.gem.name if r.gem else "",
-                    normalize_gem_field_name(r.gem.name) if r.gem else "",
-                    r.gem.source_id if r.gem else "",
-                    r.gem.resource_id if r.gem else "",
-                ]
-            )
+        writer = csv.DictWriter(handle, fieldnames=list(lines[0]) if lines else [])
+        writer.writeheader()
+        writer.writerows(lines)
+
+
+def _is_pending(candidate: Candidate | None) -> bool:
+    return candidate is not None and candidate.status == "PENDING"
 
 
 def print_summary(rows: list[Row]) -> None:
@@ -507,7 +522,7 @@ def print_summary(rows: list[Row]) -> None:
     for decision in (MERGE, REVIEW, SKIP):
         total = sum(n for (d, _), n in counts.items() if d == decision)
         pending = sum(
-            1 for r in rows if r.decision == decision and r.existing_candidate
+            r.decision == decision and _is_pending(r.existing_candidate) for r in rows
         )
         queued_note = f" ({pending} already queued)" if pending else ""
         print(f"{decision}: {total}{queued_note}")
@@ -552,13 +567,20 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    if not (math.isfinite(args.max_miles) and args.max_miles >= 0):
+        parser.error("--max-miles must be a finite number, 0 or more")
     sources = sorted(set(args.sources))
     out = args.out or f"{'_'.join(sources)}_gem_matches.csv"
 
     api = StitchApi(args.api_url, os.environ.get("STITCH_API_TOKEN"))
     countries = {NATIONAL_DATASETS[source].country for source in sources}
-    records = load_source_records(api, countries)
-    candidates = load_merge_candidates(api)
+    try:
+        records = load_source_records(api, countries)
+        check_coverage(api, records, sources)
+        candidates = load_merge_candidates(api)
+    except RuntimeError as exc:
+        print(f"error: {exc}. Nothing was changed.", file=sys.stderr)
+        return 2
     rows = match(records, sources, candidates, args.max_miles)
     write_csv(rows, out)
     print_summary(rows)
