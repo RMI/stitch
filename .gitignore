@@ -229,3 +229,6 @@ __marimo__/
 /PRODUCT.md
 /DESIGN.md
 /.impeccable/
+
+# Output of scripts/national_gem_merge.py
+*_gem_matches.csv
