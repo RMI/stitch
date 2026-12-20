@@ -13,13 +13,17 @@ from .types import (
     ALBSrcKey,
     BCSrcKey,
     CCRSrcKey,
+    COSrcKey,
     GEMSrcKey,
+    LASrcKey,
     LLMSrcKey,
     LocationType,
     NORSrcKey,
     OGSISrcKey,
     RMISrcKey,
+    TXSrcKey,
     WMSrcKey,
+    WYSrcKey,
 )
 
 __all__ = [
@@ -45,6 +49,14 @@ __all__ = [
     "BCSourceView",
     "NORSource",
     "NORSourceView",
+    "TXSource",
+    "TXSourceView",
+    "LASource",
+    "LASourceView",
+    "WYSource",
+    "WYSourceView",
+    "COSource",
+    "COSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -63,6 +75,10 @@ CCR_SRC: Final[CCRSrcKey] = "ccr"
 ALB_SRC: Final[ALBSrcKey] = "alb"
 BC_SRC: Final[BCSrcKey] = "bc"
 NOR_SRC: Final[NORSrcKey] = "nor"
+TX_SRC: Final[TXSrcKey] = "tx"
+LA_SRC: Final[LASrcKey] = "la"
+WY_SRC: Final[WYSrcKey] = "wy"
+CO_SRC: Final[COSrcKey] = "co"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -73,6 +89,10 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     BC_SRC,
     ALB_SRC,
     NOR_SRC,
+    TX_SRC,
+    LA_SRC,
+    WY_SRC,
+    CO_SRC,
     GEM_SRC,
     LLM_SRC,
 )
@@ -118,6 +138,38 @@ class NORSourceView(SourceView[int, NORSrcKey], OilGasFieldBase):
     source: NORSrcKey = NOR_SRC
 
 
+class TXSource(Source[int, TXSrcKey], OilGasFieldBase):
+    source: TXSrcKey = TX_SRC
+
+
+class TXSourceView(SourceView[int, TXSrcKey], OilGasFieldBase):
+    source: TXSrcKey = TX_SRC
+
+
+class LASource(Source[int, LASrcKey], OilGasFieldBase):
+    source: LASrcKey = LA_SRC
+
+
+class LASourceView(SourceView[int, LASrcKey], OilGasFieldBase):
+    source: LASrcKey = LA_SRC
+
+
+class WYSource(Source[int, WYSrcKey], OilGasFieldBase):
+    source: WYSrcKey = WY_SRC
+
+
+class WYSourceView(SourceView[int, WYSrcKey], OilGasFieldBase):
+    source: WYSrcKey = WY_SRC
+
+
+class COSource(Source[int, COSrcKey], OilGasFieldBase):
+    source: COSrcKey = CO_SRC
+
+
+class COSourceView(SourceView[int, COSrcKey], OilGasFieldBase):
+    source: COSrcKey = CO_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -150,7 +202,11 @@ OGFieldSource = Annotated[
     | CCRSource
     | ALBSource
     | BCSource
-    | NORSource,
+    | NORSource
+    | TXSource
+    | LASource
+    | WYSource
+    | COSource,
     Field(discriminator="source"),
 ]
 
@@ -162,7 +218,11 @@ OGFieldSourceView = Annotated[
     | CCRSourceView
     | ALBSourceView
     | BCSourceView
-    | NORSourceView,
+    | NORSourceView
+    | TXSourceView
+    | LASourceView
+    | WYSourceView
+    | COSourceView,
     Field(discriminator="source"),
 ]
 

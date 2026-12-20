@@ -54,7 +54,7 @@
 **Request Body:** `OGFieldResource`
 
 - `id`: integer | null
-- `source_data`: array[GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input]
+- `source_data`: array[GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input | TXSource-Input | LASource-Input | WYSource-Input | COSource-Input]
 - `repointed_to`: integer | null
 - `constituents`: array[integer]
 - `provenance`: object[string, array[object] | null]
@@ -63,7 +63,7 @@
 **Response:** `200`
 
 - `id`: integer | null
-- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
+- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView]
 - `repointed_to`: integer | null
 - `constituents`: array[integer]
 - `provenance`: object[string, array[object] | null]
@@ -251,7 +251,7 @@ skipped, so repeat runs are safe.
 - `id`: integer
 - `data`: OilGasFieldBase
 - `provenance`: object[string, string | null]
-- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
+- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView]
 - `requested_resource_id`: integer | null
 
 ---
@@ -284,11 +284,11 @@ skipped, so repeat runs are safe.
 
 <!-- description -->
 
-**Request Body:** GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input
+**Request Body:** GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input | TXSource-Input | LASource-Input | WYSource-Input | COSource-Input
 
 **Response:** `200`
 
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView
+- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView
 
 ---
 
@@ -298,11 +298,11 @@ skipped, so repeat runs are safe.
 
 <!-- description -->
 
-**Request Body:** GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input
+**Request Body:** GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input | TXSource-Input | LASource-Input | WYSource-Input | COSource-Input
 
 **Response:** `200`
 
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView
+- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView
 
 ---
 
@@ -312,7 +312,7 @@ skipped, so repeat runs are safe.
 
 **Response:** `200`
 
-- `items`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
+- `items`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView]
 - `total_count`: integer
 - `page`: integer
 - `page_size`: integer
@@ -326,7 +326,7 @@ skipped, so repeat runs are safe.
 
 **Response:** `200`
 
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView
+- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView
 
 ---
 
@@ -336,6 +336,6 @@ skipped, so repeat runs are safe.
 
 **Response:** `200`
 
-- GemSource-Output | WoodMacSource-Output | RMISource-Output | LLMSource-Output | CCRSource-Output | ALBSource-Output | BCSource-Output | NORSource-Output
+- GemSource-Output | WoodMacSource-Output | RMISource-Output | LLMSource-Output | CCRSource-Output | ALBSource-Output | BCSource-Output | NORSource-Output | TXSource-Output | LASource-Output | WYSource-Output | COSource-Output
 
 ---

@@ -15,13 +15,17 @@ from stitch.ogsi.model import (
     ALBSource,
     BCSource,
     CCRSource,
+    COSource,
     GemSource,
+    LASource,
     NORSource,
     OGFieldDetailView,
     OGFieldResource,
     OGFieldSource,
     SourceRecord,
+    TXSource,
     WoodMacSource,
+    WYSource,
 )
 from stitch.ogsi.model import OilGasOperator, OilGasOwner
 from stitch.ogsi.model.og_field import OilGasFieldBase
@@ -82,6 +86,18 @@ class TestOGFieldSourceDiscriminator:
         )
         assert isinstance(obj, NORSource)
         assert obj.source == "nor"
+        assert obj.name == "Test Field"
+
+    @pytest.mark.parametrize(
+        ("source", "model"),
+        [("tx", TXSource), ("la", LASource), ("wy", WYSource), ("co", COSource)],
+    )
+    def test_us_state_source_from_json(self, source, model):
+        obj = _source_adapter.validate_json(
+            f'{{"source": "{source}", "name": "Test Field", "country": "USA", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
+        )
+        assert isinstance(obj, model)
+        assert obj.source == source
         assert obj.name == "Test Field"
 
     def test_invalid_source_key_rejected(self):

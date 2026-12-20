@@ -1,4 +1,17 @@
-export const SOURCES = ["rmi", "wm", "ccr", "bc", "alb", "nor", "gem", "llm"];
+export const SOURCES = [
+  "rmi",
+  "wm",
+  "ccr",
+  "bc",
+  "alb",
+  "nor",
+  "tx",
+  "la",
+  "wy",
+  "co",
+  "gem",
+  "llm",
+];
 
 export const SOURCE_COLORS = {
   gem: "#45cfcc", // energy teal
@@ -7,6 +20,10 @@ export const SOURCE_COLORS = {
   alb: "#eb5757", // red
   bc: "#27ae60", // green
   nor: "#c14ea3", // magenta
+  tx: "#9b51e0", // violet
+  la: "#2d9cdb", // sky blue
+  wy: "#a0522d", // sienna
+  co: "#6fcf97", // light green
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -19,6 +36,10 @@ export const SOURCE_LABELS = {
   alb: "Alberta Energy Regulator",
   bc: "BC Energy Regulator",
   nor: "Norwegian Offshore Directorate",
+  tx: "Texas Railroad Commission",
+  la: "Louisiana SONRIS",
+  wy: "Wyoming State Geological Survey",
+  co: "Colorado ECMC",
   rmi: "RMI",
 };
 

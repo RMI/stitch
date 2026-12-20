@@ -8,9 +8,15 @@ CCRSrcKey = Literal["ccr"]
 BCSrcKey = Literal["bc"]
 ALBSrcKey = Literal["alb"]
 NORSrcKey = Literal["nor"]
+TXSrcKey = Literal["tx"]
+LASrcKey = Literal["la"]
+WYSrcKey = Literal["wy"]
+COSrcKey = Literal["co"]
 
 
-OGSISrcKey = Literal["gem", "wm", "rmi", "llm", "ccr", "alb", "bc", "nor"]
+OGSISrcKey = Literal[
+    "gem", "wm", "rmi", "llm", "ccr", "alb", "bc", "nor", "tx", "la", "wy", "co"
+]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]
 
