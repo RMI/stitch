@@ -31,7 +31,22 @@ from typing import Final
 from stitch.ogsi.model.types import OGSISrcKey
 
 PUBLIC_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset(
-    {"gem", "rmi", "llm", "alb", "bc", "nor", "tx", "la", "wy", "co"}
+    {
+        "gem",
+        "rmi",
+        "llm",
+        "alb",
+        "bc",
+        "nor",
+        "tx",
+        "la",
+        "wy",
+        "co",
+        "nd",
+        "nm",
+        "ca",
+        "ak",
+    }
 )
 RESTRICTED_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset({"wm", "ccr"})
 

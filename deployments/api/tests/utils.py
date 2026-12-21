@@ -15,10 +15,14 @@ from stitch.ogsi.model import (
     ALBSource,
     BCSource,
     CCRSource,
+    AKSource,
+    CASource,
     COSource,
     GemSource,
     LASource,
     LLMSource,
+    NDSource,
+    NMSource,
     NORSource,
     OGSISrcKey,
     RMISource,
@@ -132,6 +136,14 @@ def make_source(
             return WYSource(**kwargs)
         case "co":
             return COSource(**kwargs)
+        case "nd":
+            return NDSource(**kwargs)
+        case "nm":
+            return NMSource(**kwargs)
+        case "ca":
+            return CASource(**kwargs)
+        case "ak":
+            return AKSource(**kwargs)
 
 
 def make_resource(

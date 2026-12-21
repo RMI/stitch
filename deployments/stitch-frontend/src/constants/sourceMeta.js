@@ -9,6 +9,10 @@ export const SOURCES = [
   "la",
   "wy",
   "co",
+  "nd",
+  "nm",
+  "ca",
+  "ak",
   "gem",
   "llm",
 ];
@@ -24,6 +28,10 @@ export const SOURCE_COLORS = {
   la: "#2d9cdb", // sky blue
   wy: "#a0522d", // sienna
   co: "#6fcf97", // light green
+  nd: "#556b2f", // olive
+  nm: "#b8860b", // dark goldenrod
+  ca: "#0e7c86", // deep teal
+  ak: "#708090", // slate
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -40,6 +48,10 @@ export const SOURCE_LABELS = {
   la: "Louisiana SONRIS",
   wy: "Wyoming State Geological Survey",
   co: "Colorado ECMC",
+  nd: "North Dakota DMR",
+  nm: "New Mexico OCD",
+  ca: "California CalGEM",
+  ak: "Alaska AOGCC",
   rmi: "RMI",
 };
 

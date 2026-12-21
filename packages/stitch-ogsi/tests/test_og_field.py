@@ -15,9 +15,13 @@ from stitch.ogsi.model import (
     ALBSource,
     BCSource,
     CCRSource,
+    AKSource,
+    CASource,
     COSource,
     GemSource,
     LASource,
+    NDSource,
+    NMSource,
     NORSource,
     OGFieldDetailView,
     OGFieldResource,
@@ -90,7 +94,16 @@ class TestOGFieldSourceDiscriminator:
 
     @pytest.mark.parametrize(
         ("source", "model"),
-        [("tx", TXSource), ("la", LASource), ("wy", WYSource), ("co", COSource)],
+        [
+            ("tx", TXSource),
+            ("la", LASource),
+            ("wy", WYSource),
+            ("co", COSource),
+            ("nd", NDSource),
+            ("nm", NMSource),
+            ("ca", CASource),
+            ("ak", AKSource),
+        ],
     )
     def test_us_state_source_from_json(self, source, model):
         obj = _source_adapter.validate_json(

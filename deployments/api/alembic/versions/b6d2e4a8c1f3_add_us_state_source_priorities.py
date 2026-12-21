@@ -27,6 +27,10 @@ _REV_SOURCE_PRIORITY = (
     "la",
     "wy",
     "co",
+    "nd",
+    "nm",
+    "ca",
+    "ak",
     "gem",
     "llm",
 )

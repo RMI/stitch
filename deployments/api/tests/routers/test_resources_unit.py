@@ -273,6 +273,10 @@ class TestGetResourceFilterOptionsUnit:
                 "la",
                 "wy",
                 "co",
+                "nd",
+                "nm",
+                "ca",
+                "ak",
                 "llm",
             }
         )
