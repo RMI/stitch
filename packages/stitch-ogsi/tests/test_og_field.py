@@ -14,6 +14,7 @@ from pydantic import TypeAdapter, ValidationError
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BRASource,
     CCRSource,
     AKSource,
     CASource,
@@ -111,6 +112,14 @@ class TestOGFieldSourceDiscriminator:
         )
         assert isinstance(obj, model)
         assert obj.source == source
+        assert obj.name == "Test Field"
+
+    def test_bra_source_from_json(self):
+        obj = _source_adapter.validate_json(
+            '{"source": "bra", "name": "Test Field", "country": "BRA", "source_record": {"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {"kind": "fixture"}}}'
+        )
+        assert isinstance(obj, BRASource)
+        assert obj.source == "bra"
         assert obj.name == "Test Field"
 
     def test_invalid_source_key_rejected(self):

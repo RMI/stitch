@@ -16,6 +16,7 @@ NDSrcKey = Literal["nd"]
 NMSrcKey = Literal["nm"]
 CASrcKey = Literal["ca"]
 AKSrcKey = Literal["ak"]
+BRASrcKey = Literal["bra"]
 
 
 OGSISrcKey = Literal[
@@ -35,6 +36,7 @@ OGSISrcKey = Literal[
     "nm",
     "ca",
     "ak",
+    "bra",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]

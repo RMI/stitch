@@ -13,6 +13,7 @@ export const SOURCES = [
   "nm",
   "ca",
   "ak",
+  "bra",
   "gem",
   "llm",
 ];
@@ -32,6 +33,7 @@ export const SOURCE_COLORS = {
   nm: "#b8860b", // dark goldenrod
   ca: "#0e7c86", // deep teal
   ak: "#708090", // slate
+  bra: "#1f3a93", // navy
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -52,6 +54,7 @@ export const SOURCE_LABELS = {
   nm: "New Mexico OCD",
   ca: "California CalGEM",
   ak: "Alaska AOGCC",
+  bra: "Brazil ANP",
   rmi: "RMI",
 };
 

@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BRASource,
     CCRSource,
     AKSource,
     CASource,
@@ -144,6 +145,8 @@ def make_source(
             return CASource(**kwargs)
         case "ak":
             return AKSource(**kwargs)
+        case "bra":
+            return BRASource(**kwargs)
 
 
 def make_resource(

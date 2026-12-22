@@ -46,6 +46,7 @@ PUBLIC_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset(
         "nm",
         "ca",
         "ak",
+        "bra",
     }
 )
 RESTRICTED_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset({"wm", "ccr"})
