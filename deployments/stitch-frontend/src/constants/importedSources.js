@@ -52,4 +52,26 @@ export const IMPORTED_SOURCES = [
     recordDescription: "A field or pool",
     dataUrl: "https://www.commerce.alaska.gov/web/aogcc/Data/PoolStatistics",
   },
+  {
+    source: "pa",
+    publisher:
+      "Pennsylvania DCNR (fields) and Department of Environmental Protection (wells)",
+    recordDescription: "A field",
+    dataUrl: "https://newdata-padep-1.opendata.arcgis.com",
+  },
+  {
+    source: "oh",
+    publisher: "Ohio Department of Natural Resources",
+    recordDescription: "A field",
+    dataUrl:
+      "https://gis-odnr.opendata.arcgis.com/documents/225636aca8af486aabec3e94389b3414/about",
+  },
+  {
+    source: "bra",
+    publisher:
+      "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
+    recordDescription: "A field under contract",
+    dataUrl:
+      "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao",
+  },
 ];
