@@ -27,8 +27,6 @@ requires both `resource:read` and `service:llm:suggest`. The API uses only
 sources the caller is licensed to read. Generating suggestions does not
 modify the resource.
 
-The `stitch-llm` service accepts Bearer tokens only.
-
 A request with a missing or malformed `Authorization` header gets a `401`
 with a `WWW-Authenticate: Bearer` header. A malformed header has a different
 scheme, such as `Basic`, or no token after the scheme.
