@@ -121,15 +121,16 @@ export async function updateFieldSourcePriority(
 export async function createLLMSuggestion(
   config,
   id,
-  field,
+  fields,
   fetcher,
-  endpoint = "resources",
+  endpoint = "oil-gas-fields",
   { signal } = {},
 ) {
-  const url = new URL(`${config.stitchLlmBaseUrl}/${endpoint}/${id}`);
-  url.searchParams.set("field", field);
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}/suggest`;
   const response = await fetcher(url, {
-    method: "GET",
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields }),
     signal,
   });
 
