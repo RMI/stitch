@@ -31,7 +31,7 @@ from stitch.api.db import link_actions, merge_candidate_actions
 from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db import og_field_source_actions as source_actions
 from stitch.api.db.config import UnitOfWorkDep
-from stitch.api.db.utils import resource_to_detail_view
+from stitch.api.db.utils import resource_to_detail_view, OG_FIELD_SOURCE_VIEW_ADAPTER
 from stitch.api.entities import (
     MergeCandidateCreateRequest,
     MergeCandidateDetailView,
@@ -293,8 +293,10 @@ async def create_resource_source(
     source: OGFieldSource,
 ) -> OGFieldSourceView:
     """Create a source and attach it to resource ``id``."""
-    return await source_actions.create_and_attach_source(
-        session=uow.session, user=user, source=source, resource_id=id
+    return OG_FIELD_SOURCE_VIEW_ADAPTER.validate_python(
+        await source_actions.create_and_attach_source(
+            session=uow.session, user=user, source=source, resource_id=id
+        )
     )
 
 
@@ -342,8 +344,8 @@ async def list_field_source_values(
     )
 
 
-# Requires read access to every source, as v1 does: reordering rewrites the
-# field's whole ordering, including sources the caller might not see.
+# Requires read access to every source: reordering rewrites the field's whole
+# ordering, including sources the caller might not see.
 @router.put(
     "/{id}/fields/{field}/sources/priority",
     response_model=list[OGFieldSourceValueView],

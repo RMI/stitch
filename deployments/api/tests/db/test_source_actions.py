@@ -87,10 +87,10 @@ class TestSourceDetailAction:
             ),
         )
 
-        created = await source_actions.create_source(
+        [created] = await source_actions.get_or_create_sources(
             session=seeded_integration_session,
             user=test_user,
-            source=source,
+            data=[source],
         )
 
         detail = await source_actions.get_source_detail(

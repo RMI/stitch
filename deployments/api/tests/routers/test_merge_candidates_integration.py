@@ -26,13 +26,6 @@ from stitch.api.db.read_model.permissions import PUBLIC_SOURCES
 from stitch.ogsi.model import OGFieldResource, OGFieldSource
 
 
-# Temporary: remove once the shared ``client`` fixture points at v2.
-@pytest.fixture
-def client(client: AsyncClient) -> AsyncClient:
-    client.base_url = "http://test/api/v2"
-    return client
-
-
 async def _create_resource(
     client: AsyncClient, fact: ResourceCreateFactory, name: str
 ) -> int:
