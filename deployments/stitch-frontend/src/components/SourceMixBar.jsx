@@ -1,7 +1,9 @@
 import {
   SOURCES,
+  SOURCE_ABBREVIATIONS,
   SOURCE_COLORS,
   SOURCE_LABELS,
+  UNKNOWN_SOURCE_ABBREVIATION,
   UNKNOWN_SOURCE_LABEL,
   DEFAULT_FIELD_COLOR,
 } from "../constants/sourceMeta";
@@ -29,6 +31,7 @@ function buildSourceEntries(provenance) {
     source,
     count: countsBySource[source],
     label: SOURCE_LABELS[source],
+    abbreviation: SOURCE_ABBREVIATIONS[source],
     color: SOURCE_COLORS[source],
   })).filter(({ count }) => count > 0);
 
@@ -37,6 +40,7 @@ function buildSourceEntries(provenance) {
       source: "unknown",
       count: unknownCount,
       label: UNKNOWN_SOURCE_LABEL,
+      abbreviation: UNKNOWN_SOURCE_ABBREVIATION,
       color: DEFAULT_FIELD_COLOR,
     });
   }
@@ -44,7 +48,11 @@ function buildSourceEntries(provenance) {
   return entries;
 }
 
-export default function SourceMixBar({ provenance, showLabels = false }) {
+export default function SourceMixBar({
+  provenance,
+  showLabels = false,
+  abbreviate = false,
+}) {
   const activeSources = buildSourceEntries(provenance);
   const total = activeSources.reduce((sum, { count }) => sum + count, 0);
 
@@ -75,6 +83,12 @@ export default function SourceMixBar({ provenance, showLabels = false }) {
         `${label}: ${formatFieldCount(count)} (${Math.round(pct)}%)`,
     )
     .join("; ");
+  // Non-breaking spaces keep each source with its percentage when this wraps.
+  const shortSummary = entries
+    .map(
+      ({ abbreviation, pct }) => `${abbreviation}\u00a0(${Math.round(pct)}%)`,
+    )
+    .join(", ");
 
   return (
     <div
@@ -105,6 +119,7 @@ export default function SourceMixBar({ provenance, showLabels = false }) {
         {entries.map(({ source, label, count, pct, color }) => (
           <div
             key={source}
+            className="relative"
             style={{ width: `${pct}%`, backgroundColor: color }}
             title={`${label}: ${formatFieldCount(count)} (${Math.round(pct)}%)`}
             aria-hidden="true"
@@ -112,8 +127,10 @@ export default function SourceMixBar({ provenance, showLabels = false }) {
         ))}
       </div>
       {!showLabels && (
-        <p className="mt-1 truncate text-xs leading-4 text-ink-muted">
-          {sourceSummary}
+        <p
+          className={`mt-1 text-xs leading-4 text-ink-muted ${abbreviate ? "" : "truncate"}`}
+        >
+          {abbreviate ? shortSummary : sourceSummary}
         </p>
       )}
     </div>

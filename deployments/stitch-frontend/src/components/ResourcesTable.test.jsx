@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import ResourcesTable from "./ResourcesTable";
 
@@ -218,6 +218,41 @@ describe("ResourcesTable", () => {
         expect(focusable).toHaveLength(1);
         expect(focusable[0]).toHaveAccessibleName(name);
       });
+    });
+  });
+
+  describe("data source mix view", () => {
+    const props = {
+      // rmi is attached but supplies none of the displayed values.
+      resources: [{ ...mockResources[0], sources: ["gem", "rmi"] }],
+      sortConfig,
+      onSort,
+      isFetching: false,
+    };
+
+    afterEach(() => window.localStorage.clear());
+
+    it("starts on the percent view", () => {
+      renderTable(props);
+
+      expect(screen.getByText("GEM (100%)")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Show percent of data fields" }),
+      ).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("switches to a box per attached source and remembers the choice", () => {
+      const { unmount } = renderTable(props);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show attached sources" }),
+      );
+      expect(screen.queryByText("GEM (100%)")).not.toBeInTheDocument();
+      expect(screen.getByTitle("RMI")).toBeInTheDocument();
+
+      unmount();
+      renderTable(props);
+      expect(screen.getByTitle("RMI")).toBeInTheDocument();
+      expect(screen.getByTitle("GEM")).toBeInTheDocument();
     });
   });
 

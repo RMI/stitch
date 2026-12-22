@@ -73,6 +73,23 @@ describe("SourceMixBar", () => {
     ).toBeInTheDocument();
   });
 
+  it("shortens the summary to abbreviations and percentages", () => {
+    render(
+      <SourceMixBar
+        provenance={{ a: "wm", b: "wm", c: "wm", d: "gem", e: "external" }}
+        abbreviate
+      />,
+    );
+    expect(
+      screen.getByText("WM (60%), GEM (20%), ? (20%)"),
+    ).toBeInTheDocument();
+    // The full names stay available on hover and to assistive technologies.
+    expect(screen.getByTitle("Woodmac: 3 fields (60%)")).toBeInTheDocument();
+    expect(
+      screen.getByRole("group", { name: /woodmac: 3 fields \(60%\)/i }),
+    ).toBeInTheDocument();
+  });
+
   it("does not drop unknown provenance values", () => {
     render(<SourceMixBar provenance={unknownSources} showLabels />);
     expect(
