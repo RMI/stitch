@@ -311,6 +311,7 @@ async def suggest_field_values(
     resource = await resource_actions.get_resolved(
         session=uow.session, id=id, licensed_sources=licensed_sources(claims)
     )
+    # LLM calls can be slow; release the DB connection so other requests aren't blocked.
     await uow.rollback()
 
     detail_view = resource_to_detail_view(resource)
