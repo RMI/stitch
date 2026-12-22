@@ -16,12 +16,12 @@
     "test:coverage": "vitest --coverage"
   },
   "dependencies": {
-    "@auth0/auth0-react": "^2.31.0",
+    "@auth0/auth0-react": "^2.32.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.4",
+    "react-router": "^8.5.5",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
@@ -29,7 +29,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -38,9 +38,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
-    "jsdom": "^31.2.0",
-    "prettier": "^3.10.2",
-    "vite": "^8.4.2",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4",
     "vitest": "^5.0.0"
   },
   "engines": {
