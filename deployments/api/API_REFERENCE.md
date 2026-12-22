@@ -251,6 +251,7 @@ skipped, so repeat runs are safe.
 - `id`: integer
 - `data`: OilGasFieldBase
 - `provenance`: object[string, string | null]
+- `sources`: array[string]
 - `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
 - `requested_resource_id`: integer | null
 

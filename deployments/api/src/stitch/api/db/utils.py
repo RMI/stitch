@@ -224,6 +224,7 @@ def resource_to_list_item_view(resource: OGFieldResource) -> OGFieldListItemView
         id=resource.id,
         data=view,
         provenance=provenance,
+        sources=sorted({source.source for source in resource.source_data}),
     )
 
 

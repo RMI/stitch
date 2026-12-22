@@ -100,8 +100,12 @@ class TestBuilderParity:
                 expected = None if winner is None else winner[0]
                 assert row[field] == expected, (rid, mask, field)
                 assert type(row[field]) is type(expected), (rid, mask, field)
-            # The list item the read path will build from the row.
-            assert _stored_item(rid, row) == resource_to_list_item_view(coalesced[rid])
+            # The list item the read path will build from the row. Its attached
+            # sources are read from the memberships, not stored in the row.
+            expected_item = resource_to_list_item_view(coalesced[rid])
+            assert _stored_item(rid, row) == expected_item.model_copy(
+                update={"sources": []}
+            )
 
     async def test_restricted_values_only_appear_in_profiles_that_see_them(
         self, seeded_integration_session: AsyncSession, rebuilt: Dataset
