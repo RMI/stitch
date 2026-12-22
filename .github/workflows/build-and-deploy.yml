@@ -407,7 +407,7 @@ jobs:
         AUTH_DISABLED=${{ needs.lane-config-validate.outputs.auth-disabled }}
         AUTH_ISSUER=${{ needs.lane-config-validate.outputs.auth-issuer }}
         AUTH_AUDIENCE=${{ needs.lane-config-validate.outputs.auth-audience }}
-        API_BASE_URL=${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
+        API_BASE_URL=${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
         ETL_FRONTEND_ORIGIN_URL=${{ needs.lane-config-validate.outputs.frontend-origin-url }}
         GEM_FILE_DIR=/mnt/data/gem
         WOODMAC_DATA_DIR=/mnt/data/woodmac
@@ -449,7 +449,7 @@ jobs:
       deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
       artifact-name: dist-tgz
       deployment-name: ${{ needs.resolve-context.outputs.deployment-name }}
-      api-url: ${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
+      api-url: ${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
       stitch-llm-url: ${{ format('{0}/api/v1', needs.deploy-stitch-llm.outputs.container-app-url) }}
       etl-url: ${{ needs.deploy-etl.result == 'success' && format('{0}/api/v1/etl', needs.deploy-etl.outputs.container-app-url) || '' }}
       auth0-domain: ${{ needs.lane-config-validate.outputs.auth0-domain }}

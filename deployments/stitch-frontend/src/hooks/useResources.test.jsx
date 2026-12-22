@@ -49,7 +49,7 @@ describe("useCreateSourceForResource", () => {
 
     expect(created).toEqual({ id: 99, source: "rmi" });
     expect(createSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ apiBaseUrl: "http://localhost:8000/api/v1" }),
+      expect.objectContaining({ apiV2BaseUrl: "http://localhost:8000/api/v2" }),
       42,
       { source: "rmi", basin: "Deep Basin" },
       expect.any(Function),
@@ -213,7 +213,7 @@ describe("useReviewMergeCandidate", () => {
 
     expect(reviewed).toEqual({ id: 7, status: "APPROVED" });
     expect(reviewSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ apiBaseUrl: "http://localhost:8000/api/v1" }),
+      expect.objectContaining({ apiV2BaseUrl: "http://localhost:8000/api/v2" }),
       7,
       "approve",
       expect.any(Function),

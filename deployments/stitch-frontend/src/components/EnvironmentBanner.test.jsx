@@ -8,7 +8,7 @@ import { renderWithQueryClient } from "../test/utils";
 function createMockConfig() {
   return {
     appEnv: "local",
-    apiBaseUrl: "http://localhost:8000/api/v1",
+    apiV2BaseUrl: "http://localhost:8000/api/v2",
     auth0: {
       domain: "example.auth0.com",
       clientId: "client-id",

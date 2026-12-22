@@ -86,6 +86,8 @@ the separate `stitch-etl-ogsi` repository (`ghcr.io/rmi/stitch-etl-ogsi`). This
 pipeline does **not** build it; it only deploys the tag named by the
 `ETL_IMAGE_TAG` variable (defaulting to `main`). The one app serves both
 datasets under `/api/v1/etl/gem/*` and `/api/v1/etl/wm/*`.
+For outbound requests, the workflow sets `API_BASE_URL` to the Stitch API
+origin plus `/api/v2`. The selected image must include a compatible Stitch client.
 
 Because it validates every dataset's config at startup (fail-fast), the app
 **requires `WOODMAC_API_KEY` to boot at all** — even for GEM-only runs. The
@@ -430,7 +432,7 @@ hostname still serves the app directly instead of redirecting to it).
 Confirm which origin the backend currently allows with a preflight request:
 
 ```bash
-curl -i -X OPTIONS '<api-origin>/api/v1/health' \
+curl -i -X OPTIONS '<api-origin>/api/v2/health' \
   -H 'Origin: https://<custom-domain>' \
   -H 'Access-Control-Request-Method: GET'
 ```

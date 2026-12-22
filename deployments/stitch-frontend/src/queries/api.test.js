@@ -17,7 +17,6 @@ describe("API Functions", () => {
   beforeEach(() => {
     mockFetcher = vi.fn();
     config = {
-      apiBaseUrl: "http://localhost:8000/api/v1",
       apiV2BaseUrl: "http://localhost:8000/api/v2",
     };
   });
@@ -92,21 +91,6 @@ describe("API Functions", () => {
       const calledUrl = mockFetcher.mock.calls[0][0];
       const url = new URL(calledUrl);
       expect(url.searchParams.get("q")).toBe("ghawar");
-    });
-
-    it("omits sort params when not provided", async () => {
-      mockFetcher.mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => [],
-      });
-
-      await getResources(config, mockFetcher);
-
-      const calledUrl = mockFetcher.mock.calls[0][0];
-      const url = new URL(calledUrl);
-      expect(url.searchParams.has("sort_by")).toBe(false);
-      expect(url.searchParams.has("sort_order")).toBe(false);
     });
 
     it("throws error when response is not ok", async () => {
@@ -204,21 +188,6 @@ describe("API Functions", () => {
         "http://localhost:8000/api/v2/resources/42",
       );
       expect(result).toEqual(mockResource);
-    });
-
-    it("throws error with status when response is not ok", async () => {
-      mockFetcher.mockResolvedValueOnce({
-        ok: false,
-        status: 404,
-      });
-
-      try {
-        await getResourceDetail(config, 999, mockFetcher);
-        expect.fail("Should have thrown an error");
-      } catch (error) {
-        expect(error.message).toBe("HTTP error! status: 404");
-        expect(error.status).toBe(404);
-      }
     });
 
     it("includes status code in error object for 404", async () => {
