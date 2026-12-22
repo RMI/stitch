@@ -129,9 +129,9 @@ describe("App", () => {
       "href",
       "/merge-candidate-review",
     );
-    expect(screen.getByRole("link", { name: "ETL pipelines" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Data sources" })).toHaveAttribute(
       "href",
-      "/etl",
+      "/sources",
     );
     const guideLink = screen.getByRole("link", { name: /user guide/i });
     expect(guideLink).toHaveAttribute("href", "/guide.html");
@@ -162,7 +162,7 @@ describe("App", () => {
     it("returns to the default list view when clicked from another page", () => {
       renderWithQueryClient(<App />);
       activateCountryFilter();
-      fireEvent.click(screen.getByRole("link", { name: "ETL pipelines" }));
+      fireEvent.click(screen.getByRole("link", { name: "Data sources" }));
       expect(screen.queryByTestId("filter-bar")).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("link", { name: /stitch/i }));
@@ -225,7 +225,7 @@ describe("App", () => {
           <App />
           <BackButton />
         </>,
-        { initialEntries: ["/?country=NOR", "/etl"] },
+        { initialEntries: ["/?country=NOR", "/sources"] },
       );
 
       // Start away from the list, as if a resource had been opened.
@@ -237,6 +237,18 @@ describe("App", () => {
         screen.getByRole("button", { name: "Remove Country: Norway" }),
       ).toBeInTheDocument();
     });
+  });
+
+  it("redirects the old /etl address to the Data sources page", () => {
+    renderWithQueryClient(<App />, { initialEntries: ["/etl"] });
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Data sources" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Data sources" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   describe("permission-gated navigation", () => {
@@ -254,7 +266,7 @@ describe("App", () => {
         screen.queryByRole("link", { name: "Merge review" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
+        screen.queryByRole("link", { name: "Data sources" }),
       ).not.toBeInTheDocument();
     });
 
@@ -272,7 +284,7 @@ describe("App", () => {
         screen.queryByRole("link", { name: "Merge review" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
+        screen.queryByRole("link", { name: "Data sources" }),
       ).not.toBeInTheDocument();
     });
 
@@ -287,7 +299,7 @@ describe("App", () => {
         screen.queryByRole("link", { name: "Merge review" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
+        screen.queryByRole("link", { name: "Data sources" }),
       ).not.toBeInTheDocument();
     });
 
@@ -302,16 +314,16 @@ describe("App", () => {
         screen.queryByRole("link", { name: "Entity linkage" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("link", { name: "ETL pipelines" }),
+        screen.queryByRole("link", { name: "Data sources" }),
       ).not.toBeInTheDocument();
     });
 
-    it("shows ETL pipelines when the caller can read any source", () => {
+    it("shows Data sources when the caller can read any source", () => {
       mockPermissions({ data: ["source:read:gem"] });
       renderWithQueryClient(<App />);
 
       expect(
-        screen.getByRole("link", { name: "ETL pipelines" }),
+        screen.getByRole("link", { name: "Data sources" }),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("link", { name: "Entity linkage" }),
@@ -321,12 +333,12 @@ describe("App", () => {
       ).not.toBeInTheDocument();
     });
 
-    it("shows ETL pipelines when the caller has source:write", () => {
+    it("shows Data sources when the caller has source:write", () => {
       mockPermissions({ data: ["source:write"] });
       renderWithQueryClient(<App />);
 
       expect(
-        screen.getByRole("link", { name: "ETL pipelines" }),
+        screen.getByRole("link", { name: "Data sources" }),
       ).toBeInTheDocument();
     });
 
@@ -343,7 +355,7 @@ describe("App", () => {
         screen.getByRole("link", { name: "Merge review" }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: "ETL pipelines" }),
+        screen.getByRole("link", { name: "Data sources" }),
       ).toBeInTheDocument();
     });
   });

@@ -1,0 +1,55 @@
+// Sources built outside Stitch and imported through its API, so they have no
+// pipeline to run. Names and colors come from sourceMeta.js.
+export const IMPORTED_SOURCES = [
+  {
+    source: "tx",
+    publisher: "Railroad Commission of Texas",
+    recordDescription: "An oil or gas field",
+    dataUrl:
+      "https://www.rrc.texas.gov/resource-center/research/data-sets-available-for-download/",
+  },
+  {
+    source: "la",
+    publisher: "Louisiana Department of Conservation and Energy",
+    recordDescription: "A field",
+    dataUrl:
+      "https://sonris-gis.dnr.la.gov/arcgis/rest/services/DNRSvc/OC/MapServer",
+  },
+  {
+    source: "wy",
+    publisher: "Wyoming State Geological Survey",
+    recordDescription: "A field",
+    dataUrl: "https://portal.wsgs.wyo.gov/ags/rest/services/OilGas",
+  },
+  {
+    source: "co",
+    publisher: "Colorado Energy and Carbon Management Commission",
+    recordDescription: "A field",
+    dataUrl:
+      "https://ecmc.colorado.gov/data-maps-reports/downloadable-data-documents",
+  },
+  {
+    source: "nd",
+    publisher: "North Dakota Department of Mineral Resources",
+    recordDescription: "A field",
+    dataUrl: "https://gis.dmr.nd.gov/dmrpublicservices/rest/services",
+  },
+  {
+    source: "nm",
+    publisher: "New Mexico Oil Conservation Division",
+    recordDescription: "A pool (New Mexico reports by pool, not by field)",
+    dataUrl: "https://gis.emnrd.nm.gov/arcgis/rest/services",
+  },
+  {
+    source: "ca",
+    publisher: "California Geologic Energy Management Division",
+    recordDescription: "A field",
+    dataUrl: "https://gis.conservation.ca.gov/server/rest/services",
+  },
+  {
+    source: "ak",
+    publisher: "Alaska Oil and Gas Conservation Commission",
+    recordDescription: "A field or pool",
+    dataUrl: "https://www.commerce.alaska.gov/web/aogcc/Data/PoolStatistics",
+  },
+];
