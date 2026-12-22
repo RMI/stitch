@@ -47,14 +47,14 @@ function formatBackendSection(config, state) {
     return {
       Status: "Unavailable",
       Error: state.error,
-      Endpoint: `${config.apiBaseUrl}/health/details`,
+      Endpoint: `${config.apiV2BaseUrl}/health/details`,
     };
   }
 
   if (!state.data || typeof state.data !== "object") {
     return {
       Status: "Unavailable",
-      Endpoint: `${config.apiBaseUrl}/health/details`,
+      Endpoint: `${config.apiV2BaseUrl}/health/details`,
     };
   }
 
@@ -157,7 +157,7 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
     return createAuthenticatedFetcher(config, getAccessTokenSilently);
   }, [config, getAccessTokenSilently, isAuthenticated]);
   const backendDiagnostics = useBackendDiagnostics(
-    config.apiBaseUrl,
+    config.apiV2BaseUrl,
     diagnosticsOpen,
     authenticatedFetcher,
   );
@@ -249,6 +249,7 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
     "Frontend Build Info": {
       Environment: config.appEnv,
       "API Base URL": config.apiBaseUrl,
+      "API v2 Base URL": config.apiV2BaseUrl,
       "App Version": config.build.appVersion,
       "Build ID": config.build.buildId,
       "Git SHA": config.build.gitSha.slice(0, 7),
@@ -438,15 +439,26 @@ export default function ColophonPanel({ diagnosticsOpen = false }) {
             </div>
 
             {apiDocsUrl ? (
-              <a
-                href={apiDocsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
-                title="Open FastAPI docs"
-              >
-                API docs
-              </a>
+              <>
+                <a
+                  href={apiDocsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
+                  title="Open FastAPI docs"
+                >
+                  API docs
+                </a>
+                <a
+                  href={`${config.apiV2BaseUrl}/docs`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2"
+                  title="Open FastAPI docs for API v2"
+                >
+                  API v2 docs
+                </a>
+              </>
             ) : (
               <span
                 className="rounded-md border border-danger/25 bg-danger-soft px-3 py-1.5 text-sm font-medium text-danger"

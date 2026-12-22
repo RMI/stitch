@@ -21,7 +21,7 @@ export async function getResources(
   );
   if (sort_by) params.set("sort_by", sort_by);
   if (sort_order) params.set("sort_order", sort_order);
-  const url = `${config.apiBaseUrl}/${endpoint}/?${params}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}?${params}`;
   const response = await fetcher(url);
   if (!response.ok) {
     const error = new Error(`HTTP error! status: ${response.status}`);
@@ -42,7 +42,7 @@ export async function getResourceFilterOptions(
     filters,
     q,
   ).toString();
-  const url = `${config.apiBaseUrl}/${endpoint}/filter-options${
+  const url = `${config.apiV2BaseUrl}/${endpoint}/filter-options${
     query ? `?${query}` : ""
   }`;
   const response = await fetcher(url);
@@ -54,25 +54,13 @@ export async function getResourceFilterOptions(
   return await response.json();
 }
 
-export async function getResource(config, id, fetcher, endpoint = "resources") {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}`;
-  const response = await fetcher(url);
-  if (!response.ok) {
-    const error = new Error(`HTTP error! status: ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  const data = await response.json();
-  return data;
-}
-
 export async function getResourceDetail(
   config,
   id,
   fetcher,
   endpoint = "resources",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}/detail`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}`;
   const response = await fetcher(url);
   if (!response.ok) {
     const error = new Error(`HTTP error! status: ${response.status}`);
@@ -90,7 +78,7 @@ export async function getFieldSourceValues(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
     field,
   )}/sources`;
   const response = await fetcher(url);
@@ -110,7 +98,7 @@ export async function updateFieldSourcePriority(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${id}/fields/${encodeURIComponent(
     field,
   )}/sources/priority`;
   const response = await fetcher(url, {
@@ -188,7 +176,7 @@ export async function createSourceForResource(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/${resourceId}/sources`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/${resourceId}/sources`;
   const response = await fetcher(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -220,7 +208,7 @@ export async function getMergeCandidates(
   }
   if (sort_by) params.set("sort_by", sort_by);
   if (sort_order) params.set("sort_order", sort_order);
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates?${params}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges?${params}`;
   const response = await fetcher(url);
 
   if (!response.ok) {
@@ -238,11 +226,11 @@ export async function createMergeCandidate(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges`;
   const response = await fetcher(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ resource_ids: resourceIds }),
+    body: JSON.stringify([{ resource_ids: resourceIds }]),
   });
 
   if (!response.ok) {
@@ -252,7 +240,12 @@ export async function createMergeCandidate(
     throw error;
   }
 
-  return await response.json();
+  // v2 skips, rather than rejects, a group that already has a merge.
+  const { created, skipped } = await response.json();
+  if (skipped.length > 0) {
+    throw new Error("A merge for these resources has already been proposed.");
+  }
+  return created[0];
 }
 
 export async function getMergeCandidate(
@@ -261,7 +254,7 @@ export async function getMergeCandidate(
   fetcher,
   endpoint = "oil-gas-fields",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates/${id}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges/${id}`;
   const response = await fetcher(url);
 
   if (!response.ok) {
@@ -273,6 +266,8 @@ export async function getMergeCandidate(
   return await response.json();
 }
 
+const REVIEW_STATUS = { approve: "APPROVED", deny: "DENIED" };
+
 export async function reviewMergeCandidate(
   config,
   id,
@@ -281,11 +276,11 @@ export async function reviewMergeCandidate(
   endpoint = "oil-gas-fields",
   review_notes = "",
 ) {
-  const url = `${config.apiBaseUrl}/${endpoint}/merge-candidates/${id}/${action}`;
+  const url = `${config.apiV2BaseUrl}/${endpoint}/merges/${id}`;
   const response = await fetcher(url, {
-    method: "POST",
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ review_notes }),
+    body: JSON.stringify({ status: REVIEW_STATUS[action], review_notes }),
   });
 
   if (!response.ok) {

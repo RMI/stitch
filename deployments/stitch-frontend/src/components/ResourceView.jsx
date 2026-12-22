@@ -55,7 +55,7 @@ export default function ResourceView({
       </h1>
       {showControls && (
         <div className="pb-4 font-mono text-xs text-ink-muted">
-          {config.apiBaseUrl}/{endpoint}
+          {config.apiV2BaseUrl}/{endpoint}
         </div>
       )}
 

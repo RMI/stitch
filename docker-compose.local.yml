@@ -56,7 +56,7 @@ services:
       - .env
     environment:
       # Inside compose network, talk to the api service by name.
-      API_BASE_URL: ${SEED_API_BASE_URL:-http://api:8000/api/v1}
+      API_BASE_URL: ${SEED_API_BASE_URL:-http://api:8000/api/v2}
       STITCH_CLIENT_BEARER_TOKEN: ${STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN:?STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN must be set}
       FAKER_POST_COUNT: ${SEED_FAKER_POST_COUNT:-5}
       LOG_LEVEL: ${SEED_LOG_LEVEL:-INFO}
@@ -83,13 +83,13 @@ services:
       - .env
     environment:
       LOG_LEVEL: ${STITCH_LLM_LOG_LEVEL:-info}
-      STITCH_LLM_API_BASE_URL: ${STITCH_LLM_API_BASE_URL:-http://api:8000/api/v1}
+      STITCH_LLM_API_BASE_URL: ${STITCH_LLM_API_BASE_URL:-http://api:8000/api/v2}
       STITCH_CLIENT_BEARER_TOKEN: ${STITCH_CLIENT_LLM_BEARER_TOKEN:?STITCH_CLIENT_LLM_BEARER_TOKEN must be set}
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:8000/api/v1/health'', timeout=2).read()" || exit 1',
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:8000/api/v2/health'', timeout=2).read()" || exit 1',
         ]
       interval: 5s
       timeout: 5s
