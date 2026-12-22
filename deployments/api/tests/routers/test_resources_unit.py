@@ -277,6 +277,8 @@ class TestGetResourceFilterOptionsUnit:
                 "nm",
                 "ca",
                 "ak",
+                "pa",
+                "oh",
                 "bra",
                 "llm",
             }

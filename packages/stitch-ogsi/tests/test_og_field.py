@@ -15,6 +15,8 @@ from stitch.ogsi.model import (
     ALBSource,
     BCSource,
     BRASource,
+    OHSource,
+    PASource,
     CCRSource,
     AKSource,
     CASource,
@@ -104,6 +106,8 @@ class TestOGFieldSourceDiscriminator:
             ("nm", NMSource),
             ("ca", CASource),
             ("ak", AKSource),
+            ("pa", PASource),
+            ("oh", OHSource),
         ],
     )
     def test_us_state_source_from_json(self, source, model):

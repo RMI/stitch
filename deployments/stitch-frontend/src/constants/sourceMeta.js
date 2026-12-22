@@ -13,6 +13,8 @@ export const SOURCES = [
   "nm",
   "ca",
   "ak",
+  "pa",
+  "oh",
   "bra",
   "gem",
   "llm",
@@ -33,6 +35,8 @@ export const SOURCE_COLORS = {
   nm: "#b8860b", // dark goldenrod
   ca: "#0e7c86", // deep teal
   ak: "#708090", // slate
+  pa: "#8e4585", // plum
+  oh: "#7b3f00", // chocolate
   bra: "#1f3a93", // navy
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
@@ -54,6 +58,8 @@ export const SOURCE_LABELS = {
   nm: "New Mexico OCD",
   ca: "California CalGEM",
   ak: "Alaska AOGCC",
+  pa: "Pennsylvania DCNR/DEP",
+  oh: "Ohio ODNR",
   bra: "Brazil ANP",
   rmi: "RMI",
 };

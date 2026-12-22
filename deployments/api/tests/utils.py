@@ -15,6 +15,8 @@ from stitch.ogsi.model import (
     ALBSource,
     BCSource,
     BRASource,
+    OHSource,
+    PASource,
     CCRSource,
     AKSource,
     CASource,
@@ -147,6 +149,10 @@ def make_source(
             return AKSource(**kwargs)
         case "bra":
             return BRASource(**kwargs)
+        case "pa":
+            return PASource(**kwargs)
+        case "oh":
+            return OHSource(**kwargs)
 
 
 def make_resource(

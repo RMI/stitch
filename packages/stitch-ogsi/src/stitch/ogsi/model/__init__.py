@@ -13,6 +13,8 @@ from .types import (
     ALBSrcKey,
     BCSrcKey,
     BRASrcKey,
+    OHSrcKey,
+    PASrcKey,
     CCRSrcKey,
     AKSrcKey,
     CASrcKey,
@@ -72,6 +74,10 @@ __all__ = [
     "AKSourceView",
     "BRASource",
     "BRASourceView",
+    "PASource",
+    "PASourceView",
+    "OHSource",
+    "OHSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -99,6 +105,8 @@ NM_SRC: Final[NMSrcKey] = "nm"
 CA_SRC: Final[CASrcKey] = "ca"
 AK_SRC: Final[AKSrcKey] = "ak"
 BRA_SRC: Final[BRASrcKey] = "bra"
+PA_SRC: Final[PASrcKey] = "pa"
+OH_SRC: Final[OHSrcKey] = "oh"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -117,6 +125,8 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     NM_SRC,
     CA_SRC,
     AK_SRC,
+    PA_SRC,
+    OH_SRC,
     BRA_SRC,
     GEM_SRC,
     LLM_SRC,
@@ -235,6 +245,22 @@ class BRASourceView(SourceView[int, BRASrcKey], OilGasFieldBase):
     source: BRASrcKey = BRA_SRC
 
 
+class PASource(Source[int, PASrcKey], OilGasFieldBase):
+    source: PASrcKey = PA_SRC
+
+
+class PASourceView(SourceView[int, PASrcKey], OilGasFieldBase):
+    source: PASrcKey = PA_SRC
+
+
+class OHSource(Source[int, OHSrcKey], OilGasFieldBase):
+    source: OHSrcKey = OH_SRC
+
+
+class OHSourceView(SourceView[int, OHSrcKey], OilGasFieldBase):
+    source: OHSrcKey = OH_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -276,7 +302,9 @@ OGFieldSource = Annotated[
     | NMSource
     | CASource
     | AKSource
-    | BRASource,
+    | BRASource
+    | PASource
+    | OHSource,
     Field(discriminator="source"),
 ]
 
@@ -297,7 +325,9 @@ OGFieldSourceView = Annotated[
     | NMSourceView
     | CASourceView
     | AKSourceView
-    | BRASourceView,
+    | BRASourceView
+    | PASourceView
+    | OHSourceView,
     Field(discriminator="source"),
 ]
 
