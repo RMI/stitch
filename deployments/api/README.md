@@ -22,6 +22,10 @@ Requests authenticate with an Auth0 access token in the `Authorization` header:
   signed `https://`, which would reject the proof. Bearer tokens are not
   affected.
 
+`POST /api/v2/oil-gas-fields/{id}/suggest` requires both `resource:read` and
+`service:llm:suggest`. The API uses only sources the caller is licensed to read.
+Generating suggestions does not modify the resource.
+
 The `stitch-llm` service accepts Bearer tokens only.
 
 A request with a missing or malformed `Authorization` header gets a `401`
@@ -120,6 +124,9 @@ AUTH_DISABLED=false
 AUTH_ISSUER=<AUTH_ISSUER>
 AUTH_AUDIENCE=<AUTH_AUDIENCE>
 ```
+
+To enable AI suggestions, also configure the [Azure OpenAI settings](../CI_DEPLOYMENTS.md#ai-suggestions)
+on the API Container App. Store the API key as a secret.
 
 #### Ingress
 

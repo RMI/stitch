@@ -6,6 +6,7 @@ from stitch.api.auth.permissions import (
     MERGE_CANDIDATE_REVIEW as MC_REVIEW,
     RESOURCE_READ,
     RESOURCE_WRITE,
+    SERVICE_LLM_SUGGEST,
     SOURCE_READ_ANY,
     SOURCE_READ_PERMISSIONS,
     SOURCE_WRITE,
@@ -28,6 +29,7 @@ EXPECTED: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/oil-gas-fields/{id}"): {RESOURCE_READ},
     ("GET", "/oil-gas-fields/{id}/sources"): {RESOURCE_READ},
     ("POST", "/oil-gas-fields/{id}/sources"): {RESOURCE_WRITE, SOURCE_WRITE},
+    ("POST", "/oil-gas-fields/{id}/suggest"): {RESOURCE_READ, SERVICE_LLM_SUGGEST},
     ("GET", "/oil-gas-fields/{id}/fields/{field}/sources"): {RESOURCE_READ},
     ("PUT", "/oil-gas-fields/{id}/fields/{field}/sources/priority"): {
         RESOURCE_WRITE,
