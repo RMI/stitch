@@ -6,6 +6,8 @@ import StructuredDataView from "../components/StructuredDataView";
 import Button from "../components/Button";
 import Input from "../components/Input";
 import StateBadge from "../components/StateBadge";
+import ImportedSourceCard from "../components/ImportedSourceCard";
+import { IMPORTED_SOURCES } from "../constants/importedSources";
 
 // Per-ETL run parameters. Empty number/text fields are omitted from the
 // request body so the service falls back to its env-derived defaults.
@@ -283,7 +285,7 @@ function EtlPanel({ title, description, baseUrl, fields, getToken }) {
 }
 
 export default function EtlPage() {
-  useDocumentTitle("ETL pipelines");
+  useDocumentTitle("Data sources");
   const config = useConfig();
   const { getAccessTokenSilently } = useAuth0();
 
@@ -296,11 +298,19 @@ export default function EtlPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          ETL pipelines
+          Data sources
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
-          Start an ETL run and check its status. Only one run per pipeline may
-          be active at a time.
+          Where the oil and gas data in Stitch comes from, and how it gets here.
+        </p>
+      </div>
+
+      <div className="mb-4">
+        <h2 className="text-xl font-semibold text-ink">Pipeline runs</h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          Stitch loads these sources itself. Start a run to load the data, then
+          refresh to check its status. Only one run per pipeline may be active
+          at a time.
         </p>
       </div>
 
@@ -347,6 +357,24 @@ export default function EtlPage() {
           fields={NOR_FIELDS}
           getToken={getToken}
         />
+      </div>
+
+      <div className="mb-4 mt-10">
+        <h2 className="text-xl font-semibold text-ink">
+          Imported through the API
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          These public datasets are prepared outside Stitch and then imported,
+          so there is nothing to run here. Their field outlines come from the
+          publisher or are built from well locations, and each dataset can be
+          matched against GEM after import.
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {IMPORTED_SOURCES.map((importedSource) => (
+          <ImportedSourceCard key={importedSource.source} {...importedSource} />
+        ))}
       </div>
     </div>
   );

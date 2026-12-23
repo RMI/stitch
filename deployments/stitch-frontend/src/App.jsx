@@ -1,4 +1,4 @@
-import { Routes, Route, Link, NavLink } from "react-router";
+import { Routes, Route, Link, NavLink, Navigate } from "react-router";
 import EnvironmentBanner from "./components/EnvironmentBanner";
 import HomePage from "./pages/HomePage";
 import ResourceDetailPage from "./pages/ResourceDetailPage";
@@ -9,7 +9,7 @@ import { LogoutButton } from "./components/LogoutButton";
 import { usePermissions } from "./hooks/usePermissions";
 import { SOURCES } from "./constants/sourceMeta";
 
-// ETL runs produce or refresh source data, so the page is useful to anyone who
+// The page shows where source data comes from, so it is useful to anyone who
 // can read or write at least one source. Derived from SOURCES so adding a new
 // source there automatically extends the gate.
 const SOURCE_READ_PERMISSIONS = SOURCES.map(
@@ -31,8 +31,8 @@ const NAV_ITEMS = [
     requires: ["merge-candidate:read"],
   },
   {
-    to: "/etl",
-    label: "ETL pipelines",
+    to: "/sources",
+    label: "Data sources",
     requires: [...SOURCE_READ_PERMISSIONS, "source:write"],
   },
 ];
@@ -129,7 +129,9 @@ function App() {
             path="/merge-candidate-review"
             element={<MergeCandidateReviewPage />}
           />
-          <Route path="/etl" element={<EtlPage />} />
+          <Route path="/sources" element={<EtlPage />} />
+          {/* The page used to live at /etl; keep old links working. */}
+          <Route path="/etl" element={<Navigate to="/sources" replace />} />
         </Routes>
       </main>
     </div>

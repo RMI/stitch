@@ -3,6 +3,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useAuth0 } from "@auth0/auth0-react";
 import EtlPage from "./EtlPage";
+import { IMPORTED_SOURCES } from "../constants/importedSources";
+import { SOURCES, SOURCE_LABELS } from "../constants/sourceMeta";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
 
 function getPanel(title) {
@@ -39,6 +41,47 @@ describe("EtlPage", () => {
     expect(
       screen.getAllByRole("button", { name: "Refresh status" }),
     ).toHaveLength(6);
+  });
+
+  it("names the page and explains both kinds of source", () => {
+    renderWithQueryClient(<EtlPage />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Data sources" }),
+    ).toBeInTheDocument();
+    expect(document.title).toContain("Data sources");
+    expect(
+      screen.getByRole("heading", { name: "Pipeline runs" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Imported through the API" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each(IMPORTED_SOURCES)(
+    "shows an information-only card for $source",
+    ({ source, publisher, recordDescription, dataUrl }) => {
+      const fetchMock = vi.spyOn(globalThis, "fetch");
+      renderWithQueryClient(<EtlPage />);
+
+      const card = within(getPanel(SOURCE_LABELS[source]));
+      // Wyoming's publisher is also its card title, so match the detail only.
+      expect(card.getByText(publisher, { selector: "dd" })).toBeInTheDocument();
+      expect(card.getByText(recordDescription)).toBeInTheDocument();
+      expect(card.getByRole("link")).toHaveAttribute("href", dataUrl);
+      expect(card.queryByRole("button")).not.toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("has a card for every external source", () => {
+    const pipelineSources = ["gem", "wm", "ccr", "bc", "alb", "nor"];
+    const internalSources = ["rmi", "llm"];
+    const importedSources = IMPORTED_SOURCES.map(({ source }) => source);
+
+    expect(
+      [...pipelineSources, ...internalSources, ...importedSources].sort(),
+    ).toEqual([...SOURCES].sort());
   });
 
   it("starts a GEM run with an authenticated token and shows the returned state", async () => {
