@@ -64,7 +64,6 @@ function buildSuggestionAuditPayload({ resourceId, result, persistIntentId }) {
     rationale: result.rationale,
     citations: result.citations,
     model: result.model,
-    foundry_request: result.foundry_request,
     foundry_response: result.foundry_response,
     persist_intent_id: persistIntentId,
   };
@@ -104,7 +103,6 @@ function SuggestionResult({ result }) {
   const value = formatSuggestionValue(result.value);
   const hasCitations =
     Array.isArray(result.citations) && result.citations.length > 0;
-  const isPlaceholder = result.model === "placeholder-llm";
 
   if (value == null) {
     return (
@@ -117,7 +115,7 @@ function SuggestionResult({ result }) {
             </p>
           </div>
           <span className="rounded-md border border-line bg-surface px-2 py-1 text-xs font-medium text-ink-muted">
-            {isPlaceholder ? "Offline mode" : "No answer"}
+            No answer
           </span>
         </div>
         {result.rationale && (
@@ -137,7 +135,7 @@ function SuggestionResult({ result }) {
           <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
         </div>
         <span className="rounded-md border border-primary/30 bg-primary-soft px-2 py-1 text-xs font-medium text-primary">
-          {isPlaceholder ? "Offline mode" : "Suggested"}
+          Suggested
         </span>
       </div>
 

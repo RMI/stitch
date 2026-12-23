@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { keepPreviousData } from "@tanstack/react-query";
 import { resourceQueries } from "./resources";
 
-const config = { apiBaseUrl: "http://localhost:8000/api/v1" };
+const config = { apiV2BaseUrl: "http://localhost:8000/api/v2" };
 
 describe("resourceQueries.list", () => {
   it("keeps previous page data visible while a new page/filter/sort fetches", () => {
