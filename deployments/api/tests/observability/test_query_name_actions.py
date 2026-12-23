@@ -82,13 +82,13 @@ class TestEndpointQueryLabels:
         captured_query_events: list[dict],
     ):
         create = await client.post(
-            "/oil-gas-fields/",
+            "/oil-gas-fields",
             json=og_create_res_fact(name="Labeled Resource").model_dump(mode="json"),
         )
         assert create.status_code == 200, create.text
 
         captured_query_events.clear()
-        response = await client.get("/oil-gas-fields/")
+        response = await client.get("/oil-gas-fields")
         assert response.status_code == 200, response.text
 
         # The list reads its page's rows from the precomputed read model in the
@@ -120,7 +120,7 @@ class TestEndpointQueryLabels:
         captured_query_events: list[dict],
     ):
         create = await client.post(
-            "/oil-gas-fields/",
+            "/oil-gas-fields",
             json=og_create_res_fact(name="Detail Resource").model_dump(mode="json"),
         )
         assert create.status_code == 200, create.text
@@ -357,13 +357,7 @@ class TestActionCallSiteLabels:
         await session.commit()
 
         captured_query_events.clear()
-        created = await source_actions.create_source(
-            session, test_user, source_maker(managed=False, source="gem")
-        )
-        _assert_labels(captured_query_events, {"sources.create"})
-
-        captured_query_events.clear()
-        await source_actions.create_and_attach_sources(
+        [created] = await source_actions.create_and_attach_sources(
             session, test_user, [source_maker(managed=False, source="rmi")], parent.id
         )
         _assert_labels(

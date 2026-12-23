@@ -24,8 +24,8 @@ Branch behavior is:
 Pushes to any other branch fail the pipeline rather than guessing a target.
 
 Staging names carry a readable branch tag plus a 4-character hash of the branch,
-truncated so that the name plus the longest Container App suffix (`-api`, `-llm`,
-`-etl`) stays under Azure's 32-character limit. Examples:
+truncated so that the name plus the Container App suffix (`-api` or `-etl`)
+stays under Azure's 32-character limit. Examples:
 
 - PR #57 into `main` -> `deployment_name=pr-0057`
 - PR #224 from `next` into `production` -> `deployment_name=pr-0224-next-c6c1`
@@ -35,7 +35,6 @@ truncated so that the name plus the longest Container App suffix (`-api`, `-llm`
 It builds Docker images for:
 
 - `api` (also used for DB migration)
-- `stitch-llm`
 - `seed`
 
 It then handles deployments for:
@@ -43,9 +42,21 @@ It then handles deployments for:
 - the database, assuming an existing Azure PostgreSQL flexible server
 - the API Container App, assuming an existing Container Apps environment
   (see "Log routing" below)
-- the stitch-llm Container App in the same environment
 - the ETL Container App (`etl`) in the same environment, on non-`development`
   lanes only (see below)
+
+### AI suggestions
+
+The frontend sends suggestion requests to the [Stitch API](./api/README.md#authentication)
+using the signed-in user's access token. The API calls Azure OpenAI directly.
+
+To enable suggestions, set `STITCH_LLM_AZURE_OPENAI_BASE_URL` and
+`STITCH_LLM_AZURE_OPENAI_MODEL` as GitHub Environment variables and
+`STITCH_LLM_AZURE_OPENAI_API_KEY` as an Environment secret. The workflow
+passes these settings to the API Container App. Set all three or omit all
+three. Without them, the API still runs but requests that need inference
+return `503`. The optional `STITCH_LLM_AZURE_OPENAI_TIMEOUT_SECONDS`
+variable defaults to `30`.
 
 ### Log routing
 
@@ -73,6 +84,8 @@ the separate `stitch-etl-ogsi` repository (`ghcr.io/rmi/stitch-etl-ogsi`). This
 pipeline does **not** build it; it only deploys the tag named by the
 `ETL_IMAGE_TAG` variable (defaulting to `main`). The one app serves both
 datasets under `/api/v1/etl/gem/*` and `/api/v1/etl/wm/*`.
+For outbound requests, the workflow sets `API_BASE_URL` to the Stitch API
+origin plus `/api/v2`. The selected image must include a compatible Stitch client.
 
 Because it validates every dataset's config at startup (fail-fast), the app
 **requires `WOODMAC_API_KEY` to boot at all** — even for GEM-only runs. The
@@ -239,17 +252,16 @@ exposes it as the `always-on` output:
 | `staging` lane PRs (into `production`, or from `demo/*`) | *(empty)* | cost |
 | `development` lane PRs | *(empty)* | throwaway preview, one per PR |
 
-The two long-running services — `api` and `stitch-llm` — pass it
-straight through:
+The API deployment passes it straight through:
 
 ```yaml
 min-replicas: ${{ needs.resolve-context.outputs.always-on }}
 ```
 
-`1` means one warm replica with `max` left at the default, so they still scale
-out under load. Empty means the input is skipped entirely and the app keeps the
-default scale-to-zero. The ETL app is separate: it pins `min = max = 1` and only
-deploys on non-`development` lanes, so it stays warm regardless of this policy.
+`1` means one warm replica with `max` left at the default, so the API can
+still scale out under load. An empty value leaves the API free to scale to
+zero. The ETL app is separate: it pins `min = max = 1` and only deploys on
+non-`development` lanes, so it stays warm regardless of this policy.
 
 Apps that do scale to zero also get a widened **cooldown** — 900s rather than
 Azure's default 300s — reasserted after every deploy. Cooldown is how long an app
@@ -279,10 +291,6 @@ have to widen to cover it:
   slow rather than broken;
 - the environment banner says the server is waking up once a request has been in
   flight for more than a couple of seconds.
-
-stitch-llm is deliberately left out. Waking it the same way was tried and set
-aside: the API is the one every session needs, and better options for
-stitch-llm are still being explored.
 
 This only affects the Container Apps. The frontend is an Azure Static Web App
 (always served, no hibernation), and the PostgreSQL flexible server's
@@ -417,7 +425,7 @@ hostname still serves the app directly instead of redirecting to it).
 Confirm which origin the backend currently allows with a preflight request:
 
 ```bash
-curl -i -X OPTIONS '<api-origin>/api/v1/health' \
+curl -i -X OPTIONS '<api-origin>/api/v2/health' \
   -H 'Origin: https://<custom-domain>' \
   -H 'Access-Control-Request-Method: GET'
 ```
@@ -544,9 +552,8 @@ named:
   new staging database. Only needed on `staging`. See "Restoring from a backup"
   in `deployments/db/README.md`.
 
-The two frontend URLs together define the single CORS origin the API and
-stitch-llm services will accept for a given deployment, so
-they have to match where the frontend actually lands:
+The two frontend URLs determine the single CORS origin the API accepts for
+a given deployment. They must match where the frontend actually lands:
 
 - A **pull request** always deploys to a Static Web App preview environment named
   for the PR number, so the workflow substitutes the raw PR number into
@@ -562,9 +569,8 @@ they have to match where the frontend actually lands:
 - `PGPASSWORD`
 - `STITCH_APP_PASSWORD`
 - `STITCH_MIGRATOR_PASSWORD`
-- `STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN`
-- `STITCH_CLIENT_LLM_BEARER_TOKEN`
-- `STITCH_LLM_AZURE_OPENAI_API_KEY`
+- `STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN` — used by seed and ETL
+- `STITCH_LLM_AZURE_OPENAI_API_KEY` — only when enabling AI suggestions
 - `AZURE_STATIC_WEB_APPS_DEPLOY_TOKEN`
 - `WOODMAC_API_KEY` — WoodMac API key for the `etl` Container App. Required for
   the app to boot (it validates every dataset at startup), so it must be set
@@ -585,7 +591,6 @@ Current validation behavior:
   - `AUTH0_CLIENT_ID`
   - `STITCH_APP_PASSWORD`
   - `STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN`
-  - `STITCH_CLIENT_LLM_BEARER_TOKEN`
   - If any of `STITCH_LLM_AZURE_OPENAI_BASE_URL`, `STITCH_LLM_AZURE_OPENAI_MODEL`, or `STITCH_LLM_AZURE_OPENAI_API_KEY` are set, all three must be set
 - DB migrations validate `STITCH_MIGRATOR_PASSWORD`
 - frontend deploy validates `AZURE_STATIC_WEB_APPS_DEPLOY_TOKEN`

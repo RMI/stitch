@@ -74,6 +74,18 @@ const mockDetailView = {
   ],
 };
 
+const mockBasin = {
+  resource_id: 1,
+  field: "basin",
+  value: "Songliao",
+  citations: [],
+  query_succeeded: true,
+  model: "test-model",
+  rationale: "Supported.",
+  observed_at: "2026-05-13T12:00:00Z",
+  foundry_response: {},
+};
+
 const defaultSourceDetailHookReturn = {
   data: null,
   isLoading: false,
@@ -489,26 +501,19 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [
-        {
-          url: "https://example.com/daqing",
-          title: "Daqing citation",
-        },
-      ],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Public sources place Daqing in the Songliao Basin.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([
+      {
+        ...mockBasin,
+        citations: [
+          { url: "https://example.com/daqing", title: "Daqing citation" },
+        ],
+        rationale: "Public sources place Daqing in the Songliao Basin.",
+      },
+    ]);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -527,21 +532,17 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: null,
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "I could not find a grounded public source for this field.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([
+      {
+        ...mockBasin,
+        value: null,
+        rationale: "I could not find a grounded public source for this field.",
+      },
+    ]);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -561,21 +562,11 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([mockBasin]);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -617,20 +608,15 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [
-        { url: "https://example.com/source", title: "Example Source" },
-      ],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: { request: true },
-      foundry_response: { response: true },
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([
+      {
+        ...mockBasin,
+        citations: [
+          { url: "https://example.com/source", title: "Example Source" },
+        ],
+        foundry_response: { response: true },
+      },
+    ]);
     const createSourceSpy = vi
       .spyOn(apiModule, "createSourceForResource")
       .mockResolvedValue({ id: 123, source: "llm" });
@@ -638,6 +624,7 @@ describe("ResourceDetailPage", () => {
 
     const { queryClient } = renderWithQueryClient(<ResourceDetailPage />);
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -647,8 +634,7 @@ describe("ResourceDetailPage", () => {
 
     expect(createSourceSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        apiBaseUrl: "http://localhost:8000/api/v1",
-        stitchLlmBaseUrl: "http://localhost:8002/api/v1",
+        apiV2BaseUrl: "http://localhost:8000/api/v2",
       }),
       1,
       {
@@ -673,7 +659,6 @@ describe("ResourceDetailPage", () => {
               },
             ],
             model: "test-model",
-            foundry_request: { request: true },
             foundry_response: { response: true },
             persist_intent_id: "persist-uuid-123",
           },
@@ -698,18 +683,7 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([mockBasin]);
     vi.spyOn(apiModule, "createSourceForResource").mockRejectedValue(
       new Error(
         JSON.stringify(
@@ -731,6 +705,7 @@ describe("ResourceDetailPage", () => {
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -749,24 +724,14 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([mockBasin]);
     vi.spyOn(apiModule, "createSourceForResource").mockRejectedValue(
       new Error("attach failed"),
     );
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -826,21 +791,11 @@ describe("ResourceDetailPage", () => {
       data: mockDetailView,
     });
     const createSourceSpy = vi.spyOn(apiModule, "createSourceForResource");
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([mockBasin]);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -865,21 +820,11 @@ describe("ResourceDetailPage", () => {
       data: mockDetailView,
     });
     const createSourceSpy = vi.spyOn(apiModule, "createSourceForResource");
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([mockBasin]);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -896,18 +841,7 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue({
-      resource_id: 1,
-      field: "basin",
-      value: "Songliao",
-      citations: [],
-      query_succeeded: true,
-      model: "test-model",
-      rationale: "Supported.",
-      observed_at: "2026-05-13T12:00:00Z",
-      foundry_request: {},
-      foundry_response: {},
-    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue([mockBasin]);
     vi.spyOn(apiModule, "createSourceForResource").mockResolvedValue({
       id: 123,
       source: "llm",
@@ -915,6 +849,7 @@ describe("ResourceDetailPage", () => {
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
       screen.getByRole("button", { name: /generate suggestion/i }),
     );
@@ -927,181 +862,143 @@ describe("ResourceDetailPage", () => {
     ).toBeDisabled();
   });
 
-  it("fans out an AbortSignal-scoped request to every AI suggestion field on Enrich", async () => {
+  it("explains a skipped single field without showing an error", async () => {
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    const suggestionSpy = vi
-      .spyOn(apiModule, "createLLMSuggestion")
-      .mockImplementation(async (_config, _id, field) => ({
-        resource_id: 1,
-        field,
-        value: `value-${field}`,
-        citations: [],
-        query_succeeded: true,
-        model: "test-model",
-        rationale: "Supported.",
-        observed_at: "2026-05-13T12:00:00Z",
-        foundry_request: {},
-        foundry_response: {},
-      }));
+    const suggest = vi.spyOn(apiModule, "createLLMSuggestion");
+    suggest.mockResolvedValue([]);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
+    await user.selectOptions(screen.getByLabelText("Field"), "basin");
     await user.click(
-      screen.getByRole("button", { name: /enrich this resource/i }),
+      screen.getByRole("button", { name: /generate suggestion/i }),
     );
 
-    await screen.findByText("value-name");
-    expect(suggestionSpy).toHaveBeenCalledTimes(AI_SUGGESTION_FIELDS.length);
-    for (const field of AI_SUGGESTION_FIELDS) {
-      expect(suggestionSpy).toHaveBeenCalledWith(
-        expect.anything(),
-        1,
-        field,
-        expect.any(Function),
-        "oil-gas-fields",
-        expect.objectContaining({ signal: expect.any(AbortSignal) }),
-      );
-    }
-  });
-
-  it("renders per-field results as each Enrich request resolves", async () => {
-    vi.mocked(useResourceDetail).mockReturnValue({
-      ...defaultHookReturn,
-      data: mockDetailView,
-    });
-    const deferreds = {};
-    vi.spyOn(apiModule, "createLLMSuggestion").mockImplementation(
-      (_config, _id, field) =>
-        new Promise((resolve) => {
-          deferreds[field] = resolve;
-        }),
-    );
-    const user = userEvent.setup();
-
-    renderWithQueryClient(<ResourceDetailPage />);
-    await user.click(
-      screen.getByRole("button", { name: /enrich this resource/i }),
-    );
-
-    // With every request pending, every field's card shows a generating hint.
-    await waitFor(() =>
-      expect(screen.getAllByText(/generating suggestion…/i).length).toBe(
-        AI_SUGGESTION_FIELDS.length,
-      ),
-    );
-
-    // Resolve just one field; its card renders while the rest still say
-    // "Generating…", proving results stream in independently.
-    await act(async () => {
-      deferreds.name({
-        resource_id: 1,
-        field: "name",
-        value: "Burgan A",
-        citations: [],
-        query_succeeded: true,
-        model: "test-model",
-        rationale: "Supported.",
-        observed_at: "2026-05-13T12:00:00Z",
-        foundry_request: {},
-        foundry_response: {},
-      });
-    });
-    expect(await screen.findByText("Burgan A")).toBeInTheDocument();
-    expect(screen.getAllByText(/generating suggestion…/i).length).toBe(
-      AI_SUGGESTION_FIELDS.length - 1,
-    );
-  });
-
-  it("keeps Enrich disabled while any bulk request is still pending, not only when >1 remain", async () => {
-    // Regression test for the earlier isBulkInFlight > 1 derivation: once
-    // exactly one bulk request remains, the panel used to flip out of bulk
-    // mode and re-enable the controls.
-    vi.mocked(useResourceDetail).mockReturnValue({
-      ...defaultHookReturn,
-      data: mockDetailView,
-    });
-    const deferreds = {};
-    vi.spyOn(apiModule, "createLLMSuggestion").mockImplementation(
-      (_config, _id, field) =>
-        new Promise((resolve) => {
-          deferreds[field] = resolve;
-        }),
-    );
-    const user = userEvent.setup();
-
-    renderWithQueryClient(<ResourceDetailPage />);
-    await user.click(
-      screen.getByRole("button", { name: /enrich this resource/i }),
-    );
-
-    const holdOut = AI_SUGGESTION_FIELDS[AI_SUGGESTION_FIELDS.length - 1];
-    await act(async () => {
-      for (const field of AI_SUGGESTION_FIELDS) {
-        if (field === holdOut) continue;
-        deferreds[field]({
-          resource_id: 1,
-          field,
-          value: `value-${field}`,
-          citations: [],
-          query_succeeded: true,
-          model: "test-model",
-          rationale: "Supported.",
-          observed_at: "2026-05-13T12:00:00Z",
-          foundry_request: {},
-          foundry_response: {},
-        });
-      }
-    });
-
-    expect(screen.getByRole("button", { name: /enriching…/i })).toBeDisabled();
+    expect(suggest).toHaveBeenCalledTimes(1);
+    expect(suggest.mock.calls[0][2]).toEqual(["basin"]);
     expect(
-      screen.getByRole("button", { name: /^cancel$/i }),
+      await screen.findByText("This field already has a value."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No answer")).not.toBeInTheDocument();
+  });
+
+  it("requests all fields once and distinguishes skipped fields from no answers", async () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    const suggest = vi
+      .spyOn(apiModule, "createLLMSuggestion")
+      .mockResolvedValue([mockBasin, { field: "region", value: null }]);
+    const user = userEvent.setup();
+
+    renderWithQueryClient(<ResourceDetailPage />);
+    await user.click(
+      screen.getByRole("button", { name: /enrich this resource/i }),
+    );
+
+    expect(suggest).toHaveBeenCalledTimes(1);
+    expect(suggest).toHaveBeenCalledWith(
+      expect.anything(),
+      1,
+      AI_SUGGESTION_FIELDS,
+      expect.any(Function),
+      "oil-gas-fields",
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(await screen.findByText("Songliao")).toBeInTheDocument();
+    expect(screen.getByText("No answer")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `1 suggestion generated, 1 with no answer, ${AI_SUGGESTION_FIELDS.length - 2} fields skipped.`,
+      ),
     ).toBeInTheDocument();
   });
 
-  it("cancels an in-flight bulk run and does not surface aborted requests as errors", async () => {
+  it("keeps loading cards and disables Enrich until the bulk request returns", async () => {
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    const capturedSignals = [];
-    vi.spyOn(apiModule, "createLLMSuggestion").mockImplementation(
-      (_config, _id, _field, _fetcher, _endpoint, options) => {
-        capturedSignals.push(options?.signal);
-        return new Promise((resolve, reject) => {
-          options?.signal?.addEventListener("abort", () => {
-            const err = new Error("aborted");
-            err.name = "AbortError";
-            reject(err);
-          });
-        });
-      },
-    );
+    const { promise, resolve } = Promise.withResolvers();
+    vi.spyOn(apiModule, "createLLMSuggestion").mockReturnValue(promise);
     const user = userEvent.setup();
 
     renderWithQueryClient(<ResourceDetailPage />);
     await user.click(
       screen.getByRole("button", { name: /enrich this resource/i }),
     );
-    await user.click(await screen.findByRole("button", { name: /^cancel$/i }));
 
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: /^cancel$/i }),
-      ).not.toBeInTheDocument(),
+    expect(screen.getAllByText("Generating suggestion…")).toHaveLength(
+      AI_SUGGESTION_FIELDS.length,
     );
-    expect(capturedSignals.length).toBe(AI_SUGGESTION_FIELDS.length);
-    for (const signal of capturedSignals) {
-      expect(signal.aborted).toBe(true);
-    }
-    // Cancellation shouldn't render as a per-field failure.
+    expect(screen.getByRole("button", { name: "Enriching…" })).toBeDisabled();
     expect(
-      screen.queryByText(/failed to generate suggestion/i),
+      screen.getByRole("button", { name: /generate suggestion/i }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+
+    await act(async () => resolve([]));
+    expect(
+      screen.queryByText("Generating suggestion…"),
     ).not.toBeInTheDocument();
-    // Enrich returns to its idle label and is clickable again.
+    expect(
+      screen.getByText(
+        `0 suggestions generated, ${AI_SUGGESTION_FIELDS.length} fields skipped.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Generate suggestion", 502, "Upstream error"],
+    ["Enrich this resource", 503, "AI suggestions are currently unavailable."],
+  ])("shows one panel error when %s fails", async (button, status, message) => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    vi.spyOn(apiModule, "createLLMSuggestion").mockRejectedValue(
+      Object.assign(new Error("Upstream error"), { status }),
+    );
+    const user = userEvent.setup();
+
+    renderWithQueryClient(<ResourceDetailPage />);
+    await user.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/skipped|already has a value/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("cancels an in-flight bulk run without showing errors or skipped fields", async () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    const suggest = vi
+      .spyOn(apiModule, "createLLMSuggestion")
+      .mockImplementation(
+        (_config, _id, _fields, _fetcher, _endpoint, { signal }) =>
+          new Promise((resolve, reject) => {
+            signal.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+    const user = userEvent.setup();
+
+    renderWithQueryClient(<ResourceDetailPage />);
+    await user.click(
+      screen.getByRole("button", { name: /enrich this resource/i }),
+    );
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    expect(suggest.mock.calls[0][5].signal.aborted).toBe(true);
+    expect(
+      screen.queryByText(/aborted|failed to generate|skipped/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /enrich this resource/i }),
     ).toBeEnabled();
@@ -1112,19 +1009,12 @@ describe("ResourceDetailPage", () => {
       ...defaultHookReturn,
       data: mockDetailView,
     });
-    vi.spyOn(apiModule, "createLLMSuggestion").mockImplementation(
-      async (_config, _id, field) => ({
-        resource_id: 1,
+    vi.spyOn(apiModule, "createLLMSuggestion").mockResolvedValue(
+      AI_SUGGESTION_FIELDS.map((field) => ({
+        ...mockBasin,
         field,
         value: `value-${field}`,
-        citations: [],
-        query_succeeded: true,
-        model: "test-model",
-        rationale: "Supported.",
-        observed_at: "2026-05-13T12:00:00Z",
-        foundry_request: {},
-        foundry_response: {},
-      }),
+      })),
     );
     // Two deferred creates so we can hold one open while another completes.
     const createDeferreds = [];

@@ -16,7 +16,6 @@ from stitch.api.auth.permissions import (
     RESOURCE_READ,
     SOURCE_READ_PREFIX,
 )
-from stitch.api.db import link_actions
 from stitch.api.db.config import UnitOfWork
 from stitch.api.db.model import (
     MembershipModel,
@@ -31,7 +30,7 @@ async def _create_resource(
     client: AsyncClient, fact: ResourceCreateFactory, name: str
 ) -> int:
     payload = fact(name=name).model_dump(mode="json")
-    resp = await client.post("/oil-gas-fields/", json=payload)
+    resp = await client.post("/oil-gas-fields", json=payload)
     assert resp.status_code == 200, resp.text
     return resp.json()["id"]
 
@@ -50,18 +49,18 @@ async def _create_resource_with_sources(
         view=None,
         provenance={},
     )
-    resp = await client.post("/oil-gas-fields/", json=model.model_dump(mode="json"))
+    resp = await client.post("/oil-gas-fields", json=model.model_dump(mode="json"))
     assert resp.status_code == 200, resp.text
     return resp.json()["id"]
 
 
 async def _create_candidate(client: AsyncClient, resource_ids: list[int]) -> int:
     resp = await client.post(
-        "/oil-gas-fields/merge-candidates",
-        json={"resource_ids": resource_ids},
+        "/oil-gas-fields/merges",
+        json=[{"resource_ids": resource_ids}],
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["id"]
+    return resp.json()["created"][0]["id"]
 
 
 class TestMergeCandidateDetailIntegration:
@@ -75,7 +74,7 @@ class TestMergeCandidateDetailIntegration:
         id_b = await _create_resource(client, og_create_res_fact, "Burgan")
         candidate_id = await _create_candidate(client, [id_a, id_b])
 
-        resp = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        resp = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert resp.status_code == 200, resp.text
         body = resp.json()
 
@@ -118,14 +117,14 @@ class TestMergeCandidateDetailIntegration:
         id_b = await _create_resource(client, og_create_res_fact, "Burgan")
         candidate_id = await _create_candidate(client, [id_a, id_b])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_id}/approve",
-            json={"review_notes": "ok"},
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_id}",
+            json={"status": "APPROVED", "review_notes": "ok"},
         )
         assert approve.status_code == 200, approve.text
         assert approve.json()["merged_resource_id"] is not None
 
-        resp = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        resp = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert resp.status_code == 200, resp.text
         body = resp.json()
 
@@ -187,12 +186,12 @@ class TestMergeCandidateDetailIntegration:
             await session.commit()
 
         # A's coalesced value reflects the override: its name resolves to GEM's.
-        detail_a = await client.get(f"/oil-gas-fields/{id_a}/detail")
+        detail_a = await client.get(f"/oil-gas-fields/{id_a}")
         assert detail_a.status_code == 200, detail_a.text
         assert detail_a.json()["data"]["name"] == "GEM-name"  # override in effect
 
         candidate_id = await _create_candidate(client, [id_a, id_b])
-        resp = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        resp = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert resp.status_code == 200, resp.text
         body = resp.json()
 
@@ -211,14 +210,14 @@ class TestMergeCandidateDetailIntegration:
 
         # Approving materializes the reset: the merged resource has no override
         # rows and resolves `name` in default order (RMI), dropping the override.
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_id}/approve",
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_id}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
         merged_id = approve.json()["merged_resource_id"]
         assert merged_id is not None
 
-        merged = await client.get(f"/oil-gas-fields/{merged_id}/detail")
+        merged = await client.get(f"/oil-gas-fields/{merged_id}")
         assert merged.status_code == 200, merged.text
         assert merged.json()["data"]["name"] == "RMI-name"
 
@@ -247,15 +246,15 @@ class TestMergeCandidateDetailIntegration:
         candidate_ab = await _create_candidate(client, [id_a, id_b])
         candidate_ac = await _create_candidate(client, [id_a, id_c])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ab}/approve",
-            json={"review_notes": "ok"},
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ab}",
+            json={"status": "APPROVED", "review_notes": "ok"},
         )
         assert approve.status_code == 200, approve.text
         merged_d = approve.json()["merged_resource_id"]
         assert merged_d is not None
 
-        resp = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_ac}")
+        resp = await client.get(f"/oil-gas-fields/merges/{candidate_ac}")
         assert resp.status_code == 200, resp.text
         body = resp.json()
 
@@ -275,8 +274,8 @@ class TestMergeCandidateDetailIntegration:
         }
 
         # The re-routed candidate is now approvable (no already-merged 400).
-        approve_ac = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ac}/approve",
+        approve_ac = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ac}", json={"status": "APPROVED"}
         )
         assert approve_ac.status_code == 200, approve_ac.text
         assert approve_ac.json()["merged_resource_id"] is not None
@@ -294,15 +293,15 @@ class TestMergeCandidateDetailIntegration:
         id_c = await _create_resource(client, og_create_res_fact, "Safaniya")
         candidate_ab = await _create_candidate(client, [id_a, id_b])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ab}/approve",
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ab}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
         merged_d = approve.json()["merged_resource_id"]
 
         resp = await client.post(
-            "/oil-gas-fields/merge-candidates",
-            json={"resource_ids": [id_a, id_c]},
+            "/oil-gas-fields/merges",
+            json=[{"resource_ids": [id_a, id_c]}],
         )
         assert resp.status_code == 400, resp.text
         detail = resp.json()["detail"]
@@ -324,18 +323,18 @@ class TestMergeCandidateDetailIntegration:
         candidate_bc = await _create_candidate(client, [id_b, id_c])
         candidate_ab = await _create_candidate(client, [id_a, id_b])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ab}/approve",
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ab}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
         merged_d = approve.json()["merged_resource_id"]
 
-        survivor = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_ac}")
+        survivor = await client.get(f"/oil-gas-fields/merges/{candidate_ac}")
         assert survivor.status_code == 200, survivor.text
         assert survivor.json()["status"] == "PENDING"
         assert survivor.json()["resource_ids"] == [merged_d, id_c]
 
-        dropped = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_bc}")
+        dropped = await client.get(f"/oil-gas-fields/merges/{candidate_bc}")
         assert dropped.status_code == 404, dropped.text
 
     @pytest.mark.anyio
@@ -356,31 +355,29 @@ class TestMergeCandidateDetailIntegration:
 
         # Merge A+B -> D. Both B+C and A+C re-route to D+C (the same proposal), so
         # the later-created A+C is dropped and B+C survives.
-        approve_ab = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ab}/approve",
+        approve_ab = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ab}", json={"status": "APPROVED"}
         )
         assert approve_ab.status_code == 200, approve_ab.text
         merged_d = approve_ab.json()["merged_resource_id"]
 
-        dropped = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_ac}")
+        dropped = await client.get(f"/oil-gas-fields/merges/{candidate_ac}")
         assert dropped.status_code == 404, dropped.text
 
-        survivor = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_bc}")
+        survivor = await client.get(f"/oil-gas-fields/merges/{candidate_bc}")
         assert survivor.status_code == 200, survivor.text
         assert survivor.json()["status"] == "PENDING"
         assert survivor.json()["resource_ids"] == [merged_d, id_c]
 
         # Merge the surviving edge (now D+C) to finish the 3-way. A+C stays gone --
         # no stale candidate resurfaces.
-        approve_bc = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_bc}/approve",
+        approve_bc = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_bc}", json={"status": "APPROVED"}
         )
         assert approve_bc.status_code == 200, approve_bc.text
         assert approve_bc.json()["merged_resource_id"] is not None
 
-        still_dropped = await client.get(
-            f"/oil-gas-fields/merge-candidates/{candidate_ac}"
-        )
+        still_dropped = await client.get(f"/oil-gas-fields/merges/{candidate_ac}")
         assert still_dropped.status_code == 404, still_dropped.text
 
     @pytest.mark.anyio
@@ -400,17 +397,17 @@ class TestMergeCandidateDetailIntegration:
         candidate_abc = await _create_candidate(client, [id_a, id_b, id_c])
         candidate_ab = await _create_candidate(client, [id_a, id_b])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ab}/approve",
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ab}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
         merged_d = approve.json()["merged_resource_id"]
 
-        survivor = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_ac}")
+        survivor = await client.get(f"/oil-gas-fields/merges/{candidate_ac}")
         assert survivor.status_code == 200, survivor.text
         assert survivor.json()["resource_ids"] == [merged_d, id_c]
 
-        dropped = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_abc}")
+        dropped = await client.get(f"/oil-gas-fields/merges/{candidate_abc}")
         assert dropped.status_code == 404, dropped.text
 
     @pytest.mark.anyio
@@ -428,12 +425,12 @@ class TestMergeCandidateDetailIntegration:
         candidate_ab = await _create_candidate(client, [id_a, id_b])
         candidate_abc = await _create_candidate(client, [id_a, id_b, id_c])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_abc}/approve",
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_abc}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
 
-        dropped = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_ab}")
+        dropped = await client.get(f"/oil-gas-fields/merges/{candidate_ab}")
         assert dropped.status_code == 404, dropped.text
 
     @pytest.mark.anyio
@@ -451,20 +448,20 @@ class TestMergeCandidateDetailIntegration:
         candidate_abc = await _create_candidate(client, [id_a, id_b, id_c])
         candidate_ab = await _create_candidate(client, [id_a, id_b])
 
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_ab}/approve",
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_ab}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
         merged_d = approve.json()["merged_resource_id"]
 
-        resp = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_abc}")
+        resp = await client.get(f"/oil-gas-fields/merges/{candidate_abc}")
         assert resp.status_code == 200, resp.text
         # A and B collapsed to a single D member; C is preserved.
         assert resp.json()["status"] == "PENDING"
         assert resp.json()["resource_ids"] == [merged_d, id_c]
 
-        approve_abc = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_abc}/approve",
+        approve_abc = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_abc}", json={"status": "APPROVED"}
         )
         assert approve_abc.status_code == 200, approve_abc.text
         assert approve_abc.json()["merged_resource_id"] is not None
@@ -494,7 +491,7 @@ class TestMergeCandidateDetailIntegration:
         )
 
         candidate_id = await _create_candidate(client, [id_a, id_b])
-        resp = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        resp = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert resp.status_code == 200, resp.text
         body = resp.json()
 
@@ -545,7 +542,7 @@ class TestMergeCandidateListIntegration:
         seen = []
         for page in (1, 2, 3):
             resp = await client.get(
-                "/oil-gas-fields/merge-candidates",
+                "/oil-gas-fields/merges",
                 params={"page": page, "page_size": 2},
             )
             assert resp.status_code == 200, resp.text
@@ -565,14 +562,14 @@ class TestMergeCandidateListIntegration:
         approved_id, denied_id, pending_id = await _create_disjoint_candidates(
             client, og_create_res_fact, 3
         )
-        for candidate_id, action in ((approved_id, "approve"), (denied_id, "deny")):
-            resp = await client.post(
-                f"/oil-gas-fields/merge-candidates/{candidate_id}/{action}"
+        for candidate_id, action in ((approved_id, "APPROVED"), (denied_id, "DENIED")):
+            resp = await client.patch(
+                f"/oil-gas-fields/merges/{candidate_id}", json={"status": action}
             )
             assert resp.status_code == 200, resp.text
 
         pending = await client.get(
-            "/oil-gas-fields/merge-candidates", params={"status": "PENDING"}
+            "/oil-gas-fields/merges", params={"status": "PENDING"}
         )
         assert pending.status_code == 200, pending.text
         assert [item["id"] for item in pending.json()["items"]] == [pending_id]
@@ -584,7 +581,7 @@ class TestMergeCandidateListIntegration:
         }
 
         reviewed = await client.get(
-            "/oil-gas-fields/merge-candidates",
+            "/oil-gas-fields/merges",
             params=[("status", "APPROVED"), ("status", "DENIED")],
         )
         assert {item["id"] for item in reviewed.json()["items"]} == {
@@ -592,7 +589,7 @@ class TestMergeCandidateListIntegration:
             denied_id,
         }
 
-        unfiltered = await client.get("/oil-gas-fields/merge-candidates")
+        unfiltered = await client.get("/oil-gas-fields/merges")
         assert unfiltered.json()["total_count"] == 3
 
     @pytest.mark.anyio
@@ -607,13 +604,13 @@ class TestMergeCandidateListIntegration:
             client, og_create_res_fact, 3
         )
         for candidate_id in (first, second):
-            resp = await client.post(
-                f"/oil-gas-fields/merge-candidates/{candidate_id}/deny"
+            resp = await client.patch(
+                f"/oil-gas-fields/merges/{candidate_id}", json={"status": "DENIED"}
             )
             assert resp.status_code == 200, resp.text
 
         resp = await client.get(
-            "/oil-gas-fields/merge-candidates",
+            "/oil-gas-fields/merges",
             params={"sort_by": "reviewed_at", "sort_order": sort_order},
         )
         assert resp.status_code == 200, resp.text
@@ -633,7 +630,7 @@ class TestMergeCandidateListIntegration:
         id_b = await _create_resource(client, og_create_res_fact, "Burgan")
         candidate_id = await _create_candidate(client, [id_a, id_b])
 
-        resp = await client.get("/oil-gas-fields/merge-candidates")
+        resp = await client.get("/oil-gas-fields/merges")
         assert resp.status_code == 200, resp.text
         (item,) = resp.json()["items"]
         # Same source on both resources: the tie goes to the first resource.
@@ -646,18 +643,18 @@ class TestMergeCandidateListIntegration:
         }
 
         # The detail view names it the same way.
-        detail = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        detail = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert detail.json()["name"] == "Ghawar"
 
         # After approval the originals are emptied; the merged resource names it.
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_id}/approve"
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_id}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
-        resp = await client.get("/oil-gas-fields/merge-candidates")
+        resp = await client.get("/oil-gas-fields/merges")
         (item,) = resp.json()["items"]
         assert item["name"] == "Ghawar"
-        detail = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        detail = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert detail.json()["name"] == "Ghawar"
 
     @pytest.mark.anyio
@@ -681,11 +678,11 @@ class TestMergeCandidateListIntegration:
         )
         candidate_id = await _create_candidate(client, [id_gem, id_rmi])
 
-        resp = await client.get("/oil-gas-fields/merge-candidates")
+        resp = await client.get("/oil-gas-fields/merges")
         assert resp.status_code == 200, resp.text
         (item,) = resp.json()["items"]
         assert item["name"] == "From GEM"
-        detail = await client.get(f"/oil-gas-fields/merge-candidates/{candidate_id}")
+        detail = await client.get(f"/oil-gas-fields/merges/{candidate_id}")
         assert detail.json()["name"] == "From GEM"
 
     @pytest.mark.anyio
@@ -712,7 +709,7 @@ class TestMergeCandidateListIntegration:
         names = []
         for page in (1, 2):
             resp = await client.get(
-                "/oil-gas-fields/merge-candidates",
+                "/oil-gas-fields/merges",
                 params={
                     "sort_by": "name",
                     "sort_order": sort_order,
@@ -747,14 +744,14 @@ class TestMergeCandidateListIntegration:
             first = await _create_resource(client, og_create_res_fact, label)
             second = await _create_resource(client, og_create_res_fact, f"{label} twin")
             ids[label] = await _create_candidate(client, [first, second])
-        for label, action in [("approved", "approve"), ("denied", "deny")]:
-            resp = await client.post(
-                f"/oil-gas-fields/merge-candidates/{ids[label]}/{action}"
+        for label, action in [("approved", "APPROVED"), ("denied", "DENIED")]:
+            resp = await client.patch(
+                f"/oil-gas-fields/merges/{ids[label]}", json={"status": action}
             )
             assert resp.status_code == 200, resp.text
 
         resp = await client.get(
-            "/oil-gas-fields/merge-candidates",
+            "/oil-gas-fields/merges",
             params={"sort_by": "status", "sort_order": sort_order},
         )
         assert resp.status_code == 200, resp.text
@@ -791,7 +788,7 @@ class TestMergeCandidateSearchIntegration:
         return _make
 
     async def _search(self, client: AsyncClient, **params) -> list[int]:
-        resp = await client.get("/oil-gas-fields/merge-candidates", params=params)
+        resp = await client.get("/oil-gas-fields/merges", params=params)
         assert resp.status_code == 200, resp.text
         return [item["id"] for item in resp.json()["items"]]
 
@@ -835,8 +832,8 @@ class TestMergeCandidateSearchIntegration:
             client,
             [original, await make_resource(name="Safaniya")],
         )
-        approve = await client.post(
-            f"/oil-gas-fields/merge-candidates/{candidate_id}/approve"
+        approve = await client.patch(
+            f"/oil-gas-fields/merges/{candidate_id}", json={"status": "APPROVED"}
         )
         assert approve.status_code == 200, approve.text
 
@@ -900,11 +897,13 @@ class TestMergeCandidateSearchIntegration:
             client,
             [await make_resource(name="Ghawar"), await make_resource(name="Ghawar")],
         )
-        resp = await client.post(f"/oil-gas-fields/merge-candidates/{denied}/deny")
+        resp = await client.patch(
+            f"/oil-gas-fields/merges/{denied}", json={"status": "DENIED"}
+        )
         assert resp.status_code == 200, resp.text
 
         resp = await client.get(
-            "/oil-gas-fields/merge-candidates",
+            "/oil-gas-fields/merges",
             params={"q": "rumaila", "status": "PENDING"},
         )
         body = resp.json()
@@ -946,70 +945,7 @@ class TestMergeCandidateSearchIntegration:
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(
-    ("prior_candidates", "apply_merges", "expected_created", "expected_skipped"),
-    [
-        ((), False, 0, 0),
-        ((), True, 2, 0),
-        ((0,), True, 1, 1),
-        ((0,), False, 0, 1),
-        ((0, 1), True, 0, 2),
-        ((2,), True, 2, 0),
-    ],
-    ids=[
-        "dry-run-writes-nothing",
-        "real-run-creates-one-per-group",
-        "real-run-skips-the-group-that-already-has-a-candidate",
-        "dry-run-skips-match-the-real-run",
-        "repeat-real-run-creates-nothing",
-        "a-candidate-outside-the-matched-groups-is-ignored",
-    ],
-)
-async def test_link_all_counts_and_writes(
-    client: AsyncClient,
-    og_create_res_fact: ResourceCreateFactory,
-    prior_candidates: tuple[int, ...],
-    apply_merges: bool,
-    expected_created: int,
-    expected_skipped: int,
-):
-    ids = [
-        await _create_resource(client, og_create_res_fact, f"Field {n}")
-        for n in range(6)
-    ]
-    pairs = [(ids[0], ids[1]), (ids[2], ids[3]), (ids[4], ids[5])]
-    groups = pairs[:2]
-    for index in prior_candidates:
-        await _create_candidate(client, list(pairs[index]))
-
-    with patch.object(link_actions, "match", autospec=True) as match:
-        match.return_value = groups
-        resp = await client.post(
-            "/oil-gas-fields/merge-candidates/link-all",
-            params={"apply_merges": apply_merges},
-        )
-
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == {
-        "apply_merges": apply_merges,
-        "match_groups": [list(group) for group in groups],
-        "merge_candidates_created": expected_created,
-        "merge_candidates_skipped": expected_skipped,
-    }
-
-    expected_persisted = {frozenset(pairs[i]) for i in prior_candidates}
-    if apply_merges:
-        expected_persisted |= {frozenset(group) for group in groups}
-
-    listed = await client.get("/oil-gas-fields/merge-candidates")
-    assert listed.status_code == 200, listed.text
-    assert {
-        frozenset(candidate["resource_ids"]) for candidate in listed.json()["items"]
-    } == expected_persisted
-
-
-@pytest.mark.anyio
-async def test_link_all_reports_a_failed_commit_instead_of_success(
+async def test_failed_merge_commit_rolls_back(
     client: AsyncClient,
     og_create_res_fact: ResourceCreateFactory,
 ):
@@ -1020,18 +956,14 @@ async def test_link_all_reports_a_failed_commit_instead_of_success(
     async def failing_commit(self):
         raise OperationalError("COMMIT", {}, Exception("connection lost"))
 
-    with (
-        patch.object(link_actions, "match", autospec=True) as match,
-        patch.object(UnitOfWork, "commit", failing_commit),
-    ):
-        match.return_value = [(id_a, id_b)]
+    with patch.object(UnitOfWork, "commit", failing_commit):
         resp = await client.post(
-            "/oil-gas-fields/merge-candidates/link-all?apply_merges=true"
+            "/oil-gas-fields/merges", json=[{"resource_ids": [id_a, id_b]}]
         )
 
     assert resp.status_code == 503, resp.text
     assert resp.json() == {"detail": "Database unavailable."}
 
-    listed = await client.get("/oil-gas-fields/merge-candidates")
+    listed = await client.get("/oil-gas-fields/merges")
     assert listed.status_code == 200, listed.text
     assert listed.json()["items"] == []
