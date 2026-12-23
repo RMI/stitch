@@ -47,8 +47,8 @@ py-lint: uv-dev
 py-test: py-deployment-test pkg-test
 py-test-exact: py-deployment-test-exact pkg-test-exact
 
-py-deployment-test: api-test seed-test stitch-llm-test
-py-deployment-test-exact: api-test-exact seed-test-exact stitch-llm-test-exact
+py-deployment-test: api-test seed-test
+py-deployment-test-exact: api-test-exact seed-test-exact
 
 py-format-check: uv-dev
 	$(RUFF) format --check
@@ -62,7 +62,7 @@ py-format: uv-dev
 py-clean-cache:
 	rm -rf .ruff_cache .pytest_cache
 
-py-build: api-build stitch-llm-build pkg-build
+py-build: api-build pkg-build
 
 uv-sync:
 	$(UV) sync
@@ -92,9 +92,9 @@ pkg-test-ogsi:
 pkg-test-exact-ogsi:
 	$(MAKE) uv-test-target-exact PKG=stitch-ogsi TEST_PATH=packages/stitch-ogsi
 
-pkg-build: pkg-build-auth pkg-build-client pkg-build-models pkg-build-ogsi
-pkg-test: pkg-test-auth pkg-test-client pkg-test-models pkg-test-ogsi
-pkg-test-exact: pkg-test-exact-auth pkg-test-exact-client pkg-test-exact-models pkg-test-exact-ogsi
+pkg-build: pkg-build-client pkg-build-ogsi
+pkg-test: pkg-test-client pkg-test-ogsi
+pkg-test-exact: pkg-test-exact-client pkg-test-exact-ogsi
 
 # ---------------------------------------------------------------------
 # Deployments
@@ -130,7 +130,6 @@ alembic-check:
 
 stack-api-dev:
 	SEED_API_BASE_URL=http://host.docker.internal:8000/api/v2 \
-	STITCH_LLM_API_BASE_URL=http://host.docker.internal:8000/api/v2 \
 	VITE_GIT_SHA=$(GIT_SHA) \
 	VITE_BUILD_ID=$(BUILD_ID) \
 	VITE_BUILD_TIME=$(BUILD_TIME) \
@@ -139,16 +138,8 @@ stack-api-dev:
 		--profile frontend \
 		--profile tools \
 		--profile seed \
-		--profile friends \
 		up --build \
 		-d
-
-stitch-llm-build:
-	$(UV) build --package stitch-llm
-stitch-llm-test:
-	$(MAKE) uv-test-target PKG=stitch-llm TEST_PATH=deployments/stitch-llm
-stitch-llm-test-exact:
-	$(MAKE) uv-test-target-exact PKG=stitch-llm TEST_PATH=deployments/stitch-llm
 
 seed-test:
 	$(MAKE) uv-test-target PKG=stitch-seed TEST_PATH=deployments/seed
@@ -193,7 +184,6 @@ stack-frontend-dev:
 		--profile api \
 		--profile tools \
 		--profile seed \
-		--profile friends \
 		up --build \
 		-d
 
@@ -290,16 +280,13 @@ db-restore:
 
 # Packages
 .PHONY: pkg-build pkg-test pkg-test-exact
-.PHONY: pkg-build-auth pkg-test-auth pkg-test-exact-auth
 .PHONY: pkg-build-client pkg-test-client pkg-test-exact-client
-.PHONY: pkg-build-models pkg-test-models pkg-test-exact-models
 .PHONY: pkg-build-ogsi pkg-test-ogsi pkg-test-exact-ogsi
 
 # API
 .PHONY: api-build api-test api-test-exact api-dev stack-api-dev
 .PHONY: alembic-autogenerate alembic-check
 .PHONY: seed-test seed-test-exact
-.PHONY: stitch-llm-build stitch-llm-test stitch-llm-test-exact
 
 # Frontend
 .PHONY: frontend frontend-install frontend-build frontend-test frontend-lint

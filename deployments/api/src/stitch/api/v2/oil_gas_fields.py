@@ -7,9 +7,15 @@ above the ``/{id}`` routes at the bottom of this file.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from stitch.api.auth import AuthenticatedUser, licensed_sources, require_user
+from stitch.api.auth import (
+    AuthenticatedUser,
+    TokenClaims,
+    licensed_sources,
+    require_auth,
+    require_user,
+)
 from stitch.api.auth.permissions import (
     MERGE_CANDIDATE_CREATE,
     MERGE_CANDIDATE_READ,
@@ -19,12 +25,13 @@ from stitch.api.auth.permissions import (
     SOURCE_READ_ANY,
     SOURCE_READ_PERMISSIONS,
     SOURCE_WRITE,
+    SERVICE_LLM_SUGGEST,
 )
 from stitch.api.db import link_actions, merge_candidate_actions
 from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db import og_field_source_actions as source_actions
 from stitch.api.db.config import UnitOfWorkDep
-from stitch.api.db.utils import resource_to_detail_view
+from stitch.api.db.utils import resource_to_detail_view, OG_FIELD_SOURCE_VIEW_ADAPTER
 from stitch.api.entities import (
     MergeCandidateCreateRequest,
     MergeCandidateDetailView,
@@ -41,6 +48,14 @@ from stitch.api.entities import (
     OGFieldQueryParams,
     PaginatedResponse,
     SetFieldPriorityRequest,
+)
+from stitch.api.llm import FieldSuggestionRequest, OGFieldSuggestable
+from stitch.core.llm import (
+    AzureResponsesError,
+    FieldSuggestion,
+    LLMConfigurationError,
+    ModelOutputError,
+    suggest_missing_field_values,
 )
 from stitch.ogsi.model import (
     OGFieldDetailView,
@@ -278,9 +293,39 @@ async def create_resource_source(
     source: OGFieldSource,
 ) -> OGFieldSourceView:
     """Create a source and attach it to resource ``id``."""
-    return await source_actions.create_and_attach_source(
-        session=uow.session, user=user, source=source, resource_id=id
+    return OG_FIELD_SOURCE_VIEW_ADAPTER.validate_python(
+        await source_actions.create_and_attach_source(
+            session=uow.session, user=user, source=source, resource_id=id
+        )
     )
+
+
+@router.post("/{id}/suggest")
+async def suggest_field_values(
+    *,
+    uow: UnitOfWorkDep,
+    claims: Annotated[
+        TokenClaims, Depends(require_auth(RESOURCE_READ, SERVICE_LLM_SUGGEST))
+    ],
+    id: int,
+    request: FieldSuggestionRequest,
+) -> list[FieldSuggestion]:
+    resource = await resource_actions.get_resolved(
+        session=uow.session, id=id, licensed_sources=licensed_sources(claims)
+    )
+    # LLM calls can be slow; release the DB connection so other requests aren't blocked.
+    await uow.rollback()
+
+    detail_view = resource_to_detail_view(resource)
+    suggestable_detail = OGFieldSuggestable(**detail_view.model_dump())
+    try:
+        return await suggest_missing_field_values(
+            resource_id=id, detail_view=suggestable_detail, fields=request.fields
+        )
+    except LLMConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except (AzureResponsesError, ModelOutputError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/{id}/fields/{field}/sources", response_model=list[OGFieldSourceValueView])
@@ -299,8 +344,8 @@ async def list_field_source_values(
     )
 
 
-# Requires read access to every source, as v1 does: reordering rewrites the
-# field's whole ordering, including sources the caller might not see.
+# Requires read access to every source: reordering rewrites the field's whole
+# ordering, including sources the caller might not see.
 @router.put(
     "/{id}/fields/{field}/sources/priority",
     response_model=list[OGFieldSourceValueView],

@@ -22,7 +22,10 @@ Requests authenticate with an Auth0 access token in the `Authorization` header:
   signed `https://`, which would reject the proof. Bearer tokens are not
   affected.
 
-The `stitch-llm` service accepts Bearer tokens only.
+[`POST /api/v2/oil-gas-fields/{id}/suggest`](./API_REFERENCE.md#post-apiv2oil-gas-fieldsidsuggest)
+requires both `resource:read` and `service:llm:suggest`. The API uses only
+sources the caller is licensed to read. Generating suggestions does not
+modify the resource.
 
 A request with a missing or malformed `Authorization` header gets a `401`
 with a `WWW-Authenticate: Bearer` header. A malformed header has a different
@@ -121,6 +124,9 @@ AUTH_ISSUER=<AUTH_ISSUER>
 AUTH_AUDIENCE=<AUTH_AUDIENCE>
 ```
 
+To enable AI suggestions, also configure the [Azure OpenAI settings](../CI_DEPLOYMENTS.md#ai-suggestions)
+on the API Container App. Store the API key as a secret.
+
 #### Ingress
 
 - Enabled
@@ -135,7 +141,7 @@ Get the "Application URL" from the resource overview.
 Health check:
 
 ```
-https://<CONTAINER_APP_URL>/api/v1/health
+https://<CONTAINER_APP_URL>/api/v2/health
 ```
 
 Expected:
@@ -147,7 +153,7 @@ Expected:
 Authenticated endpoint test:
 
 ```
-/api/v1/resources/2
+/api/v2/oil-gas-fields/2
 ```
 
 Expected (no token):
@@ -156,11 +162,9 @@ Expected (no token):
 {"detail":"Missing Authorization header"}
 ```
 
-This confirms:
-
-- Container is running
-- DB connection works
-- Auth middleware is active
+These requests check liveness and authentication. Use `GET /api/v2/health/details`
+to check database connectivity. Swagger UI and ReDoc are available at
+`/api/v2/docs` and `/api/v2/redoc`. Both use `/api/v2/openapi.json`.
 
 ---
 
