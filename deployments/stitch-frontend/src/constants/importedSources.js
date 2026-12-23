@@ -38,7 +38,7 @@ export const IMPORTED_SOURCES = [
     source: "nm",
     publisher: "New Mexico Oil Conservation Division",
     recordDescription: "A pool (New Mexico reports by pool, not by field)",
-    dataUrl: "https://gis.emnrd.nm.gov/arcgis/rest/services",
+    dataUrl: "https://www.emnrd.nm.gov/ocd/ocd-data/",
   },
   {
     source: "ca",
