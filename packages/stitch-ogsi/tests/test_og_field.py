@@ -14,14 +14,28 @@ from pydantic import TypeAdapter, ValidationError
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BRASource,
+    OHSource,
+    OKSource,
+    PASource,
     CCRSource,
+    AKSource,
+    CASource,
+    COSource,
     GemSource,
+    LASource,
+    NDSource,
+    NMSource,
     NORSource,
     OGFieldDetailView,
     OGFieldResource,
     OGFieldSource,
     SourceRecord,
+    TXSource,
+    UTSource,
     WoodMacSource,
+    WVSource,
+    WYSource,
 )
 from stitch.ogsi.model import OilGasOperator, OilGasOwner
 from stitch.ogsi.model.og_field import OilGasFieldBase
@@ -82,6 +96,40 @@ class TestOGFieldSourceDiscriminator:
         )
         assert isinstance(obj, NORSource)
         assert obj.source == "nor"
+        assert obj.name == "Test Field"
+
+    @pytest.mark.parametrize(
+        ("source", "model"),
+        [
+            ("tx", TXSource),
+            ("la", LASource),
+            ("wy", WYSource),
+            ("co", COSource),
+            ("nd", NDSource),
+            ("nm", NMSource),
+            ("ca", CASource),
+            ("ak", AKSource),
+            ("pa", PASource),
+            ("oh", OHSource),
+            ("ut", UTSource),
+            ("ok", OKSource),
+            ("wv", WVSource),
+        ],
+    )
+    def test_us_state_source_from_json(self, source, model):
+        obj = _source_adapter.validate_json(
+            f'{{"source": "{source}", "name": "Test Field", "country": "USA", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
+        )
+        assert isinstance(obj, model)
+        assert obj.source == source
+        assert obj.name == "Test Field"
+
+    def test_bra_source_from_json(self):
+        obj = _source_adapter.validate_json(
+            '{"source": "bra", "name": "Test Field", "country": "BRA", "source_record": {"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {"kind": "fixture"}}}'
+        )
+        assert isinstance(obj, BRASource)
+        assert obj.source == "bra"
         assert obj.name == "Test Field"
 
     def test_invalid_source_key_rejected(self):

@@ -14,13 +14,27 @@ from pydantic import BaseModel
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BRASource,
+    OHSource,
+    OKSource,
+    PASource,
     CCRSource,
+    AKSource,
+    CASource,
+    COSource,
     GemSource,
+    LASource,
     LLMSource,
+    NDSource,
+    NMSource,
     NORSource,
     OGSISrcKey,
     RMISource,
+    TXSource,
+    UTSource,
     WoodMacSource,
+    WVSource,
+    WYSource,
     OGFieldSource,
     OGFieldResource,
     SourceRecord,
@@ -120,6 +134,34 @@ def make_source(
             return BCSource(**kwargs)
         case "nor":
             return NORSource(**kwargs)
+        case "tx":
+            return TXSource(**kwargs)
+        case "la":
+            return LASource(**kwargs)
+        case "wy":
+            return WYSource(**kwargs)
+        case "co":
+            return COSource(**kwargs)
+        case "nd":
+            return NDSource(**kwargs)
+        case "nm":
+            return NMSource(**kwargs)
+        case "ca":
+            return CASource(**kwargs)
+        case "ak":
+            return AKSource(**kwargs)
+        case "bra":
+            return BRASource(**kwargs)
+        case "pa":
+            return PASource(**kwargs)
+        case "oh":
+            return OHSource(**kwargs)
+        case "ut":
+            return UTSource(**kwargs)
+        case "ok":
+            return OKSource(**kwargs)
+        case "wv":
+            return WVSource(**kwargs)
 
 
 def make_resource(
