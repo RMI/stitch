@@ -11,8 +11,11 @@ from httpx import AsyncClient
 import pytest
 
 from tests.factories import ResourceCreateFactory
+from stitch.api.auth.permissions import RESOURCE_READ, SERVICE_LLM_SUGGEST
 from stitch.api.db import link_actions
 from stitch.api.main import app
+from stitch.api.v2 import oil_gas_fields
+from stitch.core.llm import AzureResponsesError, FieldSuggestion, LLMConfigurationError
 
 # ``client`` is based at /api/v1; an absolute URL reaches the v2 app.
 V2 = "http://test/api/v2/oil-gas-fields"
@@ -160,6 +163,70 @@ class TestSources:
         v2 = await client.get(f"{V2}/sources/{source_id}")
         assert v2.status_code == 200, v2.text
         assert v2.json() == v1.json()
+
+
+class TestFieldSuggestions:
+    @pytest.mark.anyio
+    async def test_suggest_uses_only_licensed_sources(
+        self, client: AsyncClient, og_create_res_fact: ResourceCreateFactory, grant
+    ):
+        resource = og_create_res_fact(sources=[("gem", False), ("wm", False)])
+        gem, wm = resource.source_data
+        gem.basin = gem.region = None
+        wm.basin = "Restricted basin"
+        created = await client.post(V2, json=resource.model_dump(mode="json"))
+        assert created.status_code == 200, created.text
+        resource_id = created.json()["id"]
+        grant({RESOURCE_READ, SERVICE_LLM_SUGGEST, "source:read:gem"})
+
+        fields = ["basin", "region"]
+        suggestions = [
+            FieldSuggestion(
+                resource_id=resource_id,
+                field=field,
+                value=value,
+                citations=[],
+                model="test",
+                rationale="Test suggestion",
+                observed_at=datetime(2026, 1, 1, tzinfo=UTC),
+                foundry_response={},
+            )
+            for field, value in zip(fields, ["Permian", "West Texas"], strict=True)
+        ]
+        with patch.object(
+            oil_gas_fields, "suggest_missing_field_values", return_value=suggestions
+        ) as suggest:
+            resp = await client.post(
+                f"{V2}/{resource_id}/suggest", json={"fields": fields}
+            )
+
+        assert resp.status_code == 200, resp.text
+        assert resp.json() == [s.model_dump(mode="json") for s in suggestions]
+        assert suggest.await_args.kwargs["fields"] == fields
+        detail = suggest.await_args.kwargs["detail_view"]
+        assert [s.source for s in detail.source_data] == ["gem"]
+        assert detail.data.basin is None
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "error, status",
+        [
+            (LLMConfigurationError("Not configured"), 503),
+            (AzureResponsesError("Failed"), 502),
+        ],
+    )
+    async def test_suggest_maps_errors(
+        self, client: AsyncClient, og_create_res_fact, error, status
+    ):
+        resource_id = await _create_resource(client, og_create_res_fact, "Ghawar")
+        with patch.object(
+            oil_gas_fields, "suggest_missing_field_values", side_effect=error
+        ):
+            resp = await client.post(
+                f"{V2}/{resource_id}/suggest", json={"fields": ["basin"]}
+            )
+
+        assert resp.status_code == status
 
 
 class TestMerges:

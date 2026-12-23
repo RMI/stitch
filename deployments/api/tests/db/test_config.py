@@ -82,6 +82,22 @@ class TestUnitOfWork:
         mock_session.commit.assert_awaited_once()
 
     @pytest.mark.anyio
+    async def test_failed_commit_rolls_back_and_clears_session(
+        self, mock_session_factory, mock_session
+    ):
+        uow = UnitOfWork(mock_session_factory)
+        mock_session.commit.side_effect = RuntimeError("commit failed")
+        with pytest.raises(RuntimeError, match="commit failed"):
+            async with uow:
+                pass
+
+        mock_session.commit.assert_awaited_once()
+        mock_session.rollback.assert_awaited_once()
+        mock_session.close.assert_awaited_once()
+        with pytest.raises(RuntimeError, match="UnitOfWork not started"):
+            _ = uow.session
+
+    @pytest.mark.anyio
     async def test_no_commit_on_exception(self, mock_session_factory, mock_session):
         """Commit not called when exception raised in context."""
         uow = UnitOfWork(mock_session_factory)

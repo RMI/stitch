@@ -47,6 +47,19 @@ It then handles deployments for:
 - the ETL Container App (`etl`) in the same environment, on non-`development`
   lanes only (see below)
 
+### AI suggestions
+
+The [Stitch API](./api/README.md#authentication) generates field suggestions by
+calling Azure OpenAI directly.
+
+To enable suggestions, set `STITCH_LLM_AZURE_OPENAI_BASE_URL` and
+`STITCH_LLM_AZURE_OPENAI_MODEL` as GitHub Environment variables and
+`STITCH_LLM_AZURE_OPENAI_API_KEY` as an Environment secret. The workflow
+passes these settings to the API Container App. Set all three or omit all
+three. Without them, the API still runs but requests that need inference
+return `503`. The optional `STITCH_LLM_AZURE_OPENAI_TIMEOUT_SECONDS`
+variable defaults to `30`.
+
 ### Log routing
 
 Container App logs (structured JSON on stdout) are forwarded to a Log Analytics
