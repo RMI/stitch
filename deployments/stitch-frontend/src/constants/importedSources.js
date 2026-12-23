@@ -1,0 +1,96 @@
+// Sources built outside Stitch and imported through its API, so they have no
+// pipeline to run. Names and colors come from sourceMeta.js.
+export const IMPORTED_SOURCES = [
+  {
+    source: "tx",
+    publisher: "Railroad Commission of Texas",
+    recordDescription: "An oil or gas field",
+    dataUrl:
+      "https://www.rrc.texas.gov/resource-center/research/data-sets-available-for-download/",
+  },
+  {
+    source: "la",
+    publisher: "Louisiana Department of Conservation and Energy",
+    recordDescription: "A field",
+    dataUrl:
+      "https://sonris-gis.dnr.la.gov/arcgis/rest/services/DNRSvc/OC/MapServer",
+  },
+  {
+    source: "wy",
+    publisher: "Wyoming State Geological Survey",
+    recordDescription: "A field",
+    dataUrl: "https://portal.wsgs.wyo.gov/ags/rest/services/OilGas",
+  },
+  {
+    source: "co",
+    publisher: "Colorado Energy and Carbon Management Commission",
+    recordDescription: "A field",
+    dataUrl:
+      "https://ecmc.colorado.gov/data-maps-reports/downloadable-data-documents",
+  },
+  {
+    source: "nd",
+    publisher: "North Dakota Department of Mineral Resources",
+    recordDescription: "A field",
+    dataUrl: "https://gis.dmr.nd.gov/dmrpublicservices/rest/services",
+  },
+  {
+    source: "nm",
+    publisher: "New Mexico Oil Conservation Division",
+    recordDescription: "A pool (New Mexico reports by pool, not by field)",
+    dataUrl: "https://www.emnrd.nm.gov/ocd/ocd-data/",
+  },
+  {
+    source: "ca",
+    publisher: "California Geologic Energy Management Division",
+    recordDescription: "A field",
+    dataUrl: "https://gis.conservation.ca.gov/server/rest/services",
+  },
+  {
+    source: "ak",
+    publisher: "Alaska Oil and Gas Conservation Commission",
+    recordDescription: "A field or pool",
+    dataUrl: "https://www.commerce.alaska.gov/web/aogcc/Data/PoolStatistics",
+  },
+  {
+    source: "pa",
+    publisher:
+      "Pennsylvania DCNR (fields) and Department of Environmental Protection (wells)",
+    recordDescription: "A field",
+    dataUrl: "https://newdata-padep-1.opendata.arcgis.com",
+  },
+  {
+    source: "oh",
+    publisher: "Ohio Department of Natural Resources",
+    recordDescription: "A field",
+    dataUrl:
+      "https://gis-odnr.opendata.arcgis.com/documents/225636aca8af486aabec3e94389b3414/about",
+  },
+  {
+    source: "ut",
+    publisher: "Utah Division of Oil, Gas and Mining",
+    recordDescription: "A field",
+    dataUrl: "https://gis.utah.gov/products/sgid/energy/oil-gas-fields/",
+  },
+  {
+    source: "ok",
+    publisher:
+      "Oklahoma Geological Survey (fields) and Oklahoma Corporation Commission (wells)",
+    recordDescription: "A field",
+    dataUrl: "https://ou.edu/ogs/maps/geologicmaps",
+  },
+  {
+    source: "wv",
+    publisher: "West Virginia Geological and Economic Survey",
+    recordDescription: "Not decided yet (no data has been prepared)",
+    dataUrl: "https://www.wvgs.wvnet.edu/www/datastat/datastat.htm",
+  },
+  {
+    source: "bra",
+    publisher:
+      "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
+    recordDescription: "A field under contract",
+    dataUrl:
+      "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao",
+  },
+];

@@ -49,7 +49,7 @@ describe("useCreateSourceForResource", () => {
 
     expect(created).toEqual({ id: 99, source: "rmi" });
     expect(createSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ apiBaseUrl: "http://localhost:8000/api/v1" }),
+      expect.objectContaining({ apiV2BaseUrl: "http://localhost:8000/api/v2" }),
       42,
       { source: "rmi", basin: "Deep Basin" },
       expect.any(Function),
@@ -101,7 +101,7 @@ describe("useCreateSourceForResource", () => {
 describe("read-hook enabled defaults", () => {
   it("useResource fetches automatically once a valid id is given, with no explicit enabled arg", async () => {
     const getResourceSpy = vi
-      .spyOn(apiModule, "getResource")
+      .spyOn(apiModule, "getResourceDetail")
       .mockResolvedValue({ id: 42 });
     const { wrapper } = createWrapper();
 
@@ -111,7 +111,7 @@ describe("read-hook enabled defaults", () => {
   });
 
   it("useResource does not fetch when id is null, with no explicit enabled arg", async () => {
-    const getResourceSpy = vi.spyOn(apiModule, "getResource");
+    const getResourceSpy = vi.spyOn(apiModule, "getResourceDetail");
     const { wrapper } = createWrapper();
 
     renderHook(() => useResource("oil-gas-fields", null), { wrapper });
@@ -213,7 +213,7 @@ describe("useReviewMergeCandidate", () => {
 
     expect(reviewed).toEqual({ id: 7, status: "APPROVED" });
     expect(reviewSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ apiBaseUrl: "http://localhost:8000/api/v1" }),
+      expect.objectContaining({ apiV2BaseUrl: "http://localhost:8000/api/v2" }),
       7,
       "approve",
       expect.any(Function),

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from stitch.observability import setup_sqlalchemy_tracing
+from stitch.core.observability import setup_sqlalchemy_tracing
 
 from stitch.api.observability import register_query_timing
 from stitch.api.settings import get_settings
@@ -32,13 +32,19 @@ class UnitOfWork:
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
-        if exc_type is not None:
-            await self.rollback()
-        else:
-            await self.commit()
-        if self._session is not None:
-            await self._session.close()
+        session = self.session
+        try:
+            if exc_type is not None:
+                await self.rollback()
+            else:
+                try:
+                    await self.commit()
+                except BaseException:
+                    await self.rollback()
+                    raise
+        finally:
             self._session = None
+            await session.close()
 
     async def commit(self) -> None:
         await self.session.commit()

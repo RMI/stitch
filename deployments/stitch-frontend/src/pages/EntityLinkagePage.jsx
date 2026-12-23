@@ -112,7 +112,7 @@ export default function EntityLinkagePage() {
   useDocumentTitle("Entity linkage");
   const config = useConfig();
   const { getAccessTokenSilently } = useAuth0();
-  const baseUrl = config.apiBaseUrl;
+  const mergesUrl = `${config.apiV2BaseUrl}/oil-gas-fields/merges`;
 
   const [applyMerges, setApplyMerges] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -133,24 +133,41 @@ export default function EntityLinkagePage() {
 
     try {
       const token = await getToken();
+      const headers = { Authorization: `Bearer ${token}` };
 
-      // apply_merges is a query parameter on this route, not a body field.
-      const response = await fetch(
-        `${baseUrl}/oil-gas-fields/merge-candidates/link-all?apply_merges=${applyMerges}`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      const parsed = await parseJsonResponse(response);
-
-      if (!response.ok) {
-        setError({ status: response.status, body: parsed });
+      const suggestResponse = await fetch(`${mergesUrl}/suggest`, { headers });
+      const suggestions = await parseJsonResponse(suggestResponse);
+      if (!suggestResponse.ok) {
+        setError({ status: suggestResponse.status, body: suggestions });
         return;
       }
 
-      setResult(parsed);
+      // Queue the suggested groups, unless this is a dry run.
+      let created = 0;
+      let skipped = 0;
+      if (applyMerges && suggestions.groups.length > 0) {
+        const createResponse = await fetch(mergesUrl, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify(
+            suggestions.groups.map((group) => ({ resource_ids: group })),
+          ),
+        });
+        const createdBody = await parseJsonResponse(createResponse);
+        if (!createResponse.ok) {
+          setError({ status: createResponse.status, body: createdBody });
+          return;
+        }
+        created = createdBody.created.length;
+        skipped = createdBody.skipped.length;
+      }
+
+      setResult({
+        apply_merges: applyMerges,
+        match_groups: suggestions.groups,
+        merge_candidates_created: created,
+        merge_candidates_skipped: suggestions.already_queued + skipped,
+      });
     } catch (err) {
       setError({
         status: null,

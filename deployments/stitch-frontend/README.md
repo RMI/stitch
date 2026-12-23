@@ -43,6 +43,7 @@ stitch-frontend/
 │   │   ├── ResourcesView.jsx    # Resources list page section
 │   │   ├── ResourceView.jsx     # Single resource fetch section
 │   │   ├── SectionHeader.jsx    # Titled section divider
+│   │   ├── SourceBoxes.jsx      # One box per attached data source
 │   │   └── SourceMixBar.jsx     # Data source proportion bar
 │   ├── config/
 │   │   ├── env.js               # Runtime config loader/accessors + build metadata
@@ -122,7 +123,7 @@ Example:
 ```json
 {
   "appEnv": "local",
-  "apiUrl": "http://localhost:8000/api/v1",
+  "apiUrl": "http://localhost:8000/api/v2",
   "auth0Domain": "rmi-spd.us.auth0.com",
   "auth0ClientId": "TS1V1soQbccAV1sitFFCfUaIlSwHD2S2",
   "auth0Audience": "https://stitch-api.local"
@@ -251,8 +252,13 @@ The schema lives in `src/config/mergeReviewParams.js`.
 To temporarily run the API in development mode, outside Docker:
 `uv run --package stitch-api stitch-api`
 
-To temporarily seed the resources/ endpoint with data:
-`node seed-resources.js`
+To add sample data to a running local Compose stack, run this from the repository root.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml --profile seed up seed --build
+```
+
+The seed service writes to the Stitch API at `http://api:8000/api/v2` by default.
 
 ## Testing
 
@@ -554,7 +560,7 @@ Recommended deploy sequence:
 ```text
 SWA_NAME=stitch-frontend-demo-02
 RESOURCE_GROUP=STITCH-DEV-RG
-API_URL=https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v1
+API_URL=https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v2
 AUTH0_DOMAIN=rmi-spd.us.auth0.com
 AUTH0_CLIENT_ID=<public-client-id>
 AUTH_AUDIENCE=https://stitch-api.local
@@ -565,7 +571,7 @@ Example runtime config:
 ```json
 {
   "appEnv": "preview",
-  "apiUrl": "https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v1",
+  "apiUrl": "https://stitch-db-demo-02.<region>.azurecontainerapps.io/api/v2",
   "auth0Domain": "rmi-spd.us.auth0.com",
   "auth0ClientId": "<public-client-id>",
   "auth0Audience": "https://stitch-api.local"

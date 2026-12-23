@@ -9,7 +9,7 @@ export function usePermissions() {
   return useAuthenticatedQuery({
     queryKey: ["auth", "me", "permissions"],
     queryFn: async (fetcher) => {
-      const response = await fetcher(`${config.apiBaseUrl}/auth/me`, {
+      const response = await fetcher(`${config.apiV2BaseUrl}/auth/me`, {
         method: "GET",
         headers: { Accept: "application/json" },
       });

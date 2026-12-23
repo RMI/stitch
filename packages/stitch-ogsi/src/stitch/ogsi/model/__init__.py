@@ -12,14 +12,28 @@ from .og_field import OGFieldName, OilGasFieldBase, OilGasOwner, OilGasOperator
 from .types import (
     ALBSrcKey,
     BCSrcKey,
+    BRASrcKey,
+    OHSrcKey,
+    OKSrcKey,
+    PASrcKey,
     CCRSrcKey,
+    AKSrcKey,
+    CASrcKey,
+    COSrcKey,
     GEMSrcKey,
+    LASrcKey,
     LLMSrcKey,
     LocationType,
+    NDSrcKey,
+    NMSrcKey,
     NORSrcKey,
     OGSISrcKey,
     RMISrcKey,
+    TXSrcKey,
+    UTSrcKey,
     WMSrcKey,
+    WVSrcKey,
+    WYSrcKey,
 )
 
 __all__ = [
@@ -45,6 +59,34 @@ __all__ = [
     "BCSourceView",
     "NORSource",
     "NORSourceView",
+    "TXSource",
+    "TXSourceView",
+    "LASource",
+    "LASourceView",
+    "WYSource",
+    "WYSourceView",
+    "COSource",
+    "COSourceView",
+    "NDSource",
+    "NDSourceView",
+    "NMSource",
+    "NMSourceView",
+    "CASource",
+    "CASourceView",
+    "AKSource",
+    "AKSourceView",
+    "BRASource",
+    "BRASourceView",
+    "PASource",
+    "PASourceView",
+    "OHSource",
+    "OHSourceView",
+    "UTSource",
+    "UTSourceView",
+    "OKSource",
+    "OKSourceView",
+    "WVSource",
+    "WVSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -63,6 +105,20 @@ CCR_SRC: Final[CCRSrcKey] = "ccr"
 ALB_SRC: Final[ALBSrcKey] = "alb"
 BC_SRC: Final[BCSrcKey] = "bc"
 NOR_SRC: Final[NORSrcKey] = "nor"
+TX_SRC: Final[TXSrcKey] = "tx"
+LA_SRC: Final[LASrcKey] = "la"
+WY_SRC: Final[WYSrcKey] = "wy"
+CO_SRC: Final[COSrcKey] = "co"
+ND_SRC: Final[NDSrcKey] = "nd"
+NM_SRC: Final[NMSrcKey] = "nm"
+CA_SRC: Final[CASrcKey] = "ca"
+AK_SRC: Final[AKSrcKey] = "ak"
+BRA_SRC: Final[BRASrcKey] = "bra"
+PA_SRC: Final[PASrcKey] = "pa"
+OH_SRC: Final[OHSrcKey] = "oh"
+UT_SRC: Final[UTSrcKey] = "ut"
+OK_SRC: Final[OKSrcKey] = "ok"
+WV_SRC: Final[WVSrcKey] = "wv"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -73,6 +129,20 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     BC_SRC,
     ALB_SRC,
     NOR_SRC,
+    TX_SRC,
+    LA_SRC,
+    WY_SRC,
+    CO_SRC,
+    ND_SRC,
+    NM_SRC,
+    CA_SRC,
+    AK_SRC,
+    PA_SRC,
+    OH_SRC,
+    UT_SRC,
+    OK_SRC,
+    WV_SRC,
+    BRA_SRC,
     GEM_SRC,
     LLM_SRC,
 )
@@ -118,6 +188,118 @@ class NORSourceView(SourceView[int, NORSrcKey], OilGasFieldBase):
     source: NORSrcKey = NOR_SRC
 
 
+class TXSource(Source[int, TXSrcKey], OilGasFieldBase):
+    source: TXSrcKey = TX_SRC
+
+
+class TXSourceView(SourceView[int, TXSrcKey], OilGasFieldBase):
+    source: TXSrcKey = TX_SRC
+
+
+class LASource(Source[int, LASrcKey], OilGasFieldBase):
+    source: LASrcKey = LA_SRC
+
+
+class LASourceView(SourceView[int, LASrcKey], OilGasFieldBase):
+    source: LASrcKey = LA_SRC
+
+
+class WYSource(Source[int, WYSrcKey], OilGasFieldBase):
+    source: WYSrcKey = WY_SRC
+
+
+class WYSourceView(SourceView[int, WYSrcKey], OilGasFieldBase):
+    source: WYSrcKey = WY_SRC
+
+
+class COSource(Source[int, COSrcKey], OilGasFieldBase):
+    source: COSrcKey = CO_SRC
+
+
+class COSourceView(SourceView[int, COSrcKey], OilGasFieldBase):
+    source: COSrcKey = CO_SRC
+
+
+class NDSource(Source[int, NDSrcKey], OilGasFieldBase):
+    source: NDSrcKey = ND_SRC
+
+
+class NDSourceView(SourceView[int, NDSrcKey], OilGasFieldBase):
+    source: NDSrcKey = ND_SRC
+
+
+class NMSource(Source[int, NMSrcKey], OilGasFieldBase):
+    source: NMSrcKey = NM_SRC
+
+
+class NMSourceView(SourceView[int, NMSrcKey], OilGasFieldBase):
+    source: NMSrcKey = NM_SRC
+
+
+class CASource(Source[int, CASrcKey], OilGasFieldBase):
+    source: CASrcKey = CA_SRC
+
+
+class CASourceView(SourceView[int, CASrcKey], OilGasFieldBase):
+    source: CASrcKey = CA_SRC
+
+
+class AKSource(Source[int, AKSrcKey], OilGasFieldBase):
+    source: AKSrcKey = AK_SRC
+
+
+class AKSourceView(SourceView[int, AKSrcKey], OilGasFieldBase):
+    source: AKSrcKey = AK_SRC
+
+
+class BRASource(Source[int, BRASrcKey], OilGasFieldBase):
+    source: BRASrcKey = BRA_SRC
+
+
+class BRASourceView(SourceView[int, BRASrcKey], OilGasFieldBase):
+    source: BRASrcKey = BRA_SRC
+
+
+class PASource(Source[int, PASrcKey], OilGasFieldBase):
+    source: PASrcKey = PA_SRC
+
+
+class PASourceView(SourceView[int, PASrcKey], OilGasFieldBase):
+    source: PASrcKey = PA_SRC
+
+
+class OHSource(Source[int, OHSrcKey], OilGasFieldBase):
+    source: OHSrcKey = OH_SRC
+
+
+class OHSourceView(SourceView[int, OHSrcKey], OilGasFieldBase):
+    source: OHSrcKey = OH_SRC
+
+
+class UTSource(Source[int, UTSrcKey], OilGasFieldBase):
+    source: UTSrcKey = UT_SRC
+
+
+class UTSourceView(SourceView[int, UTSrcKey], OilGasFieldBase):
+    source: UTSrcKey = UT_SRC
+
+
+class OKSource(Source[int, OKSrcKey], OilGasFieldBase):
+    source: OKSrcKey = OK_SRC
+
+
+class OKSourceView(SourceView[int, OKSrcKey], OilGasFieldBase):
+    source: OKSrcKey = OK_SRC
+
+
+class WVSource(Source[int, WVSrcKey], OilGasFieldBase):
+    source: WVSrcKey = WV_SRC
+
+
+class WVSourceView(SourceView[int, WVSrcKey], OilGasFieldBase):
+    source: WVSrcKey = WV_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -150,7 +332,21 @@ OGFieldSource = Annotated[
     | CCRSource
     | ALBSource
     | BCSource
-    | NORSource,
+    | NORSource
+    | TXSource
+    | LASource
+    | WYSource
+    | COSource
+    | NDSource
+    | NMSource
+    | CASource
+    | AKSource
+    | BRASource
+    | PASource
+    | OHSource
+    | UTSource
+    | OKSource
+    | WVSource,
     Field(discriminator="source"),
 ]
 
@@ -162,7 +358,21 @@ OGFieldSourceView = Annotated[
     | CCRSourceView
     | ALBSourceView
     | BCSourceView
-    | NORSourceView,
+    | NORSourceView
+    | TXSourceView
+    | LASourceView
+    | WYSourceView
+    | COSourceView
+    | NDSourceView
+    | NMSourceView
+    | CASourceView
+    | AKSourceView
+    | BRASourceView
+    | PASourceView
+    | OHSourceView
+    | UTSourceView
+    | OKSourceView
+    | WVSourceView,
     Field(discriminator="source"),
 ]
 
@@ -181,6 +391,12 @@ class OGFieldListItemView(BaseModel):
     id: int
     data: OilGasFieldBase
     provenance: dict[str, OGSISrcKey | None] = Field(default_factory=dict)
+
+
+class OGFieldListItemWithSourcesView(OGFieldListItemView):
+    # Every source attached to the field that the caller may read, including
+    # sources that win none of its values (so are absent from ``provenance``).
+    sources: list[OGSISrcKey]
 
 
 class OGFieldDetailView(OGFieldListItemView):

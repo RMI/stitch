@@ -18,8 +18,7 @@ describe("config/env", () => {
       ok: true,
       json: async () => ({
         appEnv: "test",
-        apiUrl: "https://example.test/api/v1",
-        stitchLlmUrl: "https://stitch-llm.test/api/v1",
+        apiUrl: "https://example.test/api/v2/",
         etlUrl: "https://etl.test/api/v1/etl",
         auth0Domain: "my.auth0.com",
         auth0ClientId: "my-client-id",
@@ -44,8 +43,7 @@ describe("config/env", () => {
     expect(config.auth0.domain).toBe("my.auth0.com");
     expect(config.auth0.clientId).toBe("my-client-id");
     expect(config.auth0.audience).toBe("https://my-api");
-    expect(config.apiBaseUrl).toBe("https://example.test/api/v1");
-    expect(config.stitchLlmBaseUrl).toBe("https://stitch-llm.test/api/v1");
+    expect(config.apiV2BaseUrl).toBe("https://example.test/api/v2");
     expect(config.etlBaseUrl).toBe("https://etl.test/api/v1/etl");
     expect(config.appEnv).toBe("test");
 
@@ -116,7 +114,6 @@ describe("config/env", () => {
         auth0ClientId: "my-client-id",
         auth0Audience: "https://my-api",
         apiUrl: "",
-        stitchLlmUrl: "",
         etlUrl: "",
       }),
     });
@@ -124,8 +121,7 @@ describe("config/env", () => {
     const { loadConfig } = await import("./env.js");
     const config = await loadConfig();
 
-    expect(config.apiBaseUrl).toBe("http://localhost:8000/api/v1");
-    expect(config.stitchLlmBaseUrl).toBe("http://localhost:8002/api/v1");
+    expect(config.apiV2BaseUrl).toBe("http://localhost:8000/api/v2");
     expect(config.etlBaseUrl).toBe("http://localhost:8100/api/v1/etl");
   });
 

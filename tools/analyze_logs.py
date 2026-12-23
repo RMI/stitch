@@ -2,7 +2,7 @@
 """Analyze Stitch observability logs to find slow / frequent queries.
 
 Reads the structured JSON events emitted by the Stitch observability loggers —
-request summaries on ``stitch.observability.request`` and slow-query events on
+request summaries on ``stitch.core.observability.request`` and slow-query events on
 ``stitch.api.observability.query`` (one JSON object per line) — and prints two
 reports:
 

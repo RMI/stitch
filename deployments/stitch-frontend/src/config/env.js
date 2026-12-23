@@ -7,7 +7,7 @@ const REQUIRED_CONFIG_KEYS = [
   "auth0ClientId",
   "auth0Audience",
 ];
-const OPTIONAL_STRING_CONFIG_KEYS = ["apiUrl", "stitchLlmUrl", "etlUrl"];
+const OPTIONAL_STRING_CONFIG_KEYS = ["apiUrl", "etlUrl"];
 
 const DEFAULT_CONFIG_PATH = "/config.json";
 
@@ -43,7 +43,8 @@ function freezeConfig(runtimeConfig) {
       clientId: runtimeConfig.auth0ClientId,
       audience: runtimeConfig.auth0Audience,
     }),
-    apiBaseUrl: runtimeConfig.apiUrl || "http://localhost:8000/api/v1",
+    apiV2BaseUrl:
+      runtimeConfig.apiUrl.replace(/\/$/, "") || "http://localhost:8000/api/v2",
     appEnv: runtimeConfig.appEnv,
     build: Object.freeze({
       appVersion: import.meta.env.VITE_APP_VERSION || "0.0.0-dev",
@@ -53,8 +54,6 @@ function freezeConfig(runtimeConfig) {
       viteVersion: import.meta.env.VITE_VITE_VERSION || "unknown",
       buildTime: import.meta.env.VITE_BUILD_TIME || "unknown",
     }),
-    stitchLlmBaseUrl:
-      runtimeConfig.stitchLlmUrl || "http://localhost:8002/api/v1",
     etlBaseUrl: runtimeConfig.etlUrl || "http://localhost:8100/api/v1/etl",
   });
 }

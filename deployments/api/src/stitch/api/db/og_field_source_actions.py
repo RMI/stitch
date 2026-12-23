@@ -27,22 +27,6 @@ from .read_model.state import lock_resources, refresh_resource_state
 from .utils import resource_model_to_entity
 
 
-async def create_source(
-    session: AsyncSession,
-    user: User,
-    source: OGFieldSource,
-) -> OGFieldSource:
-    """Validate raw JSON into domain model, persist canonical + original."""
-
-    # domain validation (pydantic)
-    model = OilGasFieldSourceModel.create_from_entity(source, created_by=user)
-
-    session.add(model)
-    with named_query("sources.create"):
-        await session.flush()
-    return model.as_entity()
-
-
 async def _get_attachable_resource(
     session: AsyncSession, resource_id: int
 ) -> ResourceModel:

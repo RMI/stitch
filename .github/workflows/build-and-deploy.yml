@@ -101,7 +101,6 @@ jobs:
       ETL_STORAGE_NAME: ${{ vars.ETL_STORAGE_NAME }}
       STITCH_APP_PASSWORD: ${{ secrets.STITCH_APP_PASSWORD }}
       STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN: ${{ secrets.STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN }}
-      STITCH_CLIENT_LLM_BEARER_TOKEN: ${{ secrets.STITCH_CLIENT_LLM_BEARER_TOKEN }}
       STITCH_LLM_AZURE_OPENAI_API_KEY: ${{ secrets.STITCH_LLM_AZURE_OPENAI_API_KEY }}
     steps:
       - name: Validate lane variables
@@ -120,7 +119,6 @@ jobs:
           : "${AUTH_AUDIENCE:?Missing required variable AUTH_AUDIENCE}"
           : "${STITCH_APP_PASSWORD:?Missing required secret STITCH_APP_PASSWORD}"
           : "${STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN:?Missing required secret STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN}"
-          : "${STITCH_CLIENT_LLM_BEARER_TOKEN:?Missing required secret STITCH_CLIENT_LLM_BEARER_TOKEN}"
 
           case "${AUTH_DISABLED}" in
             true|false) ;;
@@ -154,7 +152,7 @@ jobs:
           set -euo pipefail
 
           # This must match where the frontend actually lands, because it is the
-          # single origin the API/EL/LLM services allow for CORS. A pull request
+          # single origin the API and ETL services allow for CORS. A pull request
           # always deploys to a preview environment named for the PR number; any
           # other event is a push to a lane's production branch, which deploys to
           # that lane's Static Web App production environment.
@@ -213,19 +211,6 @@ jobs:
       packages: read
     with:
       full-image-name: ${{ needs.build-api-docker-image.outputs.digest-image-name }}
-
-  build-stitch-llm-docker-image:
-    name: "Build and publish Stitch LLM"
-    needs: [resolve-context]
-    uses: ./.github/workflows/build-and-push-Docker-image.yml
-    secrets: inherit
-    permissions:
-      packages: write
-      contents: read
-    with:
-      dockerfile: deployments/stitch-llm/Dockerfile
-      image-name: ${{ github.event.repository.name }}-stitch-llm
-      image-tag: ${{ needs.resolve-context.outputs.deployment-name }}
 
   build-seed-docker-image:
     name: "Build and publish Seed"
@@ -317,6 +302,7 @@ jobs:
       azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
       azure-subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       stitch-app-password: ${{ secrets.STITCH_APP_PASSWORD }}
+      stitch-llm-azure-openai-api-key: ${{ secrets.STITCH_LLM_AZURE_OPENAI_API_KEY }}
     with:
       deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
       full-image-name: ${{ needs.build-api-docker-image.outputs.digest-image-name }}
@@ -335,41 +321,12 @@ jobs:
         POSTGRES_DB=${{ needs.deploy-db.outputs.postgres-db }}
         POSTGRES_USER=${{ needs.deploy-db.outputs.postgres-user }}
         PGSSLMODE=${{ needs.deploy-db.outputs.postgres-sslmode }}
-        OTEL_SERVICE_NAME=stitch-api
-        OTEL_RESOURCE_ATTRIBUTES=deployment.name=${{ needs.resolve-context.outputs.deployment-name }},deployment.lane=${{ needs.resolve-context.outputs.deployment-lane }},service.version=${{ github.sha }}
-      deployment-label: api
-      # Only the production release stays warm; everything else scales to zero.
-      min-replicas: ${{ needs.resolve-context.outputs.always-on }}
-
-  deploy-stitch-llm:
-    name: "Deploy stitch-llm"
-    needs: [resolve-context, lane-config-validate, build-stitch-llm-docker-image, deploy-api]
-    uses: ./.github/workflows/deploy-container.yml
-    secrets:
-      azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-      azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-      azure-subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      stitch-client-bearer-token: ${{ secrets.STITCH_CLIENT_LLM_BEARER_TOKEN }}
-      stitch-llm-azure-openai-api-key: ${{ secrets.STITCH_LLM_AZURE_OPENAI_API_KEY }}
-    with:
-      deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
-      full-image-name: ${{ needs.build-stitch-llm-docker-image.outputs.digest-image-name }}
-      container-app-name: ${{ format('{0}-llm', needs.resolve-context.outputs.deployment-name) }}
-      environment-variables: >-
-        STITCH_LLM_LOG_LEVEL=info
-        AUTH_DISABLED=${{ needs.lane-config-validate.outputs.auth-disabled }}
-        DEPLOYMENT_LANE=${{ needs.resolve-context.outputs.deployment-lane }}
-        DEPLOYMENT_NAME=${{ needs.resolve-context.outputs.deployment-name }}
-        AUTH_ISSUER=${{ needs.lane-config-validate.outputs.auth-issuer }}
-        AUTH_AUDIENCE=${{ needs.lane-config-validate.outputs.auth-audience }}
-        STITCH_LLM_API_BASE_URL=${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
-        STITCH_LLM_FRONTEND_ORIGIN_URL=${{ needs.lane-config-validate.outputs.frontend-origin-url }}
         STITCH_LLM_AZURE_OPENAI_BASE_URL=${{ needs.lane-config-validate.outputs.stitch-llm-azure-openai-base-url }}
         STITCH_LLM_AZURE_OPENAI_MODEL=${{ needs.lane-config-validate.outputs.stitch-llm-azure-openai-model }}
         STITCH_LLM_AZURE_OPENAI_TIMEOUT_SECONDS=${{ needs.lane-config-validate.outputs.stitch-llm-azure-openai-timeout-seconds }}
-        OTEL_SERVICE_NAME=stitch-llm
+        OTEL_SERVICE_NAME=stitch-api
         OTEL_RESOURCE_ATTRIBUTES=deployment.name=${{ needs.resolve-context.outputs.deployment-name }},deployment.lane=${{ needs.resolve-context.outputs.deployment-lane }},service.version=${{ github.sha }}
-      deployment-label: stitch-llm
+      deployment-label: api
       # Only the production release stays warm; everything else scales to zero.
       min-replicas: ${{ needs.resolve-context.outputs.always-on }}
 
@@ -403,7 +360,7 @@ jobs:
         AUTH_DISABLED=${{ needs.lane-config-validate.outputs.auth-disabled }}
         AUTH_ISSUER=${{ needs.lane-config-validate.outputs.auth-issuer }}
         AUTH_AUDIENCE=${{ needs.lane-config-validate.outputs.auth-audience }}
-        API_BASE_URL=${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
+        API_BASE_URL=${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
         ETL_FRONTEND_ORIGIN_URL=${{ needs.lane-config-validate.outputs.frontend-origin-url }}
         GEM_FILE_DIR=/mnt/data/gem
         WOODMAC_DATA_DIR=/mnt/data/woodmac
@@ -423,7 +380,7 @@ jobs:
     with:
       deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
       full-image-name: ${{ needs.build-seed-docker-image.outputs.digest-image-name }}
-      api-url: ${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
+      api-url: ${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
 
   deploy-frontend:
     name: "Deploy frontend"
@@ -437,7 +394,7 @@ jobs:
       || (github.event.pull_request.head.repo.full_name == github.repository
       && github.event.pull_request.user.type == 'User'
       && !contains(github.event.pull_request.labels.*.name, 'no-deploy'))) }}
-    needs: [resolve-context, lane-config-validate, build-frontend, deploy-api, deploy-stitch-llm, deploy-etl]
+    needs: [resolve-context, lane-config-validate, build-frontend, deploy-api, deploy-etl]
     uses: ./.github/workflows/azure-static-web-apps.yml
     secrets:
       azure-static-web-apps-deploy-token: ${{ secrets.AZURE_STATIC_WEB_APPS_DEPLOY_TOKEN }}
@@ -445,8 +402,7 @@ jobs:
       deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
       artifact-name: dist-tgz
       deployment-name: ${{ needs.resolve-context.outputs.deployment-name }}
-      api-url: ${{ format('{0}/api/v1', needs.deploy-api.outputs.container-app-url) }}
-      stitch-llm-url: ${{ format('{0}/api/v1', needs.deploy-stitch-llm.outputs.container-app-url) }}
+      api-url: ${{ format('{0}/api/v2', needs.deploy-api.outputs.container-app-url) }}
       etl-url: ${{ needs.deploy-etl.result == 'success' && format('{0}/api/v1/etl', needs.deploy-etl.outputs.container-app-url) || '' }}
       auth0-domain: ${{ needs.lane-config-validate.outputs.auth0-domain }}
       auth0-client-id: ${{ needs.lane-config-validate.outputs.auth0-client-id }}
@@ -469,4 +425,4 @@ jobs:
       && !contains(github.event.pull_request.labels.*.name, 'no-deploy') }}
     uses: ./.github/workflows/comment-pr-summary.yml
     secrets: inherit
-    needs: [resolve-context, build-api-docker-image, build-stitch-llm-docker-image, build-seed-docker-image, deploy-db, run-db-migrations, deploy-api, deploy-stitch-llm, deploy-etl, run-seed, deploy-frontend]
+    needs: [resolve-context, build-api-docker-image, build-seed-docker-image, deploy-db, run-db-migrations, deploy-api, deploy-etl, run-seed, deploy-frontend]

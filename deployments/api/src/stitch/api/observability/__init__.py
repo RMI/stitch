@@ -2,7 +2,7 @@
 
 The generic machinery — tracing setup, structured logging, and the
 ``RequestContextMiddleware`` that establishes per-request context and tags the
-active span — lives in the shared ``stitch.observability`` package and is wired
+active span — lives in the shared ``stitch.core.observability`` package and is wired
 up directly in :mod:`stitch.api.main` / :mod:`stitch.api.db.config`. This
 subpackage holds the API-specific pieces layered on top:
 

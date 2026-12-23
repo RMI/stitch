@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import event, func, select
+from sqlalchemy import event, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -663,6 +663,41 @@ class TestResourceQueryAction:
         assert [item.id for item in items] == [resource_id]
         assert items[0].data.name == "RMI Name"
         assert items[0].provenance["name"] == "rmi"
+
+    @pytest.mark.anyio
+    async def test_sources_lists_each_actively_attached_source_once(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+    ):
+        """Including a source that wins no values, but not a detached one."""
+        session = seeded_integration_session
+        first = await _create_resource_with_sources(
+            session,
+            test_user,
+            {"source": "rmi", "name": "First", "country": "USA"},
+            {"source": "gem", "name": "GEM Name", "country": "CAN"},
+            {"source": "gem", "name": "GEM Name 2", "country": "CAN"},
+            {"source": "llm", "name": "Detached", "country": "CAN"},
+        )
+        second = await _create_resource_with_sources(
+            session, test_user, {"source": "wm", "name": "Second", "country": "USA"}
+        )
+        await session.execute(
+            update(MembershipModel)
+            .where(MembershipModel.source == "llm")
+            .values(status=MembershipStatus.INACTIVE)
+        )
+        await refresh_resource_states(session, [first])
+
+        items, _ = await resource_actions.query(session, _QueryParams())
+
+        assert {item.id: item.sources for item in items} == {
+            first: ["gem", "rmi"],
+            second: ["wm"],
+        }
+        [first_item] = [item for item in items if item.id == first]
+        assert "gem" not in first_item.provenance.values()
 
     @pytest.mark.anyio
     async def test_unlicensed_owner_operator_lists_fall_through_to_lower_priority_source(

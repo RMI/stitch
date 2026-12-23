@@ -18,6 +18,26 @@ Stitch is a platform built by [RMI](https://rmi.org) to integrate diverse sector
 - Dev (Deployed from `main` with fake data): https://stitch-dev.rmi.org/
 - Production (Deployed from `production` with real data): https://salmon-bush-05721e11e.6.azurestaticapps.net/
 
+## Citing and crediting Stitch
+
+Stitch is free to use under the [MIT License](./LICENSE). If you use Stitch, including its code, its API, or data you got through it, please credit RMI. It helps us show the work matters and keep it going.
+
+**In research papers, reports, and news analysis**, please cite Stitch in your references or methods section:
+
+> RMI. *Stitch: integrated climate and energy data* (2027). https://github.com/RMI/stitch
+
+GitHub's "Cite this repository" button (on the right side of the repository page) also gives this citation in APA and BibTeX formats.
+
+If you used data from Stitch, please also give the date you accessed it. Credit the original sources listed with each record too: Stitch brings those sources together but doesn't replace them.
+
+**In software products and tools** built on Stitch's code, API, or data, please show a visible credit in the interface, such as in the footer, on an "About" page, or next to the data. For example:
+
+> Data from [Stitch](https://github.com/RMI/stitch) by [RMI](https://rmi.org)
+
+The MIT License only requires you to keep RMI's copyright notice with copies of the code. Crediting RMI as described above is a request, not a license condition, but we'd really appreciate it.
+
+Using Stitch? We'd love to hear about it: [spd@rmi.org](mailto:spd@rmi.org).
+
 ## Quick start
 
 ```bash
@@ -30,7 +50,7 @@ To wipe local volumes (including the database) and rebuild everything from scrat
 Useful URLs:
 
 - Frontend: http://localhost:3000
-- API docs (Swagger): http://localhost:8000/docs
+- API docs (Swagger): http://localhost:8000/api/v2/docs
 - Adminer (DB UI): http://localhost:8081
 
 For the full development guide, see [HACKING.md](./HACKING.md).

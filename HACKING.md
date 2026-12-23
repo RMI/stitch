@@ -93,7 +93,9 @@ A simple rule of thumb:
 Depending on which entrypoint you use, these are the main local endpoints:
 
 * Frontend: `http://localhost:3000`
-* API docs: `http://localhost:8000/docs`
+* Swagger UI: `http://localhost:8000/api/v2/docs`
+* ReDoc: `http://localhost:8000/api/v2/redoc`
+* OpenAPI schema: `http://localhost:8000/api/v2/openapi.json`
 * Adminer: `http://localhost:8081`
 
 ## The field list's precomputed table

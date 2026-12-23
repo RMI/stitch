@@ -2,9 +2,9 @@
 
 ## Auth
 
-### `GET /api/v1/auth/me`
+### `GET /api/v2/auth/me`
 
-<!-- description -->
+Return the caller's token claims and matching user, if one exists.
 
 **Response:** `200`
 
@@ -15,17 +15,17 @@
 
 ## Other
 
-### `GET /api/v1/health`
+### `GET /api/v2/health`
 
-<!-- description -->
+Check whether the application is running.
 
 **Response:** `200`
 
 ---
 
-### `GET /api/v1/health/details`
+### `GET /api/v2/health/details`
 
-<!-- description -->
+Check application readiness, including database connectivity.
 
 **Response:** `200`
 
@@ -33,13 +33,13 @@
 
 ## Oil Gas Fields
 
-### `GET /api/v1/oil-gas-fields/`
+### `GET /api/v2/oil-gas-fields`
 
-<!-- description -->
+List fields visible to the caller. Use `page` and `page_size` for pagination and repeat a filter parameter to select multiple values.
 
 **Response:** `200`
 
-- `items`: array[OGFieldListItemView]
+- `items`: array[OGFieldListItemWithSourcesView]
 - `total_count`: integer
 - `page`: integer
 - `page_size`: integer
@@ -47,14 +47,14 @@
 
 ---
 
-### `POST /api/v1/oil-gas-fields/`
+### `POST /api/v2/oil-gas-fields`
 
-<!-- description -->
+Create a field with its source records.
 
 **Request Body:** `OGFieldResource`
 
 - `id`: integer | null
-- `source_data`: array[GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input]
+- `source_data`: array[GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource]
 - `repointed_to`: integer | null
 - `constituents`: array[integer]
 - `provenance`: object[string, array[object] | null]
@@ -63,7 +63,7 @@
 **Response:** `200`
 
 - `id`: integer | null
-- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
+- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView]
 - `repointed_to`: integer | null
 - `constituents`: array[integer]
 - `provenance`: object[string, array[object] | null]
@@ -71,11 +71,11 @@
 
 ---
 
-### `GET /api/v1/oil-gas-fields/filter-options`
+### `GET /api/v2/oil-gas-fields/filter-options`
 
-Distinct values available for each filter dropdown, limited to the caller's licensed sources.
-
-Accepts the same filter and search parameters as `GET /api/v1/oil-gas-fields/` (not paging, sorting or `source`). Options cascade: each field lists only the values still reachable under the active filters. A field's own selection narrows its own list in the response, so clients are encouraged to access once without any filters, and use this endpoint to determine what combinations are valid while interrogating the dataset
+List distinct filter values from licensed sources. Start with no filters to see all options.
+Pass the same search and filter parameters as the field list, excluding pagination, sorting and `source`.
+Every selection narrows the available values, including those for the selected field itself.
 
 **Response:** `200`
 
@@ -88,9 +88,33 @@ Accepts the same filter and search parameters as `GET /api/v1/oil-gas-fields/` (
 
 ---
 
-### `GET /api/v1/oil-gas-fields/merge-candidates`
+### `GET /api/v2/oil-gas-fields/sources`
 
-<!-- description -->
+List source records visible to the caller, one page at a time.
+
+**Response:** `200`
+
+- `items`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView]
+- `total_count`: integer
+- `page`: integer
+- `page_size`: integer
+- `total_pages`: integer
+
+---
+
+### `GET /api/v2/oil-gas-fields/sources/{id}`
+
+Retrieve a source with its original `source_record`. Missing and unlicensed sources both return 404.
+
+**Response:** `200`
+
+- GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource
+
+---
+
+### `GET /api/v2/oil-gas-fields/merges`
+
+List merge candidates. Use `status` to filter the page. The status counts cover the whole queue.
 
 **Response:** `200`
 
@@ -103,33 +127,38 @@ Accepts the same filter and search parameters as `GET /api/v1/oil-gas-fields/` (
 
 ---
 
-### `POST /api/v1/oil-gas-fields/merge-candidates`
+### `POST /api/v2/oil-gas-fields/merges`
 
-<!-- description -->
+Queue groups for review. Send an array even for one group, for example
+`[{"resource_ids":[12,34]},{"resource_ids":[56,78]}]`.
+Each group needs at least two resource IDs. A group already queued or reviewed, or repeated
+in this batch, appears in `skipped` regardless of ID order. An invalid group rolls back the whole batch.
 
-**Request Body:** `MergeCandidateCreateRequest`
-
-- `resource_ids`: array[integer]
+**Request Body:** array[MergeCandidateCreateRequest]
 
 **Response:** `200`
 
-- `id`: integer
-- `resource_ids`: array[integer]
-- `status`: MergeCandidateStatus
-- `review_notes`: string | null
-- `merged_resource_id`: integer | null
-- `created`: string
-- `updated`: string
-- `created_by_id`: integer
-- `last_updated_by_id`: integer
-- `reviewed_at`: string | null
-- `reviewed_by_id`: integer | null
+- `created`: array[MergeCandidateView]
+- `skipped`: array[array[integer]]
 
 ---
 
-### `GET /api/v1/oil-gas-fields/merge-candidates/{id}`
+### `GET /api/v2/oil-gas-fields/merges/suggest`
 
-<!-- description -->
+Find likely duplicates without writing to the queue. The response excludes existing candidates
+and counts them in `already_queued`. For each group you want to queue, wrap its IDs in
+`{"resource_ids":[12,34]}` and POST the array of objects to `/api/v2/oil-gas-fields/merges`.
+
+**Response:** `200`
+
+- `groups`: array[array[integer]]
+- `already_queued`: integer
+
+---
+
+### `GET /api/v2/oil-gas-fields/merges/{id}`
+
+Inspect a candidate and compare field values across its resources before review.
 
 **Response:** `200`
 
@@ -149,31 +178,16 @@ Accepts the same filter and search parameters as `GET /api/v1/oil-gas-fields/` (
 
 ---
 
-### `POST /api/v1/oil-gas-fields/merge-candidates/link-all`
+### `PATCH /api/v2/oil-gas-fields/merges/{id}`
 
-Query every group of duplicate resources and queue each one for review.
-`apply_merges` defaults to true, passing false makes the call a dry run that reports the
-groups and writes nothing. Groups whose resource-id set already has a candidate are
-skipped, so repeat runs are safe.
+Review a pending candidate once. Send `{"status":"APPROVED","review_notes":"Same field"}`
+to merge the resources, or `{"status":"DENIED"}` to decline. Notes are optional.
+Approval returns the resulting resource ID in `merged_resource_id`.
 
-**Query Parameters:**
+**Request Body:** `MergeReviewRequest`
 
-- `apply_merges`: boolean (default `true`)
-
-**Response:** `200` — `LinkAllResponse`
-
-- `apply_merges`: boolean
-- `match_groups`: array[array[integer]]
-- `merge_candidates_created`: integer
-- `merge_candidates_skipped`: integer
-
----
-
-### `POST /api/v1/oil-gas-fields/merge-candidates/{id}/approve`
-
-<!-- description -->
-
-**Request Body:** MergeCandidateReviewRequest | null
+- `status`: string
+- `review_notes`: string | null
 
 **Response:** `200`
 
@@ -191,74 +205,62 @@ skipped, so repeat runs are safe.
 
 ---
 
-### `POST /api/v1/oil-gas-fields/merge-candidates/{id}/deny`
+### `GET /api/v2/oil-gas-fields/{id}`
 
-<!-- description -->
-
-**Request Body:** MergeCandidateReviewRequest | null
-
-**Response:** `200`
-
-- `id`: integer
-- `resource_ids`: array[integer]
-- `status`: MergeCandidateStatus
-- `review_notes`: string | null
-- `merged_resource_id`: integer | null
-- `created`: string
-- `updated`: string
-- `created_by_id`: integer
-- `last_updated_by_id`: integer
-- `reviewed_at`: string | null
-- `reviewed_by_id`: integer | null
-
----
-
-### `GET /api/v1/oil-gas-fields/{id}`
-
-<!-- description -->
-
-**Response:** `200`
-
-- `name`: string | null
-- `country`: string | null
-- `latitude`: number | null
-- `longitude`: number | null
-- `name_local`: string | null
-- `state_province`: string | null
-- `region`: string | null
-- `basin`: string | null
-- `owners`: array[OilGasOwner] | null
-- `operators`: array[OilGasOperator] | null
-- `location_type`: string | null
-- `production_conventionality`: string | null
-- `primary_hydrocarbon_group`: string | null
-- `reservoir_formation`: string | null
-- `discovery_year`: integer | null
-- `production_start_year`: integer | null
-- `fid_year`: integer | null
-- `field_status`: string | null
-- `id`: integer
-- `requested_resource_id`: integer | null
-
----
-
-### `GET /api/v1/oil-gas-fields/{id}/detail`
-
-<!-- description -->
+Return field values, provenance and visible sources. For a merged field, `id` identifies the current resource and `requested_resource_id` contains the original ID.
 
 **Response:** `200`
 
 - `id`: integer
 - `data`: OilGasFieldBase
 - `provenance`: object[string, string | null]
-- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
+- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView]
 - `requested_resource_id`: integer | null
 
 ---
 
-### `GET /api/v1/oil-gas-fields/{id}/fields/{field}/sources`
+### `GET /api/v2/oil-gas-fields/{id}/sources`
 
-<!-- description -->
+List the visible sources attached to a field, following merges.
+
+**Response:** `200`
+
+- array[GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource]
+
+---
+
+### `POST /api/v2/oil-gas-fields/{id}/sources`
+
+Create a source and attach it to this field. Include the original `source_record`.
+
+**Request Body:** GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource
+
+**Response:** `200`
+
+- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView
+
+---
+
+### `POST /api/v2/oil-gas-fields/{id}/suggest`
+
+Request suggestions without changing the resource. Send one or more fields, for example
+`{"fields":["basin","region"]}`. Requires `resource:read` and `service:llm:suggest`.
+Only sources visible to the caller are used. Fields that already have a visible value are
+currently skipped. If all requested fields are skipped, the response is `[]`.
+
+**Request Body:** `FieldSuggestionRequest`
+
+- `fields`: array[string]
+
+**Response:** `200`
+
+- array[FieldSuggestion]
+
+---
+
+### `GET /api/v2/oil-gas-fields/{id}/fields/{field}/sources`
+
+List the source values for one field in priority order.
 
 **Response:** `200`
 
@@ -266,9 +268,9 @@ skipped, so repeat runs are safe.
 
 ---
 
-### `PUT /api/v1/oil-gas-fields/{id}/fields/{field}/sources/priority`
+### `PUT /api/v2/oil-gas-fields/{id}/fields/{field}/sources/priority`
 
-<!-- description -->
+Supply every source ID from the field values endpoint exactly once in `ordered_source_pks`, highest priority first. This requires read access to all sources.
 
 **Request Body:** `SetFieldPriorityRequest`
 
@@ -277,65 +279,5 @@ skipped, so repeat runs are safe.
 **Response:** `200`
 
 - array[OGFieldSourceValueView]
-
----
-
-### `POST /api/v1/oil-gas-fields/{id}/sources`
-
-<!-- description -->
-
-**Request Body:** GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input
-
-**Response:** `200`
-
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView
-
----
-
-## Oil Gas Field Sources
-
-### `POST /api/v1/oil-gas-field-sources/`
-
-<!-- description -->
-
-**Request Body:** GemSource-Input | WoodMacSource-Input | RMISource-Input | LLMSource-Input | CCRSource-Input | ALBSource-Input | BCSource-Input | NORSource-Input
-
-**Response:** `200`
-
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView
-
----
-
-### `GET /api/v1/oil-gas-field-sources/`
-
-<!-- description -->
-
-**Response:** `200`
-
-- `items`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
-- `total_count`: integer
-- `page`: integer
-- `page_size`: integer
-- `total_pages`: integer
-
----
-
-### `GET /api/v1/oil-gas-field-sources/{id}`
-
-<!-- description -->
-
-**Response:** `200`
-
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView
-
----
-
-### `GET /api/v1/oil-gas-field-sources/{id}/detail`
-
-<!-- description -->
-
-**Response:** `200`
-
-- GemSource-Output | WoodMacSource-Output | RMISource-Output | LLMSource-Output | CCRSource-Output | ALBSource-Output | BCSource-Output | NORSource-Output
 
 ---

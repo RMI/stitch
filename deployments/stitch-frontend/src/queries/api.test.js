@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   createLLMSuggestion,
+  createMergeCandidate,
   createSourceForResource,
   getMergeCandidates,
   getResourceFilterOptions,
   getResources,
-  getResource,
+  getResourceDetail,
   reviewMergeCandidate,
 } from "./api";
 
@@ -16,8 +17,7 @@ describe("API Functions", () => {
   beforeEach(() => {
     mockFetcher = vi.fn();
     config = {
-      apiBaseUrl: "http://localhost:8000/api/v1",
-      stitchLlmBaseUrl: "http://localhost:8002/api/v1",
+      apiV2BaseUrl: "http://localhost:8000/api/v2",
     };
   });
 
@@ -37,7 +37,7 @@ describe("API Functions", () => {
       const result = await getResources(config, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/resources/?page=1&page_size=50",
+        "http://localhost:8000/api/v2/resources?page=1&page_size=50",
       );
       expect(result).toEqual(mockResources);
     });
@@ -93,21 +93,6 @@ describe("API Functions", () => {
       expect(url.searchParams.get("q")).toBe("ghawar");
     });
 
-    it("omits sort params when not provided", async () => {
-      mockFetcher.mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => [],
-      });
-
-      await getResources(config, mockFetcher);
-
-      const calledUrl = mockFetcher.mock.calls[0][0];
-      const url = new URL(calledUrl);
-      expect(url.searchParams.has("sort_by")).toBe(false);
-      expect(url.searchParams.has("sort_order")).toBe(false);
-    });
-
     it("throws error when response is not ok", async () => {
       mockFetcher.mockResolvedValueOnce({
         ok: false,
@@ -152,7 +137,7 @@ describe("API Functions", () => {
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/filter-options",
+        "http://localhost:8000/api/v2/oil-gas-fields/filter-options",
       );
       expect(result).toEqual(mockOptions);
     });
@@ -170,7 +155,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/filter-options" +
+        "http://localhost:8000/api/v2/oil-gas-fields/filter-options" +
           "?country=NOR&country=SAU&q=ghawar",
       );
     });
@@ -187,7 +172,7 @@ describe("API Functions", () => {
     });
   });
 
-  describe("getResource", () => {
+  describe("getResourceDetail", () => {
     it("fetches and returns a single resource successfully", async () => {
       const mockResource = { id: 42, name: "Test Resource", type: "example" };
 
@@ -197,27 +182,12 @@ describe("API Functions", () => {
         json: async () => mockResource,
       });
 
-      const result = await getResource(config, 42, mockFetcher);
+      const result = await getResourceDetail(config, 42, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/resources/42",
+        "http://localhost:8000/api/v2/resources/42",
       );
       expect(result).toEqual(mockResource);
-    });
-
-    it("throws error with status when response is not ok", async () => {
-      mockFetcher.mockResolvedValueOnce({
-        ok: false,
-        status: 404,
-      });
-
-      try {
-        await getResource(config, 999, mockFetcher);
-        expect.fail("Should have thrown an error");
-      } catch (error) {
-        expect(error.message).toBe("HTTP error! status: 404");
-        expect(error.status).toBe(404);
-      }
     });
 
     it("includes status code in error object for 404", async () => {
@@ -226,12 +196,12 @@ describe("API Functions", () => {
         status: 404,
       });
 
-      await expect(getResource(config, 123, mockFetcher)).rejects.toMatchObject(
-        {
-          message: "HTTP error! status: 404",
-          status: 404,
-        },
-      );
+      await expect(
+        getResourceDetail(config, 123, mockFetcher),
+      ).rejects.toMatchObject({
+        message: "HTTP error! status: 404",
+        status: 404,
+      });
     });
 
     it("includes status code in error object for 500", async () => {
@@ -240,7 +210,9 @@ describe("API Functions", () => {
         status: 500,
       });
 
-      await expect(getResource(config, 1, mockFetcher)).rejects.toMatchObject({
+      await expect(
+        getResourceDetail(config, 1, mockFetcher),
+      ).rejects.toMatchObject({
         message: "HTTP error! status: 500",
         status: 500,
       });
@@ -249,43 +221,41 @@ describe("API Functions", () => {
     it("throws error on network failure", async () => {
       mockFetcher.mockRejectedValueOnce(new Error("Failed to fetch"));
 
-      await expect(getResource(config, 1, mockFetcher)).rejects.toThrow(
+      await expect(getResourceDetail(config, 1, mockFetcher)).rejects.toThrow(
         "Failed to fetch",
       );
     });
   });
 
   describe("createLLMSuggestion", () => {
-    it("calls the stitch-llm GET endpoint with the requested field", async () => {
+    it("posts the requested fields to v2 and returns the suggestion list", async () => {
+      const fields = ["basin", "region"];
+      const suggestions = [{ field: "basin", value: "Songliao Basin" }];
+      const { signal } = new AbortController();
       mockFetcher.mockResolvedValueOnce({
         ok: true,
-        status: 200,
-        json: async () => ({
-          resource_id: 42,
-          field: "basin",
-          value: "Songliao Basin",
-          citations: [],
-          query_succeeded: true,
-          model: "test-model",
-          observed_at: "2026-05-13T12:00:00Z",
-          foundry_request: {},
-          foundry_response: {},
-        }),
+        json: async () => suggestions,
       });
 
       const result = await createLLMSuggestion(
         config,
         42,
-        "basin",
+        fields,
         mockFetcher,
         "oil-gas-fields",
+        { signal },
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        new URL("http://localhost:8002/api/v1/oil-gas-fields/42?field=basin"),
-        { method: "GET" },
+        "http://localhost:8000/api/v2/oil-gas-fields/42/suggest",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields }),
+          signal,
+        },
       );
-      expect(result.value).toBe("Songliao Basin");
+      expect(result).toEqual(suggestions);
     });
 
     it("surfaces structured JSON detail and status on failure", async () => {
@@ -299,7 +269,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "oil-gas-fields"),
+        createLLMSuggestion(config, 42, ["basin"], mockFetcher),
       ).rejects.toMatchObject({
         message: "LLM upstream returned an invalid response",
         status: 502,
@@ -314,7 +284,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "oil-gas-fields"),
+        createLLMSuggestion(config, 42, ["basin"], mockFetcher),
       ).rejects.toMatchObject({
         message: "Service temporarily unavailable",
         status: 503,
@@ -340,7 +310,7 @@ describe("API Functions", () => {
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/42/sources",
+        "http://localhost:8000/api/v2/oil-gas-fields/42/sources",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -424,7 +394,7 @@ describe("API Functions", () => {
       await getMergeCandidates(config, mockFetcher);
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=1&page_size=50",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges?page=1&page_size=50",
       );
     });
 
@@ -444,7 +414,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=2&page_size=25&status=PENDING&status=DENIED&sort_by=reviewed_at&sort_order=asc",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges?page=2&page_size=25&status=PENDING&status=DENIED&sort_by=reviewed_at&sort_order=asc",
       );
     });
 
@@ -460,7 +430,7 @@ describe("API Functions", () => {
       });
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates?page=1&page_size=50&q=Block+2024",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges?page=1&page_size=50&q=Block+2024",
       );
     });
 
@@ -473,8 +443,42 @@ describe("API Functions", () => {
     });
   });
 
+  describe("createMergeCandidate", () => {
+    it("posts one group and returns the created merge", async () => {
+      mockFetcher.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ created: [{ id: 7 }], skipped: [] }),
+      });
+
+      const result = await createMergeCandidate(config, [1, 2], mockFetcher);
+
+      expect(mockFetcher).toHaveBeenCalledWith(
+        "http://localhost:8000/api/v2/oil-gas-fields/merges",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify([{ resource_ids: [1, 2] }]),
+        },
+      );
+      expect(result).toEqual({ id: 7 });
+    });
+
+    it("throws when the group already has a merge", async () => {
+      mockFetcher.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ created: [], skipped: [[1, 2]] }),
+      });
+
+      await expect(
+        createMergeCandidate(config, [1, 2], mockFetcher),
+      ).rejects.toThrow("already been proposed");
+    });
+  });
+
   describe("reviewMergeCandidate", () => {
-    it("posts the requested review action and notes", async () => {
+    it("patches the merge with the review status and notes", async () => {
       mockFetcher.mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -491,11 +495,14 @@ describe("API Functions", () => {
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        "http://localhost:8000/api/v1/oil-gas-fields/merge-candidates/88/approve",
+        "http://localhost:8000/api/v2/oil-gas-fields/merges/88",
         {
-          method: "POST",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ review_notes: "Looks good" }),
+          body: JSON.stringify({
+            status: "APPROVED",
+            review_notes: "Looks good",
+          }),
         },
       );
       expect(result).toEqual({ id: 88, status: "approved" });

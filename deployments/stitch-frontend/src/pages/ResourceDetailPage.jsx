@@ -11,6 +11,7 @@ import { createAuthenticatedFetcher } from "../auth/api";
 import { useConfig } from "../config/useConfig";
 import { createLLMSuggestion } from "../queries/api";
 import { usePermissions } from "../hooks/usePermissions";
+import SourceBoxes from "../components/SourceBoxes";
 import SourceMixBar from "../components/SourceMixBar";
 import SectionHeader from "../components/SectionHeader";
 import { FieldCard, FieldGrid } from "../components/FieldCard";
@@ -64,7 +65,6 @@ function buildSuggestionAuditPayload({ resourceId, result, persistIntentId }) {
     rationale: result.rationale,
     citations: result.citations,
     model: result.model,
-    foundry_request: result.foundry_request,
     foundry_response: result.foundry_response,
     persist_intent_id: persistIntentId,
   };
@@ -104,7 +104,6 @@ function SuggestionResult({ result }) {
   const value = formatSuggestionValue(result.value);
   const hasCitations =
     Array.isArray(result.citations) && result.citations.length > 0;
-  const isPlaceholder = result.model === "placeholder-llm";
 
   if (value == null) {
     return (
@@ -117,7 +116,7 @@ function SuggestionResult({ result }) {
             </p>
           </div>
           <span className="rounded-md border border-line bg-surface px-2 py-1 text-xs font-medium text-ink-muted">
-            {isPlaceholder ? "Offline mode" : "No answer"}
+            No answer
           </span>
         </div>
         {result.rationale && (
@@ -137,7 +136,7 @@ function SuggestionResult({ result }) {
           <p className="mt-1 text-2xl font-semibold text-ink">{value}</p>
         </div>
         <span className="rounded-md border border-primary/30 bg-primary-soft px-2 py-1 text-xs font-medium text-primary">
-          {isPlaceholder ? "Offline mode" : "Suggested"}
+          Suggested
         </span>
       </div>
 
@@ -175,7 +174,6 @@ function SuggestionResult({ result }) {
 function SuggestionCard({
   fieldKey,
   result,
-  error,
   isGenerating,
   canAttach,
   persistState,
@@ -189,15 +187,6 @@ function SuggestionCard({
       <div className="rounded-md border border-line bg-panel p-4">
         <p className="text-sm font-semibold text-ink">{fieldLabel}</p>
         <p className="mt-1 text-sm text-ink-muted">Generating suggestion…</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-md border border-danger/25 bg-danger-soft p-4">
-        <p className="text-sm font-semibold text-ink">{fieldLabel}</p>
-        <p className="mt-1 text-sm text-danger">{error}</p>
       </div>
     );
   }
@@ -241,32 +230,22 @@ function AISuggestionPanel({ endpoint, resourceId }) {
   const fetcher = createAuthenticatedFetcher(config, getAccessTokenSilently);
   const createSource = useCreateSourceForResource(endpoint);
   const [selectedField, setSelectedField] = useState(AI_SUGGESTION_FIELDS[0]);
-  // Per-field state so the single-field and bulk "Enrich this resource" flows
-  // share the same rendering pipeline. `fieldOrder` preserves display order
-  // (single-field replaces it; bulk uses AI_SUGGESTION_FIELDS order).
   const [fieldOrder, setFieldOrder] = useState([]);
   const [resultsByField, setResultsByField] = useState({});
-  const [errorsByField, setErrorsByField] = useState({});
-  const [generatingFields, setGeneratingFields] = useState(() => new Set());
+  const [isGenerating, setIsGenerating] = useState(false);
+  const isBulkRun = isGenerating && fieldOrder.length > 1;
+  const isSingleFieldGenerating = isGenerating && !isBulkRun;
   const [persistStateByField, setPersistStateByField] = useState({});
   // Track pending attaches per field so concurrent attaches (e.g. two
   // fields after a bulk run) don't clobber each other's loading state.
   const [persistingFields, setPersistingFields] = useState(() => new Set());
   // Panel-level state that doesn't belong to any single field.
   const [panelError, setPanelError] = useState("");
-  // Bulk run is authoritatively tracked by the AbortController's presence,
-  // not derived from `generatingFields.size` — that derivation flips to
-  // "single" the moment only one bulk request remains in flight.
-  const bulkAbortControllerRef = useRef(null);
-  const [isBulkRun, setIsBulkRun] = useState(false);
-  const isSingleFieldGenerating =
-    !isBulkRun && generatingFields.has(selectedField);
+  const abortControllerRef = useRef(null);
 
-  // Cancel any in-flight bulk run when the panel unmounts so leaving the
-  // page doesn't leave orphaned requests that can re-populate state later.
   useEffect(() => {
     return () => {
-      bulkAbortControllerRef.current?.abort();
+      abortControllerRef.current?.abort();
     };
   }, []);
 
@@ -281,78 +260,41 @@ function AISuggestionPanel({ endpoint, resourceId }) {
   const canAttach =
     hasPermission("source:write") && hasPermission("resource:write");
 
-  function resetAllResults(nextOrder) {
+  async function runSuggestions(fields) {
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setIsGenerating(true);
     setPanelError("");
-    setFieldOrder(nextOrder);
+    setFieldOrder(fields);
     setResultsByField({});
-    setErrorsByField({});
     setPersistStateByField({});
     setPersistingFields(new Set());
-  }
 
-  async function runFieldSuggestion(fieldKey, signal) {
-    setGeneratingFields((prev) => {
-      const next = new Set(prev);
-      next.add(fieldKey);
-      return next;
-    });
     try {
-      const suggestion = await createLLMSuggestion(
+      const suggestions = await createLLMSuggestion(
         config,
         resourceId,
-        fieldKey,
+        fields,
         fetcher,
         endpoint,
-        { signal },
+        { signal: controller.signal },
       );
-      if (signal?.aborted) return;
-      setResultsByField((prev) => ({ ...prev, [fieldKey]: suggestion }));
+      controller.signal.throwIfAborted();
+      setResultsByField(
+        Object.fromEntries(suggestions.map((result) => [result.field, result])),
+      );
     } catch (err) {
-      // Cancellation isn't a suggestion failure; leave the card in a
-      // clean "not yet generated" state instead of showing an error.
-      if (err?.name === "AbortError" || signal?.aborted) return;
-      setErrorsByField((prev) => ({
-        ...prev,
-        [fieldKey]: err.message || "Failed to generate suggestion.",
-      }));
-    } finally {
-      setGeneratingFields((prev) => {
-        const next = new Set(prev);
-        next.delete(fieldKey);
-        return next;
-      });
-    }
-  }
-
-  async function handleGenerateSuggestion() {
-    resetAllResults([selectedField]);
-    await runFieldSuggestion(selectedField);
-  }
-
-  async function handleEnrichResource() {
-    const controller = new AbortController();
-    bulkAbortControllerRef.current = controller;
-    setIsBulkRun(true);
-    resetAllResults([...AI_SUGGESTION_FIELDS]);
-    try {
-      await Promise.all(
-        AI_SUGGESTION_FIELDS.map((fieldKey) =>
-          runFieldSuggestion(fieldKey, controller.signal),
-        ),
+      setFieldOrder([]);
+      if (err.name === "AbortError" || controller.signal.aborted) return;
+      setPanelError(
+        err.status === 503
+          ? "AI suggestions are currently unavailable."
+          : err.message || "Failed to generate suggestions.",
       );
     } finally {
-      // Only clear if this run is still the current one; a second Enrich
-      // click can't happen while the button is disabled, but the guard
-      // keeps the invariant explicit.
-      if (bulkAbortControllerRef.current === controller) {
-        bulkAbortControllerRef.current = null;
-        setIsBulkRun(false);
-      }
+      abortControllerRef.current = null;
+      setIsGenerating(false);
     }
-  }
-
-  function handleCancelBulk() {
-    bulkAbortControllerRef.current?.abort();
   }
 
   async function handlePersistSuggestion(fieldKey) {
@@ -422,10 +364,10 @@ function AISuggestionPanel({ endpoint, resourceId }) {
   // Hide the entire panel from users who can't run LLM suggestions.
   if (!canRunLlm) return null;
 
-  const bulkTotal = AI_SUGGESTION_FIELDS.length;
-  const bulkCompleted = isBulkRun
-    ? fieldOrder.filter((fieldKey) => !generatingFields.has(fieldKey)).length
-    : 0;
+  const results = Object.values(resultsByField);
+  const skipped = fieldOrder.length - results.length;
+  const generated = results.filter((result) => result.value != null).length;
+  const unanswered = results.length - generated;
 
   return (
     <section>
@@ -448,23 +390,24 @@ function AISuggestionPanel({ endpoint, resourceId }) {
             </select>
           </label>
           <Button
-            onClick={handleGenerateSuggestion}
-            disabled={isSingleFieldGenerating || isBulkRun}
+            onClick={() => runSuggestions([selectedField])}
+            disabled={isGenerating}
             variant="secondary"
           >
             {isSingleFieldGenerating ? "Generating…" : "Generate suggestion"}
           </Button>
           <Button
-            onClick={handleEnrichResource}
-            disabled={isBulkRun || isSingleFieldGenerating}
+            onClick={() => runSuggestions(AI_SUGGESTION_FIELDS)}
+            disabled={isGenerating}
             variant="secondary"
           >
-            {isBulkRun
-              ? `Enriching… ${bulkCompleted} / ${bulkTotal}`
-              : "Enrich this resource"}
+            {isBulkRun ? "Enriching…" : "Enrich this resource"}
           </Button>
           {isBulkRun && (
-            <Button onClick={handleCancelBulk} variant="secondary">
+            <Button
+              onClick={() => abortControllerRef.current?.abort()}
+              variant="secondary"
+            >
               Cancel
             </Button>
           )}
@@ -476,6 +419,19 @@ function AISuggestionPanel({ endpoint, resourceId }) {
           </div>
         )}
 
+        {!isGenerating && fieldOrder.length === 1 && skipped === 1 && (
+          <p className="text-sm text-ink-muted">
+            This field already has a value.
+          </p>
+        )}
+        {!isGenerating && fieldOrder.length > 1 && (
+          <p className="text-sm text-ink-muted">
+            {generated} {generated === 1 ? "suggestion" : "suggestions"}{" "}
+            generated, {unanswered > 0 && `${unanswered} with no answer, `}
+            {skipped} {skipped === 1 ? "field" : "fields"} skipped.
+          </p>
+        )}
+
         {fieldOrder.length > 0 && (
           <div className="space-y-4">
             {fieldOrder.map((fieldKey) => (
@@ -483,8 +439,7 @@ function AISuggestionPanel({ endpoint, resourceId }) {
                 key={fieldKey}
                 fieldKey={fieldKey}
                 result={resultsByField[fieldKey]}
-                error={errorsByField[fieldKey]}
-                isGenerating={generatingFields.has(fieldKey)}
+                isGenerating={isGenerating}
                 canAttach={canAttach}
                 persistState={persistStateByField[fieldKey]}
                 isPersisting={persistingFields.has(fieldKey)}
@@ -580,7 +535,7 @@ function SourceRow({ source }) {
     isLoading,
     isError,
     error,
-  } = useSourceDetail("oil-gas-field-sources", source.id, hasId);
+  } = useSourceDetail("oil-gas-fields/sources", source.id, hasId);
 
   const sourceLabel = SOURCE_LABELS[source.source] ?? source.source;
   const sourceRecord = sourceDetail?.source_record ?? null;
@@ -784,7 +739,14 @@ export default function ResourceDetailPage() {
           </div>
 
           <section>
-            <SectionHeader title="Data source mix" />
+            <SectionHeader title="Data source mix">
+              {/* The bar below already says so when there are none. */}
+              {detailView.source_data.length > 0 && (
+                <SourceBoxes
+                  sources={detailView.source_data.map(({ source }) => source)}
+                />
+              )}
+            </SectionHeader>
             <div className="rounded-md border border-line bg-panel p-4">
               <SourceMixBar provenance={detailView.provenance} showLabels />
             </div>

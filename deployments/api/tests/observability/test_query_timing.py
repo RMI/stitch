@@ -14,7 +14,7 @@ from stitch.api.observability.context import (
     new_db_stats,
 )
 from stitch.api.observability.query_timing import _START_KEY
-from stitch.observability import JsonFormatter, configure_logging
+from stitch.core.observability import JsonFormatter, configure_logging
 
 
 @pytest.fixture
@@ -161,14 +161,14 @@ class TestJsonFormatter:
             args=(),
             exc_info=None,
         )
-        record.event = {"duration_ms": 12.3, "route": "/oil-gas-fields/"}
+        record.event = {"duration_ms": 12.3, "route": "/oil-gas-fields"}
 
         import json
 
         payload = json.loads(formatter.format(record))
         assert payload["msg"] == "db_query"
         assert payload["duration_ms"] == 12.3
-        assert payload["route"] == "/oil-gas-fields/"
+        assert payload["route"] == "/oil-gas-fields"
         assert payload["level"] == "INFO"
 
 

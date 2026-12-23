@@ -1,7 +1,42 @@
+import { useState } from "react";
 import { Link } from "react-router";
+import SourceBoxes from "./SourceBoxes";
 import SourceMixBar from "./SourceMixBar";
 import { getResourceField } from "../utils/resourceDisplay";
 import { COLUMNS } from "../config/listColumns";
+import {
+  getRememberedSourceView,
+  rememberSourceView,
+} from "../config/sourceViewPreference";
+
+const SOURCE_VIEW_OPTIONS = [
+  { view: "count", symbol: "#", label: "Show attached sources" },
+  { view: "percent", symbol: "%", label: "Show percent of data fields" },
+];
+
+function SourceViewToggle({ view, onChange }) {
+  return (
+    <div
+      role="group"
+      aria-label="Data source mix view"
+      className="flex overflow-hidden rounded-sm border border-line-strong"
+    >
+      {SOURCE_VIEW_OPTIONS.map((option) => (
+        <button
+          key={option.view}
+          type="button"
+          aria-label={option.label}
+          title={option.label}
+          aria-pressed={view === option.view}
+          onClick={() => onChange(option.view)}
+          className={`h-6 w-7 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-energy ${view === option.view ? "bg-primary text-white" : "bg-panel hover:bg-primary-soft"}`}
+        >
+          {option.symbol}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function SortIndicator({ column, sortConfig }) {
   if (sortConfig.column !== column) {
@@ -45,6 +80,7 @@ export default function ResourcesTable({
   onToggleSelect,
   selectionAtLimit = false,
 }) {
+  const [sourceView, setSourceView] = useState(getRememberedSourceView);
   const selectable = Boolean(onToggleSelect);
   if (!resources?.length) return null;
 
@@ -56,6 +92,11 @@ export default function ResourcesTable({
           ? "desc"
           : "asc",
     });
+  }
+
+  function handleSourceViewChange(view) {
+    setSourceView(view);
+    rememberSourceView(view);
   }
 
   const sorted = resources;
@@ -103,7 +144,15 @@ export default function ResourcesTable({
                   </th>
                 ),
               )}
-              <th className="min-w-36 px-3 py-2">Data source mix</th>
+              <th className="min-w-36 px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span>Data source mix</span>
+                  <SourceViewToggle
+                    view={sourceView}
+                    onChange={handleSourceViewChange}
+                  />
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -180,8 +229,24 @@ export default function ResourcesTable({
                   })}
 
                   <td className="relative px-3 py-2.5">
-                    <SourceMixBar provenance={resource.provenance} />
-                    <RowLinkOverlay href={resourceHref} />
+                    {/* The link wraps the content instead of covering it with
+                        a RowLinkOverlay, which would block the hover text. Its
+                        ::before fills the cell, but paints below the boxes and
+                        bar segments because they are positioned and come later. */}
+                    <Link
+                      to={resourceHref}
+                      tabIndex={-1}
+                      className="block before:absolute before:inset-0"
+                    >
+                      {sourceView === "count" ? (
+                        <SourceBoxes sources={resource.sources} />
+                      ) : (
+                        <SourceMixBar
+                          provenance={resource.provenance}
+                          abbreviate
+                        />
+                      )}
+                    </Link>
                   </td>
                 </tr>
               );

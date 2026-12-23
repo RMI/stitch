@@ -14,7 +14,7 @@ use it; they coalesce on every request.
 
 - **What's stored:** one row per resource *per permission profile*, holding each
   field's winning value and which source it came from (`provenance`). There are
-  four profiles: all six public sources, plus any combination of the two
+  four profiles: all twenty public sources, plus any combination of the two
   restricted sources (`wm`, `ccr`). See `db/read_model/permissions.py`.
 - **Who can list:** a caller whose licensed sources *exactly* match one of the
   four profiles. Anyone else gets a **403** that names the problem: a caller
@@ -91,8 +91,9 @@ WHERE r.repointed_id IS NOT NULL;
 ```
 
 In the query timings (see `deployments/PERFORMANCE.md`), a list request runs
-`resources.count` and `resources.list_page`, and filter-options runs
-`resources.filter_options`. The cost the read model adds to writes (and to
+`resources.count`, `resources.list_page`, and `resources.list_sources` (the
+sources attached to the page's resources, read from the memberships rather than
+this table), and filter-options runs `resources.filter_options`. The cost the read model adds to writes (and to
 rebuild batches) is labeled `read_model.refresh`.
 
 ## Changing the code safely

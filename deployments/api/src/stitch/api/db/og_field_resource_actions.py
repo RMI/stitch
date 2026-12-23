@@ -24,7 +24,7 @@ from stitch.api.db.og_field_source_actions import (
     get_or_create_sources,
 )
 from stitch.ogsi.model import (
-    OGFieldListItemView,
+    OGFieldListItemWithSourcesView,
     OGFieldResource,
     OGFieldSourceValueView,
 )
@@ -43,6 +43,7 @@ from .model.oil_gas_field_source_value import (
 )
 from .queries import (
     field_source_candidates,
+    resource_sources_query,
     resource_state_filter_option_query,
     resource_state_page_query,
     resource_state_query,
@@ -91,14 +92,15 @@ async def query(
     session: AsyncSession,
     params: OGFieldQueryParams,
     licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> tuple[list[OGFieldListItemView], int]:
+) -> tuple[list[OGFieldListItemWithSourcesView], int]:
     """Query coalesced resource list items, restricted to licensed sources.
 
     Served from the precomputed read model (``og_field_resource_state``) for
     the caller's permission profile; 403 if they have none. The page's rows are
     read by the same statement that picks them, so a write that lands
     mid-request (e.g. a merge removing a resource's rows) can't remove a row
-    between choosing the page and loading it.
+    between choosing the page and loading it. Each item's attached ``sources``
+    are not in the read model; one more statement reads them for the page.
     """
     if params.sort_by == "source":
         raise HTTPException(
@@ -116,19 +118,32 @@ async def query(
         total = (await session.scalar(count_stmt)) or 0
     with named_query("resources.list_page"):
         rows = (await session.execute(resource_state_page_query(params, mask))).all()
-    return [_state_row_to_list_item_view(row) for row in rows], total
+
+    sources: dict[int, list[OGSISrcKey]] = {row.resource_id: [] for row in rows}
+    with named_query("resources.list_sources"):
+        stmt = resource_sources_query(list(sources), licensed_sources)
+        for resource_id, source in await session.execute(stmt):
+            sources[resource_id].append(source)
+
+    items = [
+        _state_row_to_list_item_view(row, sources[row.resource_id]) for row in rows
+    ]
+    return items, total
 
 
-def _state_row_to_list_item_view(row: Any) -> OGFieldListItemView:
+def _state_row_to_list_item_view(
+    row: Any, sources: list[OGSISrcKey]
+) -> OGFieldListItemWithSourcesView:
     """Build the list item from a stored row: the same ``OilGasFieldBase``
     inputs the detail view coalesces, and provenance keyed in attribute order
     (JSONB does not keep key order)."""
-    return OGFieldListItemView(
+    return OGFieldListItemWithSourcesView(
         id=row.resource_id,
         data=OilGasFieldBase(
             **{field: getattr(row, field) for field in ATTRIBUTE_NAMES}
         ),
         provenance={field: row.provenance.get(field) for field in ATTRIBUTE_NAMES},
+        sources=sources,
     )
 
 

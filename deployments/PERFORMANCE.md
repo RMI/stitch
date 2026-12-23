@@ -25,11 +25,11 @@ Two structured log streams, distinguished by the `logger` field:
 
 | Logger | Emitted | Key fields |
 |---|---|---|
-| `stitch.observability.request` | once per HTTP request (always) | `route`, `method`, `status_code`, `duration_ms`, `db_query_count`, `db_time_ms`, `request_id` |
+| `stitch.core.observability.request` | once per HTTP request (always) | `route`, `method`, `status_code`, `duration_ms`, `db_query_count`, `db_time_ms`, `request_id` |
 | `stitch.api.observability.query` | once per query above the slow threshold | `statement` (parameterized SQL, **no bound values**), `duration_ms`, `rowcount`, `route`, `request_id`, `query_name` (when the query runs in a labeled scope) |
 
-> The request summary is emitted by the shared `stitch.observability`
-> middleware, so it logs under `stitch.observability.request` (the API's
+> The request summary is emitted by the shared `stitch.core.observability`
+> middleware, so it logs under `stitch.core.observability.request` (the API's
 > `db_query_count` / `db_time_ms` are grafted on by its subclass). The query
 > stream stays API-specific under `stitch.api.observability.query`. Filter on the
 > `observability` substring to capture both.
@@ -130,14 +130,14 @@ TOKEN=$(sed -n 's/^STITCH_CLIENT_PRIVILEGED_BEARER_TOKEN=//p' .env | tr -d '"\r'
 # Sanity check — expect 200, not 401:
 curl -s -o /dev/null -w '%{http_code}\n' \
   -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=1"
+  "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=1"
 
 # Hammer the list endpoint 200x, tagged for comparison:
 for i in $(seq 200); do
   curl -s -o /dev/null \
     -H "Authorization: Bearer $TOKEN" \
     -H 'X-Stitch-Perf-Scenario: vol=8k' \
-    "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+    "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
 done
 ```
 
@@ -154,7 +154,7 @@ For concurrency/throughput numbers, use a load tool if you have one installed
 hey -n 500 -c 20 \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-Stitch-Perf-Scenario: vol=8k" \
-  "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+  "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
 ```
 
 The instrumentation records every request regardless of how it's generated.
@@ -254,8 +254,8 @@ QUERIES — top 3 by total
 
 ROUTES — top 3 by total
   reqs  mean_ms   p95_ms   max_ms  avg_q  max_q   err%  route
-   125    396.3    489.9   1433.8    3.0      3   4.0%  /api/v1/oil-gas-fields/
-    60    103.6    156.9    159.4   14.9     18   0.0%  /api/v1/oil-gas-fields/{id}  ⚠ N+1?
+   125    396.3    489.9   1433.8    3.0      3   4.0%  /api/v2/oil-gas-fields
+    60    103.6    156.9    159.4   14.9     18   0.0%  /api/v2/oil-gas-fields/{id}  ⚠ N+1?
 ```
 
 ### How to read it
@@ -316,7 +316,7 @@ rows, so you can build up a volume ladder on a live stack.
    ```bash
    for i in $(seq 200); do
      curl -s -o /dev/null -H 'X-Stitch-Perf-Scenario: vol=1k' \
-       "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+       "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
    done
    ```
 
@@ -333,7 +333,7 @@ rows, so you can build up a volume ladder on a live stack.
    ```bash
    for i in $(seq 200); do
      curl -s -o /dev/null -H 'X-Stitch-Perf-Scenario: vol=50k' \
-       "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=50"
+       "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=50"
    done
    ```
 
@@ -371,7 +371,7 @@ own label — the param values are a natural label:
 for ps in 50 500; do
   for i in $(seq 200); do
     curl -s -o /dev/null -H "X-Stitch-Perf-Scenario: page_size=$ps" \
-      "http://localhost:8000/api/v1/oil-gas-fields/?page=1&page_size=$ps"
+      "http://localhost:8000/api/v2/oil-gas-fields?page=1&page_size=$ps"
   done
 done
 $COMPOSE logs --no-log-prefix api > /tmp/perf.log
@@ -398,7 +398,7 @@ same route template.
 
 The suspected hot path today is the licensed-resource CTE built per request in
 [`og_field_resource_actions.py`](api/src/stitch/api/db/og_field_resource_actions.py)
-behind `GET /api/v1/oil-gas-fields/`. Let the data confirm it before optimizing.
+behind `GET /api/v2/oil-gas-fields`. Let the data confirm it before optimizing.
 
 ---
 

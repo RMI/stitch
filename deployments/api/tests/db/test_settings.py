@@ -126,7 +126,7 @@ class TestOriginUrlValidation:
         adapter = TypeAdapter(OriginUrl)
 
         with pytest.raises(ValidationError, match="URL must be an origin with no path"):
-            adapter.validate_python("http://localhost:3000/api/v1")
+            adapter.validate_python("http://localhost:3000/api/v2")
 
     def test_rejects_url_with_query_string(self):
         """URL with query raises ValueError."""
