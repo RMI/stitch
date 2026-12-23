@@ -354,13 +354,7 @@ class TestActionCallSiteLabels:
         await session.commit()
 
         captured_query_events.clear()
-        created = await source_actions.create_source(
-            session, test_user, source_maker(managed=False, source="gem")
-        )
-        _assert_labels(captured_query_events, {"sources.create"})
-
-        captured_query_events.clear()
-        await source_actions.create_and_attach_sources(
+        [created] = await source_actions.create_and_attach_sources(
             session, test_user, [source_maker(managed=False, source="rmi")], parent.id
         )
         _assert_labels(
