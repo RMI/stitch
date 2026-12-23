@@ -39,7 +39,7 @@ List fields visible to the caller. Use `page` and `page_size` for pagination and
 
 **Response:** `200`
 
-- `items`: array[OGFieldListItemView]
+- `items`: array[OGFieldListItemWithSourcesView]
 - `total_count`: integer
 - `page`: integer
 - `page_size`: integer

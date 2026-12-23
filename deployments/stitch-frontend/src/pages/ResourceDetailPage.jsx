@@ -11,6 +11,7 @@ import { createAuthenticatedFetcher } from "../auth/api";
 import { useConfig } from "../config/useConfig";
 import { createLLMSuggestion } from "../queries/api";
 import { usePermissions } from "../hooks/usePermissions";
+import SourceBoxes from "../components/SourceBoxes";
 import SourceMixBar from "../components/SourceMixBar";
 import SectionHeader from "../components/SectionHeader";
 import { FieldCard, FieldGrid } from "../components/FieldCard";
@@ -738,7 +739,14 @@ export default function ResourceDetailPage() {
           </div>
 
           <section>
-            <SectionHeader title="Data source mix" />
+            <SectionHeader title="Data source mix">
+              {/* The bar below already says so when there are none. */}
+              {detailView.source_data.length > 0 && (
+                <SourceBoxes
+                  sources={detailView.source_data.map(({ source }) => source)}
+                />
+              )}
+            </SectionHeader>
             <div className="rounded-md border border-line bg-panel p-4">
               <SourceMixBar provenance={detailView.provenance} showLabels />
             </div>

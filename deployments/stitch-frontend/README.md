@@ -43,6 +43,7 @@ stitch-frontend/
 │   │   ├── ResourcesView.jsx    # Resources list page section
 │   │   ├── ResourceView.jsx     # Single resource fetch section
 │   │   ├── SectionHeader.jsx    # Titled section divider
+│   │   ├── SourceBoxes.jsx      # One box per attached data source
 │   │   └── SourceMixBar.jsx     # Data source proportion bar
 │   ├── config/
 │   │   ├── env.js               # Runtime config loader/accessors + build metadata

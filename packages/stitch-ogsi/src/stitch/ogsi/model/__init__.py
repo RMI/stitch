@@ -393,6 +393,12 @@ class OGFieldListItemView(BaseModel):
     provenance: dict[str, OGSISrcKey | None] = Field(default_factory=dict)
 
 
+class OGFieldListItemWithSourcesView(OGFieldListItemView):
+    # Every source attached to the field that the caller may read, including
+    # sources that win none of its values (so are absent from ``provenance``).
+    sources: list[OGSISrcKey]
+
+
 class OGFieldDetailView(OGFieldListItemView):
     source_data: list[OGFieldSourceView] = Field(default_factory=list)
     # STIT-418: see ``OGFieldView.requested_resource_id``. Set when the detail

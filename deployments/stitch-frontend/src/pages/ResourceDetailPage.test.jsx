@@ -277,6 +277,39 @@ describe("ResourceDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a box per attached source, even ones that supply no values", () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: {
+        ...mockDetailView,
+        provenance: { name: "bc" },
+        source_data: [
+          { id: 11, source: "gem" },
+          { id: 12, source: "gem" },
+          { id: 13, source: "bc" },
+        ],
+      },
+    });
+
+    renderWithQueryClient(<ResourceDetailPage />);
+
+    const boxes = screen.getAllByRole("img");
+    expect(boxes.map((box) => box.textContent)).toEqual(["BC", "GEM"]);
+    expect(boxes[0]).toHaveAttribute("title", "BC Energy Regulator");
+  });
+
+  it("shows no source boxes when no sources are attached", () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: { ...mockDetailView, source_data: [] },
+    });
+
+    renderWithQueryClient(<ResourceDetailPage />);
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getAllByText("No source data")).toHaveLength(1);
+  });
+
   it("renders the AI Suggestion section", () => {
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,

@@ -62,11 +62,12 @@ def _assert_labels(events: list[dict], expected: set[str]) -> None:
 
 
 def _labeled_statements_use_read_model(events: list[dict]) -> bool:
-    """Every labeled query read the precomputed table."""
+    """Every labeled query read the precomputed table, except the list's attached
+    sources, which it doesn't hold."""
     return all(
         "og_field_resource_state" in event["statement"]
         for event in events
-        if "query_name" in event
+        if event.get("query_name") not in (None, "resources.list_sources")
     )
 
 
@@ -93,7 +94,8 @@ class TestEndpointQueryLabels:
         # The list reads its page's rows from the precomputed read model in the
         # same statement that picks them.
         _assert_labels(
-            captured_query_events, {"resources.count", "resources.list_page"}
+            captured_query_events,
+            {"resources.count", "resources.list_page", "resources.list_sources"},
         )
         assert _labeled_statements_use_read_model(captured_query_events)
 
@@ -180,7 +182,8 @@ class TestActionCallSiteLabels:
         captured_query_events.clear()
         await resource_actions.query(session, OGFieldQueryParams())
         _assert_labels(
-            captured_query_events, {"resources.count", "resources.list_page"}
+            captured_query_events,
+            {"resources.count", "resources.list_page", "resources.list_sources"},
         )
 
         captured_query_events.clear()

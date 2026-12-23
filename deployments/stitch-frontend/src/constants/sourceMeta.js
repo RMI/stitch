@@ -75,5 +75,33 @@ export const SOURCE_LABELS = {
 
 export const UNKNOWN_SOURCE_LABEL = "Source unavailable";
 
+/** Short names for tight spaces. Pair them with the full label. */
+export const SOURCE_ABBREVIATIONS = {
+  rmi: "RMI",
+  wm: "WM",
+  ccr: "CCR",
+  bc: "BC",
+  alb: "AB",
+  nor: "NOR",
+  gem: "GEM",
+  llm: "LLM",
+  tx: "TX",
+  la: "LA",
+  wy: "WY",
+  co: "CO",
+  nd: "ND",
+  nm: "NM",
+  ca: "CA",
+  ak: "AK",
+  pa: "PA",
+  oh: "OH",
+  ut: "UT",
+  ok: "OK",
+  wv: "WV",
+  bra: "BR",
+};
+
+export const UNKNOWN_SOURCE_ABBREVIATION = "?";
+
 /** Neutral border color when no source is specified or recognized. */
 export const DEFAULT_FIELD_COLOR = "#d6dde2";

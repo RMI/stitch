@@ -415,6 +415,27 @@ def resource_state_page_query(
     )
 
 
+def resource_sources_query(
+    resource_ids: Collection[int],
+    licensed_sources: Collection[OGSISrcKey] | None = None,
+) -> Select[tuple[int, str]]:
+    """Each distinct ``(resource_id, source)`` actively attached to the given
+    resources, restricted to licensed sources."""
+    m = MembershipModel
+    stmt = (
+        select(m.resource_id, m.source)
+        .where(
+            m.resource_id.in_(resource_ids),
+            m.status == MembershipStatus.ACTIVE,
+        )
+        .distinct()
+        .order_by(m.resource_id, m.source)
+    )
+    if licensed_sources is not None:
+        stmt = stmt.where(m.source.in_(list(licensed_sources)))
+    return stmt
+
+
 def _resource_state_profile(permission_mask: int) -> Select[Any]:
     """Every stored row for one profile.
 

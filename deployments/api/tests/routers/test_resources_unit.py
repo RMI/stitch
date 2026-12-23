@@ -5,7 +5,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import HTTPException
 from starlette.status import HTTP_404_NOT_FOUND
-from stitch.ogsi.model import SOURCE_PRIORITY, OGFieldListItemView, OilGasFieldBase
+from stitch.ogsi.model import (
+    SOURCE_PRIORITY,
+    OGFieldListItemWithSourcesView,
+    OilGasFieldBase,
+)
 
 
 from tests.factories import ResourceCreateFactory, SourceFactory
@@ -140,10 +144,11 @@ class TestGetAllResourcesUnit:
     ):
         """GET /oil-gas-fields returns envelope with items and metadata."""
         list_items = [
-            OGFieldListItemView(
+            OGFieldListItemWithSourcesView(
                 id=i,
                 data=OilGasFieldBase(name=f"R{i}", country=None),
                 provenance={"name": "rmi"},
+                sources=["rmi"],
             )
             for i in range(10, 13)
         ]
