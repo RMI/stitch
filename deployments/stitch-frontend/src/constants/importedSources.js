@@ -67,6 +67,25 @@ export const IMPORTED_SOURCES = [
       "https://gis-odnr.opendata.arcgis.com/documents/225636aca8af486aabec3e94389b3414/about",
   },
   {
+    source: "ut",
+    publisher: "Utah Division of Oil, Gas and Mining",
+    recordDescription: "A field",
+    dataUrl: "https://gis.utah.gov/products/sgid/energy/oil-gas-fields/",
+  },
+  {
+    source: "ok",
+    publisher:
+      "Oklahoma Geological Survey (fields) and Oklahoma Corporation Commission (wells)",
+    recordDescription: "A field",
+    dataUrl: "https://ou.edu/ogs/maps/geologicmaps",
+  },
+  {
+    source: "wv",
+    publisher: "West Virginia Geological and Economic Survey",
+    recordDescription: "Not decided yet (no data has been prepared)",
+    dataUrl: "https://www.wvgs.wvnet.edu/www/datastat/datastat.htm",
+  },
+  {
     source: "bra",
     publisher:
       "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
