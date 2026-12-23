@@ -19,7 +19,6 @@ describe("API Functions", () => {
     config = {
       apiBaseUrl: "http://localhost:8000/api/v1",
       apiV2BaseUrl: "http://localhost:8000/api/v2",
-      stitchLlmBaseUrl: "http://localhost:8002/api/v1",
     };
   });
 
@@ -260,36 +259,34 @@ describe("API Functions", () => {
   });
 
   describe("createLLMSuggestion", () => {
-    it("calls the stitch-llm GET endpoint with the requested field", async () => {
+    it("posts the requested fields to v2 and returns the suggestion list", async () => {
+      const fields = ["basin", "region"];
+      const suggestions = [{ field: "basin", value: "Songliao Basin" }];
+      const { signal } = new AbortController();
       mockFetcher.mockResolvedValueOnce({
         ok: true,
-        status: 200,
-        json: async () => ({
-          resource_id: 42,
-          field: "basin",
-          value: "Songliao Basin",
-          citations: [],
-          query_succeeded: true,
-          model: "test-model",
-          observed_at: "2026-05-13T12:00:00Z",
-          foundry_request: {},
-          foundry_response: {},
-        }),
+        json: async () => suggestions,
       });
 
       const result = await createLLMSuggestion(
         config,
         42,
-        "basin",
+        fields,
         mockFetcher,
         "oil-gas-fields",
+        { signal },
       );
 
       expect(mockFetcher).toHaveBeenCalledWith(
-        new URL("http://localhost:8002/api/v1/oil-gas-fields/42?field=basin"),
-        { method: "GET" },
+        "http://localhost:8000/api/v2/oil-gas-fields/42/suggest",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields }),
+          signal,
+        },
       );
-      expect(result.value).toBe("Songliao Basin");
+      expect(result).toEqual(suggestions);
     });
 
     it("surfaces structured JSON detail and status on failure", async () => {
@@ -303,7 +300,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "oil-gas-fields"),
+        createLLMSuggestion(config, 42, ["basin"], mockFetcher),
       ).rejects.toMatchObject({
         message: "LLM upstream returned an invalid response",
         status: 502,
@@ -318,7 +315,7 @@ describe("API Functions", () => {
       });
 
       await expect(
-        createLLMSuggestion(config, 42, "basin", mockFetcher, "oil-gas-fields"),
+        createLLMSuggestion(config, 42, ["basin"], mockFetcher),
       ).rejects.toMatchObject({
         message: "Service temporarily unavailable",
         status: 503,
