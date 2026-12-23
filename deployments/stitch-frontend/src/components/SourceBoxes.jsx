@@ -48,14 +48,14 @@ export default function SourceBoxes({ sources = [] }) {
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1">
       {boxes.map(({ source, abbreviation, label, color }) => (
         <span
           key={source}
           role="img"
           aria-label={label}
           title={label}
-          className={`relative flex h-7 w-9 items-center justify-center rounded-sm text-xs font-semibold ring-1 ring-ink/10 ${getTextColorClass(color)}`}
+          className={`relative flex h-5 w-7 items-center justify-center rounded-sm text-[10px] font-semibold ring-1 ring-ink/10 ${getTextColorClass(color)}`}
           style={{ backgroundColor: color }}
         >
           {abbreviation}
