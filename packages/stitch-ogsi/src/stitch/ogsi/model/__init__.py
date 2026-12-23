@@ -14,6 +14,7 @@ from .types import (
     BCSrcKey,
     BRASrcKey,
     OHSrcKey,
+    OKSrcKey,
     PASrcKey,
     CCRSrcKey,
     AKSrcKey,
@@ -29,7 +30,9 @@ from .types import (
     OGSISrcKey,
     RMISrcKey,
     TXSrcKey,
+    UTSrcKey,
     WMSrcKey,
+    WVSrcKey,
     WYSrcKey,
 )
 
@@ -78,6 +81,12 @@ __all__ = [
     "PASourceView",
     "OHSource",
     "OHSourceView",
+    "UTSource",
+    "UTSourceView",
+    "OKSource",
+    "OKSourceView",
+    "WVSource",
+    "WVSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -107,6 +116,9 @@ AK_SRC: Final[AKSrcKey] = "ak"
 BRA_SRC: Final[BRASrcKey] = "bra"
 PA_SRC: Final[PASrcKey] = "pa"
 OH_SRC: Final[OHSrcKey] = "oh"
+UT_SRC: Final[UTSrcKey] = "ut"
+OK_SRC: Final[OKSrcKey] = "ok"
+WV_SRC: Final[WVSrcKey] = "wv"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -127,6 +139,9 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     AK_SRC,
     PA_SRC,
     OH_SRC,
+    UT_SRC,
+    OK_SRC,
+    WV_SRC,
     BRA_SRC,
     GEM_SRC,
     LLM_SRC,
@@ -261,6 +276,30 @@ class OHSourceView(SourceView[int, OHSrcKey], OilGasFieldBase):
     source: OHSrcKey = OH_SRC
 
 
+class UTSource(Source[int, UTSrcKey], OilGasFieldBase):
+    source: UTSrcKey = UT_SRC
+
+
+class UTSourceView(SourceView[int, UTSrcKey], OilGasFieldBase):
+    source: UTSrcKey = UT_SRC
+
+
+class OKSource(Source[int, OKSrcKey], OilGasFieldBase):
+    source: OKSrcKey = OK_SRC
+
+
+class OKSourceView(SourceView[int, OKSrcKey], OilGasFieldBase):
+    source: OKSrcKey = OK_SRC
+
+
+class WVSource(Source[int, WVSrcKey], OilGasFieldBase):
+    source: WVSrcKey = WV_SRC
+
+
+class WVSourceView(SourceView[int, WVSrcKey], OilGasFieldBase):
+    source: WVSrcKey = WV_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -304,7 +343,10 @@ OGFieldSource = Annotated[
     | AKSource
     | BRASource
     | PASource
-    | OHSource,
+    | OHSource
+    | UTSource
+    | OKSource
+    | WVSource,
     Field(discriminator="source"),
 ]
 
@@ -327,7 +369,10 @@ OGFieldSourceView = Annotated[
     | AKSourceView
     | BRASourceView
     | PASourceView
-    | OHSourceView,
+    | OHSourceView
+    | UTSourceView
+    | OKSourceView
+    | WVSourceView,
     Field(discriminator="source"),
 ]
 

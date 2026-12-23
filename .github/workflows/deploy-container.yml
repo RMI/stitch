@@ -298,9 +298,9 @@ jobs:
         # use for a cooldown.
         #
         # `continue-on-error` because this is a comfort setting, not a
-        # correctness one, and for `api` and `stitch-llm` on a scale-to-zero
-        # lane it is the only post-deploy ARM write -- the reassert step above
-        # is skipped when no cpu/memory/replica overrides are passed. The deploy
+        # correctness one. For `api` on a scale-to-zero lane, this is the only
+        # post-deploy ARM write: the reassert step above is skipped when no
+        # cpu/memory/replica overrides are passed. The deploy
         # action has just created a revision, so this can lose a race and get a
         # 409 while that is still provisioning. Failing the job over it would
         # cascade: every later service and the frontend deploy depend on this

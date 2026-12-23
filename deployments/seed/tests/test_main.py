@@ -42,7 +42,7 @@ class FakeAsyncStitchClient:
 
 def make_config() -> SeedConfig:
     return SeedConfig(
-        api_base_url="http://example.test/api/v1",
+        api_base_url="http://example.test/api/v2",
         faker_post_count=2,
         http_timeout_seconds=12.5,
         static_payload_dir=None,
@@ -86,7 +86,7 @@ async def test_run_waits_for_health_and_posts_all_payloads(
 
     assert len(created_clients) == 1
     client = created_clients[0]
-    assert client.base_url == "http://example.test/api/v1"
+    assert client.base_url == "http://example.test/api/v2"
     assert client.timeout == 12.5
     assert callable(client.headers_provider)
     assert client.wait_calls == [(30, 2.0)]

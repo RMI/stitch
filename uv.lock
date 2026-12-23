@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -12,7 +12,6 @@ members = [
     "stitch",
     "stitch-api",
     "stitch-client",
-    "stitch-llm",
     "stitch-ogsi",
     "stitch-seed",
 ]
@@ -1866,6 +1865,7 @@ requires-dist = [
     { name = "opentelemetry-sdk", specifier = ">=1.30.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
+    { name = "rmi-stitch-core", specifier = ">=0.3.0,<0.5.0" },
     { name = "rmi-stitch-core", extras = ["asgi"], specifier = "==0.4.0" },
     { name = "sqlalchemy", specifier = ">=2.0.44" },
     { name = "stitch-ogsi", editable = "packages/stitch-ogsi" },
@@ -1908,45 +1908,6 @@ dev = [
 ]
 
 [[package]]
-name = "stitch-llm"
-version = "0.1.0"
-source = { editable = "deployments/stitch-llm" }
-dependencies = [
-    { name = "auth0-fastapi-api" },
-    { name = "fastapi", extra = ["standard-no-fastapi-cloud-cli"] },
-    { name = "httpx" },
-    { name = "pydantic-settings" },
-    { name = "rmi-stitch-core", extra = ["asgi"] },
-    { name = "stitch-client" },
-    { name = "stitch-ogsi" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pytest" },
-    { name = "pytest-anyio" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "auth0-fastapi-api", specifier = ">=1.0.0b9" },
-    { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = ">=0.162.0" },
-    { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pydantic-settings", specifier = ">=2.15.0" },
-    { name = "rmi-stitch-core", extras = ["asgi"], specifier = "==0.4.0" },
-    { name = "stitch-client", editable = "packages/stitch-client" },
-    { name = "stitch-ogsi", editable = "packages/stitch-ogsi" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "pytest-anyio", specifier = ">=0.0.0" },
-]
-
-[[package]]
 name = "stitch-ogsi"
 version = "0.1.0"
 source = { editable = "packages/stitch-ogsi" }
@@ -1965,7 +1926,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "rmi-stitch-core", specifier = ">=0.2.0.dev2,<0.5.0" },
+    { name = "rmi-stitch-core", specifier = ">=0.3.0,<0.5.0" },
 ]
 
 [package.metadata.requires-dev]

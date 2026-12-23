@@ -7,7 +7,6 @@ import { renderWithQueryClient } from "../test/utils";
 function createMockConfig() {
   return {
     appEnv: "local",
-    apiBaseUrl: "http://localhost:8000/api/v1",
     apiV2BaseUrl: "http://localhost:8000/api/v2",
     auth0: {
       domain: "example.auth0.com",
@@ -172,8 +171,12 @@ describe("ColophonPanel", () => {
     expect(screen.getByText("Runtime Info")).toBeInTheDocument();
 
     expect(
-      screen.getByText("http://localhost:8000/api/v1"),
+      screen.getByText("http://localhost:8000/api/v2"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "API v2 docs" })).toHaveAttribute(
+      "href",
+      "http://localhost:8000/api/v2/docs",
+    );
     expect(screen.getByText("local-build")).toBeInTheDocument();
     expect(screen.getByText("abcdef1")).toBeInTheDocument();
     expect(screen.getByText("v20.19.0")).toBeInTheDocument();
@@ -353,54 +356,6 @@ describe("ColophonPanel", () => {
     );
   });
 
-  it("renders API docs link with correct URL", async () => {
-    vi.mocked(useAuth0).mockReturnValue({
-      isAuthenticated: false,
-      isLoading: false,
-      error: null,
-      user: null,
-      getAccessTokenSilently,
-      loginWithRedirect: vi.fn(),
-      logout: vi.fn(),
-    });
-    const { default: ColophonPanel } = await import("./ColophonPanel");
-
-    renderWithQueryClient(<ColophonPanel diagnosticsOpen={false} />);
-
-    const link = screen.getByRole("link", { name: "API docs" });
-
-    expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute("href", "http://localhost:8000/docs");
-    expect(screen.getByRole("link", { name: "API v2 docs" })).toHaveAttribute(
-      "href",
-      "http://localhost:8000/api/v2/docs",
-    );
-  });
-
-  it("renders unavailable state when API docs URL cannot be derived", async () => {
-    setConfigForTests({
-      ...createMockConfig(),
-      apiBaseUrl: "http://localhost:8000",
-    });
-    vi.mocked(useAuth0).mockReturnValue({
-      isAuthenticated: false,
-      isLoading: false,
-      error: null,
-      user: null,
-      getAccessTokenSilently,
-      loginWithRedirect: vi.fn(),
-      logout: vi.fn(),
-    });
-    const { default: ColophonPanel } = await import("./ColophonPanel");
-
-    renderWithQueryClient(<ColophonPanel diagnosticsOpen={false} />);
-
-    expect(screen.getByText("API docs unavailable")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "API docs" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("copies the diagnostics payload", async () => {
     const { default: ColophonPanel } = await import("./ColophonPanel");
 
@@ -423,7 +378,9 @@ describe("ColophonPanel", () => {
     const copiedText = clipboardSpy.mock.calls[0][0];
     expect(copiedText).toContain("Bearer Token: [redacted - use Copy token]");
     expect(copiedText).toContain("### Frontend Build Info ###");
-    expect(copiedText).toContain("API Base URL: http://localhost:8000/api/v1");
+    expect(copiedText).toContain(
+      "API v2 Base URL: http://localhost:8000/api/v2",
+    );
     expect(copiedText).toContain("App Version: 0.0.0");
     expect(copiedText).toContain("Git SHA: abcdef1");
     expect(copiedText).toContain("### Backend Diagnostics ###");

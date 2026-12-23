@@ -19,10 +19,6 @@ on:
         description: "Base API URL to inject into runtime config"
         required: true
         type: string
-      stitch-llm-url:
-        description: "Base stitch-llm URL to inject into runtime config"
-        required: true
-        type: string
       etl-url:
         description: "Base ETL URL to inject into runtime config (empty when not deployed)"
         required: false
@@ -117,7 +113,6 @@ jobs:
           {
             "appEnv": "${{ inputs.deployment-name }}",
             "apiUrl": "${{ inputs.api-url }}",
-            "stitchLlmUrl": "${{ inputs.stitch-llm-url }}",
             "etlUrl": "${{ inputs.etl-url }}",
             "auth0Domain": "${{ inputs.auth0-domain }}",
             "auth0ClientId": "${{ inputs.auth0-client-id }}",

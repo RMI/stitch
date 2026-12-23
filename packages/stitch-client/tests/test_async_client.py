@@ -369,13 +369,16 @@ async def test_post_is_retried_on_429_status() -> None:
         calls.append(len(calls) + 1)
         if len(calls) == 1:
             return httpx.Response(429, text="slow down")
-        return httpx.Response(200, json={"id": 5})
+        return httpx.Response(200, json={"created": [{"id": 5}], "skipped": []})
 
     client, raw_client = make_client(
         handler, retry_statuses=frozenset({429}), backoff_base_seconds=0
     )
 
-    assert await client.create_merge_candidate([1, 2]) == {"id": 5}
+    assert await client.create_merge_candidate([1, 2]) == {
+        "created": [{"id": 5}],
+        "skipped": [],
+    }
     assert calls == [1, 2]
 
     await raw_client.aclose()
@@ -411,11 +414,14 @@ async def test_post_is_retried_on_connect_error() -> None:
         calls.append(len(calls) + 1)
         if len(calls) == 1:
             raise httpx.ConnectError("connection refused", request=request)
-        return httpx.Response(200, json={"id": 5})
+        return httpx.Response(200, json={"created": [{"id": 5}], "skipped": []})
 
     client, raw_client = make_client(handler, backoff_base_seconds=0)
 
-    assert await client.create_merge_candidate([1, 2]) == {"id": 5}
+    assert await client.create_merge_candidate([1, 2]) == {
+        "created": [{"id": 5}],
+        "skipped": [],
+    }
     assert calls == [1, 2]
 
     await raw_client.aclose()
@@ -946,13 +952,15 @@ async def test_create_merge_candidate_sends_expected_request() -> None:
         captured["method"] = request.method
         captured["path"] = request.url.path
         captured["body"] = json.loads(request.content.decode("utf-8"))
-        return httpx.Response(200, json={"merged": True})
+        return httpx.Response(
+            200, json={"created": [{"resource_ids": [7, 8]}], "skipped": []}
+        )
 
     client, raw_client = make_client(handler)
 
     payload = await client.create_merge_candidate([7, 8])
 
-    assert payload == {"merged": True}
+    assert payload == {"created": [{"resource_ids": [7, 8]}], "skipped": []}
     assert captured == {
         "method": "POST",
         "path": "/api/v2/oil-gas-fields/merges",

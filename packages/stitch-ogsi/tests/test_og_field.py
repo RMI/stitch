@@ -16,6 +16,7 @@ from stitch.ogsi.model import (
     BCSource,
     BRASource,
     OHSource,
+    OKSource,
     PASource,
     CCRSource,
     AKSource,
@@ -31,7 +32,9 @@ from stitch.ogsi.model import (
     OGFieldSource,
     SourceRecord,
     TXSource,
+    UTSource,
     WoodMacSource,
+    WVSource,
     WYSource,
 )
 from stitch.ogsi.model import OilGasOperator, OilGasOwner
@@ -108,6 +111,9 @@ class TestOGFieldSourceDiscriminator:
             ("ak", AKSource),
             ("pa", PASource),
             ("oh", OHSource),
+            ("ut", UTSource),
+            ("ok", OKSource),
+            ("wv", WVSource),
         ],
     )
     def test_us_state_source_from_json(self, source, model):
