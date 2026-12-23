@@ -181,9 +181,12 @@ class OGFieldListItemView(BaseModel):
     id: int
     data: OilGasFieldBase
     provenance: dict[str, OGSISrcKey | None] = Field(default_factory=dict)
+
+
+class OGFieldListItemWithSourcesView(OGFieldListItemView):
     # Every source attached to the field that the caller may read, including
     # sources that win none of its values (so are absent from ``provenance``).
-    sources: list[OGSISrcKey] = Field(default_factory=list)
+    sources: list[OGSISrcKey]
 
 
 class OGFieldDetailView(OGFieldListItemView):

@@ -75,7 +75,6 @@ async def test_detail_omits_unlicensed_source_data(client, seeded, public_only):
     body = await _get(client, f"/oil-gas-fields/{resource_id}/detail")
     assert [s["source"] for s in body["source_data"]] == ["gem"]
     assert (body["data"]["name"], body["provenance"]["name"]) == (GEM_NAME, "gem")
-    assert body["sources"] == ["gem"]
 
 
 @pytest.mark.anyio

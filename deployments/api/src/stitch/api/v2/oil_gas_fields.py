@@ -44,7 +44,7 @@ from stitch.api.entities import (
 )
 from stitch.ogsi.model import (
     OGFieldDetailView,
-    OGFieldListItemView,
+    OGFieldListItemWithSourcesView,
     OGFieldName,
     OGFieldResource,
     OGFieldResourceView,
@@ -62,7 +62,7 @@ async def list_resources(
     uow: UnitOfWorkDep,
     user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
     params: Annotated[OGFieldQueryParams, Query()],
-) -> PaginatedResponse[OGFieldListItemView]:
+) -> PaginatedResponse[OGFieldListItemWithSourcesView]:
     items, total_count = await resource_actions.query(
         session=uow.session,
         params=params,

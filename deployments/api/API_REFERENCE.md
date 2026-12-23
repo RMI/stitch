@@ -39,7 +39,7 @@
 
 **Response:** `200`
 
-- `items`: array[OGFieldListItemView]
+- `items`: array[OGFieldListItemWithSourcesView]
 - `total_count`: integer
 - `page`: integer
 - `page_size`: integer
@@ -251,7 +251,6 @@ skipped, so repeat runs are safe.
 - `id`: integer
 - `data`: OilGasFieldBase
 - `provenance`: object[string, string | null]
-- `sources`: array[string]
 - `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView]
 - `requested_resource_id`: integer | null
 

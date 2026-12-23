@@ -57,5 +57,6 @@ export function normalizeResourceListItem(resource) {
     id: resource.id,
     data,
     provenance: deriveProvenance(resource),
+    sources: SOURCES.filter((source) => resource.source_data?.[source]?.length),
   };
 }

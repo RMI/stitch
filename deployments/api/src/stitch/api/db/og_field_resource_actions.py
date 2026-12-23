@@ -24,7 +24,7 @@ from stitch.api.db.og_field_source_actions import (
     get_or_create_sources,
 )
 from stitch.ogsi.model import (
-    OGFieldListItemView,
+    OGFieldListItemWithSourcesView,
     OGFieldResource,
     OGFieldSourceValueView,
 )
@@ -92,7 +92,7 @@ async def query(
     session: AsyncSession,
     params: OGFieldQueryParams,
     licensed_sources: Collection[OGSISrcKey] | None = None,
-) -> tuple[list[OGFieldListItemView], int]:
+) -> tuple[list[OGFieldListItemWithSourcesView], int]:
     """Query coalesced resource list items, restricted to licensed sources.
 
     Served from the precomputed read model (``og_field_resource_state``) for
@@ -133,11 +133,11 @@ async def query(
 
 def _state_row_to_list_item_view(
     row: Any, sources: list[OGSISrcKey]
-) -> OGFieldListItemView:
+) -> OGFieldListItemWithSourcesView:
     """Build the list item from a stored row: the same ``OilGasFieldBase``
     inputs the detail view coalesces, and provenance keyed in attribute order
     (JSONB does not keep key order)."""
-    return OGFieldListItemView(
+    return OGFieldListItemWithSourcesView(
         id=row.resource_id,
         data=OilGasFieldBase(
             **{field: getattr(row, field) for field in ATTRIBUTE_NAMES}

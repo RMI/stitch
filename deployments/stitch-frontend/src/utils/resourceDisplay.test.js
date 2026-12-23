@@ -54,6 +54,8 @@ describe("resourceDisplay utilities", () => {
     });
     expect(normalized.data).not.toHaveProperty("source_data");
     expect(normalized.provenance).toEqual({ name: "gem" });
+    // Sources with no records are not attached.
+    expect(normalized.sources).toEqual(["gem"]);
   });
 
   it("returns already-normalized resources unchanged", () => {
