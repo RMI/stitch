@@ -15,6 +15,9 @@ export const SOURCES = [
   "ak",
   "pa",
   "oh",
+  "ut",
+  "ok",
+  "wv",
   "bra",
   "gem",
   "llm",
@@ -37,6 +40,9 @@ export const SOURCE_COLORS = {
   ak: "#708090", // slate
   pa: "#8e4585", // plum
   oh: "#7b3f00", // chocolate
+  ut: "#f78fb3", // pink
+  ok: "#a8c256", // lime
+  wv: "#3d405b", // charcoal
   bra: "#1f3a93", // navy
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
@@ -60,6 +66,9 @@ export const SOURCE_LABELS = {
   ak: "Alaska AOGCC",
   pa: "Pennsylvania DCNR/DEP",
   oh: "Ohio ODNR",
+  ut: "Utah DOGM",
+  ok: "Oklahoma OGS/OCC",
+  wv: "West Virginia WVGES",
   bra: "Brazil ANP",
   rmi: "RMI",
 };

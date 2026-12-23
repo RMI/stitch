@@ -16,6 +16,7 @@ from stitch.ogsi.model import (
     BCSource,
     BRASource,
     OHSource,
+    OKSource,
     PASource,
     CCRSource,
     AKSource,
@@ -30,7 +31,9 @@ from stitch.ogsi.model import (
     OGSISrcKey,
     RMISource,
     TXSource,
+    UTSource,
     WoodMacSource,
+    WVSource,
     WYSource,
     OGFieldSource,
     OGFieldResource,
@@ -153,6 +156,12 @@ def make_source(
             return PASource(**kwargs)
         case "oh":
             return OHSource(**kwargs)
+        case "ut":
+            return UTSource(**kwargs)
+        case "ok":
+            return OKSource(**kwargs)
+        case "wv":
+            return WVSource(**kwargs)
 
 
 def make_resource(

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import HTTPException
 from starlette.status import HTTP_404_NOT_FOUND
-from stitch.ogsi.model import OGFieldListItemView, OilGasFieldBase
+from stitch.ogsi.model import SOURCE_PRIORITY, OGFieldListItemView, OilGasFieldBase
 
 
 from tests.factories import ResourceCreateFactory, SourceFactory
@@ -260,29 +260,7 @@ class TestGetResourceFilterOptionsUnit:
         assert response.status_code == 200
         mock_repo.filter_options.assert_awaited_once()
         call_kwargs = mock_repo.filter_options.call_args.kwargs
-        assert call_kwargs["licensed_sources"] == frozenset(
-            {
-                "rmi",
-                "gem",
-                "wm",
-                "ccr",
-                "alb",
-                "bc",
-                "nor",
-                "tx",
-                "la",
-                "wy",
-                "co",
-                "nd",
-                "nm",
-                "ca",
-                "ak",
-                "pa",
-                "oh",
-                "bra",
-                "llm",
-            }
-        )
+        assert call_kwargs["licensed_sources"] == frozenset(SOURCE_PRIORITY)
 
     @pytest.mark.anyio
     async def test_passes_filter_params(self, client, mock_uow):
