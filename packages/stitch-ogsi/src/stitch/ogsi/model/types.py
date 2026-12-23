@@ -8,9 +8,46 @@ CCRSrcKey = Literal["ccr"]
 BCSrcKey = Literal["bc"]
 ALBSrcKey = Literal["alb"]
 NORSrcKey = Literal["nor"]
+TXSrcKey = Literal["tx"]
+LASrcKey = Literal["la"]
+WYSrcKey = Literal["wy"]
+COSrcKey = Literal["co"]
+NDSrcKey = Literal["nd"]
+NMSrcKey = Literal["nm"]
+CASrcKey = Literal["ca"]
+AKSrcKey = Literal["ak"]
+BRASrcKey = Literal["bra"]
+PASrcKey = Literal["pa"]
+OHSrcKey = Literal["oh"]
+UTSrcKey = Literal["ut"]
+OKSrcKey = Literal["ok"]
+WVSrcKey = Literal["wv"]
 
 
-OGSISrcKey = Literal["gem", "wm", "rmi", "llm", "ccr", "alb", "bc", "nor"]
+OGSISrcKey = Literal[
+    "gem",
+    "wm",
+    "rmi",
+    "llm",
+    "ccr",
+    "alb",
+    "bc",
+    "nor",
+    "tx",
+    "la",
+    "wy",
+    "co",
+    "nd",
+    "nm",
+    "ca",
+    "ak",
+    "bra",
+    "pa",
+    "oh",
+    "ut",
+    "ok",
+    "wv",
+]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]
 
