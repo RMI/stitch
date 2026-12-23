@@ -105,6 +105,7 @@ jobs:
       deployment-lane: ${{ needs.resolve-context.outputs.deployment-lane }}
       container-app-name: ${{ format('{0}-api', needs.resolve-context.outputs.deployment-name) }}
 
+  # Kept although stitch-llm is no longer deployed: existing PR previews still have the app.
   delete-stitch-llm-container-app:
     name: Delete stitch-llm container app
     needs: [resolve-context]

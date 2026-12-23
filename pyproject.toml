@@ -9,7 +9,6 @@ requires-python = ">=3.12"
 members = [
   "deployments/api",
   "deployments/seed",
-  "deployments/stitch-llm",
   "packages/stitch-client",
   "packages/stitch-ogsi",
 ]
