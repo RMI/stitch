@@ -19,6 +19,7 @@ from sqlalchemy import (
     CTE,
     ColumnElement,
     Select,
+    String,
     and_,
     asc,
     case,
@@ -545,6 +546,16 @@ def _build_sort_clauses(
 
     if sort_by == default:
         return [direction(sort_col).nulls_last()]
+
+    if isinstance(sort_col.type, String):
+        # Ignore case explicitly: whether a bare ORDER BY does depends on the
+        # database's collation. The exact value then groups identical spellings.
+        # ix_resource_state_mask_name must match this for the default name sort.
+        return [
+            direction(func.lower(sort_col)).nulls_last(),
+            direction(sort_col).nulls_last(),
+            asc(_require_column(cte, default)),
+        ]
 
     return [
         direction(sort_col).nulls_last(),

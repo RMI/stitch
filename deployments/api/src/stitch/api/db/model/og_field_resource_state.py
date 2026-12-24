@@ -23,6 +23,7 @@ from sqlalchemy import (
     Integer,
     SmallInteger,
     String,
+    func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -78,8 +79,15 @@ class OGFieldResourceState(Base):
         ),
         # Scans of a single profile.
         Index("ix_resource_state_mask_resource", "permission_mask", "resource_id"),
-        # The list's default sort (name ASC NULLS LAST, then resource_id).
-        Index("ix_resource_state_mask_name", "permission_mask", "name", "resource_id"),
+        # The list's default sort: name ignoring case, then exact name, then
+        # resource_id (all ASC NULLS LAST). Must match queries._build_sort_clauses.
+        Index(
+            "ix_resource_state_mask_name",
+            "permission_mask",
+            func.lower(name),
+            "name",
+            "resource_id",
+        ),
         # filter-options does one DISTINCT per field within a profile.
         *(
             Index(f"ix_resource_state_mask_{field}", "permission_mask", field)

@@ -1362,6 +1362,33 @@ class TestResourceFilterOptionsAction:
         ]
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize("field", ["name", "basin"])
+    @pytest.mark.parametrize("sort_order", ["asc", "desc"])
+    async def test_text_sort_ignores_case(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+        field: str,
+        sort_order: str,
+    ):
+        for value in ["bod", "Bad", "BOD", "bad", "Bod", "BAD"]:
+            await _create_resource_with_sources(
+                seeded_integration_session,
+                test_user,
+                {"source": "gem", "country": "USA", field: value},
+            )
+
+        params = _QueryParams(
+            sort_by=field, sort_order=sort_order, page=1, page_size=10
+        )
+        items, _ = await resource_actions.query(seeded_integration_session, params)
+
+        expected = ["BAD", "Bad", "bad", "BOD", "Bod", "bod"]
+        if sort_order == "desc":
+            expected.reverse()
+        assert [getattr(item.data, field) for item in items] == expected
+
+    @pytest.mark.anyio
     async def test_repointed_resources_are_excluded(
         self,
         seeded_integration_session: AsyncSession,

@@ -278,14 +278,22 @@ def _list_order(
             MergeCandidateModel.id.desc(),
         )
 
-    sort_column = (
-        name
+    # Names sort ignoring case, like the field list; the exact name then groups
+    # identical spellings.
+    sort_columns = (
+        (func.lower(name), name)
         if params.sort_by == "name"
-        else getattr(MergeCandidateModel, params.sort_by)
+        else (getattr(MergeCandidateModel, params.sort_by),)
     )
     if params.sort_order == "asc":
-        return (sort_column.asc().nulls_last(), MergeCandidateModel.id.asc())
-    return (sort_column.desc().nulls_last(), MergeCandidateModel.id.desc())
+        return (
+            *(column.asc().nulls_last() for column in sort_columns),
+            MergeCandidateModel.id.asc(),
+        )
+    return (
+        *(column.desc().nulls_last() for column in sort_columns),
+        MergeCandidateModel.id.desc(),
+    )
 
 
 # Postgres bigint; a larger number cannot be a resource id (and would overflow

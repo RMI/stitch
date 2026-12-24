@@ -689,8 +689,8 @@ class TestMergeCandidateListIntegration:
     @pytest.mark.parametrize(
         ("sort_order", "expected"),
         [
-            ("asc", ["Burgan", "Ghawar", "Zubair"]),
-            ("desc", ["Zubair", "Ghawar", "Burgan"]),
+            ("asc", ["Burgan", "ghawar", "Zubair"]),
+            ("desc", ["Zubair", "ghawar", "Burgan"]),
         ],
     )
     async def test_sorts_by_name_across_pages(
@@ -700,8 +700,9 @@ class TestMergeCandidateListIntegration:
         sort_order: str,
         expected: list[str],
     ):
-        # Created out of name order, so a created-order result can't pass.
-        for name in ["Ghawar", "Zubair", "Burgan"]:
+        # Created out of name order, so a created-order result can't pass. The
+        # lowercase name checks that sorting ignores case.
+        for name in ["ghawar", "Zubair", "Burgan"]:
             first = await _create_resource(client, og_create_res_fact, name)
             second = await _create_resource(client, og_create_res_fact, f"{name} twin")
             await _create_candidate(client, [first, second])
