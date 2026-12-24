@@ -10,6 +10,7 @@ import Pagination from "./Pagination";
 import Button from "./Button";
 import Input from "./Input";
 import { useConfig } from "../config/useConfig";
+import { FILTER_FIELDS } from "../config/filters";
 import {
   getRememberedMergeSelection,
   rememberMergeSelection,
@@ -225,8 +226,8 @@ export default function ResourcesView({ className = "", endpoint }) {
   const totalCount = data?.total_count ?? 0;
   const totalPages = data?.total_pages ?? 0;
   const isRefreshing = isLoading || isFetching;
-  const activeFilterCount = Object.values(filters).reduce(
-    (count, values) => count + values.length,
+  const activeFilterCount = FILTER_FIELDS.reduce(
+    (count, { key }) => count + filters[key].length,
     0,
   );
 

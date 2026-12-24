@@ -13,6 +13,36 @@ function normalizeForSearch(text) {
     .toLowerCase();
 }
 
+const MATCH_OPTIONS = [
+  { matchAll: false, label: "Any selected" },
+  { matchAll: true, label: "All selected" },
+];
+
+function MatchSwitch({ label, matchAll, onChange }) {
+  return (
+    <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-xs text-ink">
+      <span>Match</span>
+      <div
+        role="group"
+        aria-label={`Match ${label}`}
+        className="flex overflow-hidden rounded-sm border border-line-strong"
+      >
+        {MATCH_OPTIONS.map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={matchAll === option.matchAll}
+            onClick={() => onChange(option.matchAll)}
+            className={`h-6 cursor-pointer whitespace-nowrap px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-energy ${matchAll === option.matchAll ? "bg-primary text-white" : "bg-panel hover:bg-primary-soft"}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // The open dropdown's contents. It mounts when the dropdown opens and unmounts
 // when it closes, so the search text always starts empty.
 function FilterDropdownPanel({
@@ -22,6 +52,8 @@ function FilterDropdownPanel({
   onToggle,
   searchable,
   onClose,
+  matchAll,
+  onMatchAllChange,
 }) {
   const [query, setQuery] = useState("");
 
@@ -84,18 +116,30 @@ function FilterDropdownPanel({
               ))}
             </ul>
           )}
+          {/* Below the list, so appearing doesn't move the options. */}
+          {onMatchAllChange && selected.length > 1 && (
+            <MatchSwitch
+              label={label}
+              matchAll={matchAll}
+              onChange={onMatchAllChange}
+            />
+          )}
         </>
       )}
     </div>
   );
 }
 
+// Pass `onMatchAllChange` to offer the Any/All switch once two or more options
+// are selected.
 export default function FilterDropdown({
   label,
   options,
   selected,
   onChange,
   searchable = false,
+  matchAll = false,
+  onMatchAllChange,
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -167,6 +211,8 @@ export default function FilterDropdown({
           onToggle={toggleValue}
           searchable={searchable}
           onClose={closeFromSearch}
+          matchAll={matchAll}
+          onMatchAllChange={onMatchAllChange}
         />
       )}
     </div>

@@ -90,6 +90,7 @@ beforeEach(() => {
       field_status: ["Producing"],
       country: ["NOR", "SAU"],
       primary_hydrocarbon_group: ["Oil", "Gas"],
+      source: ["gem", "tx", "wm"],
     },
   });
 });
@@ -123,6 +124,38 @@ function ResourcesTabButton() {
 
 describe("ResourcesView", () => {
   const ENDPOINT = "oil-gas-fields";
+
+  it("filters by data source, matching any or all of them", () => {
+    renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
+    const lastFilters = () => vi.mocked(useResources).mock.lastCall[1].filters;
+
+    fireEvent.click(screen.getByRole("button", { name: /^Data sources/ }));
+    fireEvent.click(screen.getByLabelText("GEM"));
+    fireEvent.click(screen.getByLabelText("Texas Railroad Commission"));
+    settle();
+    expect(lastFilters()).toMatchObject({
+      source: ["gem", "tx"],
+      source_match: [],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "All selected" }));
+    settle();
+    expect(lastFilters()).toMatchObject({
+      source: ["gem", "tx"],
+      source_match: ["all"],
+    });
+    // The switch itself isn't counted as a filter.
+    expect(screen.getByText("active filters")).toHaveTextContent(
+      "2 active filters",
+    );
+
+    // Back to one source: nothing left to match "all" of.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove Data sources (all): GEM" }),
+    );
+    settle();
+    expect(lastFilters()).toMatchObject({ source: ["tx"], source_match: [] });
+  });
 
   it("renders heading and keeps endpoint information in diagnostics", () => {
     renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);

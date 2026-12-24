@@ -47,6 +47,34 @@ describe("FilterDropdown", () => {
     expect(visibleOptionLabels()).toHaveLength(COUNTRY_OPTIONS.length);
   });
 
+  describe("Any/All switch", () => {
+    it("appears only when offered and two or more options are selected", async () => {
+      const user = userEvent.setup();
+      const props = {
+        label: "Country",
+        options: COUNTRY_OPTIONS,
+        onChange: vi.fn(),
+      };
+      const { rerender } = render(
+        <FilterDropdown {...props} selected={["NOR", "SWE"]} />,
+      );
+      await open(user);
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+
+      props.onMatchAllChange = vi.fn();
+      rerender(<FilterDropdown {...props} selected={["NOR"]} />);
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+
+      rerender(<FilterDropdown {...props} selected={["NOR", "SWE"]} />);
+      expect(
+        screen.getByRole("button", { name: "Any selected" }),
+      ).toHaveAttribute("aria-pressed", "true");
+
+      await user.click(screen.getByRole("button", { name: "All selected" }));
+      expect(props.onMatchAllChange).toHaveBeenCalledWith(true);
+    });
+  });
+
   describe("when searchable", () => {
     it("shows a focused search box at the top of the open dropdown", async () => {
       const user = userEvent.setup();

@@ -192,14 +192,15 @@ The real and mock implementations are separate functions selected once at module
 
 The resources list encodes its whole view in the query string, so a copied URL reproduces exactly what you are looking at, and back/forward work as expected. (The one exception is a URL without `page_size`, which opens at the viewer's remembered page size; see below.)
 
-| Param                                                                                       | Values                                                                                              | Omitted when     |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------- |
-| `page`                                                                                      | integer ≥ 1                                                                                         | page 1           |
-| `page_size`                                                                                 | 10, 25, 50, 100                                                                                     | see notes        |
-| `q`                                                                                         | free text                                                                                           | empty            |
-| `sort_by`                                                                                   | `name`, `country`, `state_province`, `region`, `basin`, `field_status`, `primary_hydrocarbon_group` | not sorted       |
-| `sort_order`                                                                                | `asc`, `desc`                                                                                       | not sorted       |
-| `country`, `region`, `state_province`, `basin`, `field_status`, `primary_hydrocarbon_group` | repeat the param once per selected value                                                            | nothing selected |
+| Param                                                                                                 | Values                                                                                              | Omitted when                                                |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `page`                                                                                                | integer ≥ 1                                                                                         | page 1                                                      |
+| `page_size`                                                                                           | 10, 25, 50, 100                                                                                     | see notes                                                   |
+| `q`                                                                                                   | free text                                                                                           | empty                                                       |
+| `sort_by`                                                                                             | `name`, `country`, `state_province`, `region`, `basin`, `field_status`, `primary_hydrocarbon_group` | not sorted                                                  |
+| `sort_order`                                                                                          | `asc`, `desc`                                                                                       | not sorted                                                  |
+| `country`, `region`, `state_province`, `basin`, `field_status`, `primary_hydrocarbon_group`, `source` | repeat the param once per selected value                                                            | nothing selected                                            |
+| `source_match`                                                                                        | `all`                                                                                               | any selected source will do, or fewer than two are selected |
 
 Example — Norway and Saudi Arabia, searching "ghawar", sorted by name, page 2:
 
@@ -213,7 +214,7 @@ Notes:
 - Defaults are left out, so the default view is a bare `/`. That is why clicking the Stitch logotype (or the Resources tab) returns you to an unfiltered list. `page_size` is the exception: it is written into every URL that has any other param, even at 10, because it changes which rows `page` refers to.
 - The page size you pick is remembered for the browser session (session storage, per tab), and a URL with no `page_size` uses it instead of 10. A `page_size` in the URL always wins, and opening such a link doesn't change what you've chosen. Any URL without `page_size` opens at the viewer's own remembered size. The app only ever leaves it out of a bare `/`, so any link it writes with filters, search, sort or a page opens the same rows for everyone. An older bookmark or hand-edited link that has filters but no `page_size` still opens at the viewer's remembered size, and gains `page_size` on the next change.
 - Unrecognized params are ignored and dropped from the URL on the next interaction, and a malformed `page`, `page_size` or sort falls back to its default (for `page_size`, the size remembered this session, if any).
-- Filter _values_ are not checked against the API's allowed values: an unknown country or basin simply matches nothing, but an unknown `field_status` or `primary_hydrocarbon_group` is rejected by the API, so a hand-edited URL can show an error instead of an empty list.
+- Filter _values_ are not checked against the API's allowed values: an unknown country or basin simply matches nothing, but an unknown `field_status`, `primary_hydrocarbon_group` or `source` is rejected by the API, so a hand-edited URL can show an error instead of an empty list.
 
 The schema lives in `src/config/listParams.js`.
 
@@ -527,6 +528,8 @@ The resources table supports multi-select filters with OR-within / AND-across lo
 Dropdown options come from `GET /oil-gas-fields/filter-options`, which cascades. It returns only the values still reachable under the other active filters and the search term, so choosing a country narrows the state/province and basin lists. A field's own selection never narrows its own list, so you can always widen or change it. Options are requested from the settled (debounced) filters, so typing in the search box does not refetch them on every keystroke.
 
 Filter fields are configured in `src/config/filters.js`. Add one by appending an entry to `FILTER_FIELDS`; the `key` must match the field name the API filters on.
+
+**Data sources** (`source`) matches the sources attached to a resource, including ones that supply none of the values shown. A resource can have several, so once two or more are selected the dropdown offers **Any selected** (the default) or **All selected**. With "All selected" it lists only the sources that still have results alongside the current choice. The switch comes from the field's optional `matchKey` in `FILTER_FIELDS`.
 
 Active filter selections are displayed as removable chips beneath the dropdowns.
 
