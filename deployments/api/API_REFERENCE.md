@@ -37,6 +37,8 @@ Check application readiness, including database connectivity.
 
 List fields visible to the caller. Use `page` and `page_size` for pagination and repeat a filter parameter to select multiple values.
 
+Use `source` to list only fields with that source attached, for example `?source=gem&source=wm`. By default a field needs any one of the selected sources; add `source_match=all` to require every one. A source the caller can't read matches nothing.
+
 **Response:** `200`
 
 - `items`: array[OGFieldListItemWithSourcesView]
@@ -74,7 +76,7 @@ Create a field with its source records.
 ### `GET /api/v2/oil-gas-fields/filter-options`
 
 List distinct filter values from licensed sources. Start with no filters to see all options.
-Pass the same search and filter parameters as the field list, excluding pagination, sorting and `source`.
+Pass the same search and filter parameters as the field list, excluding pagination and sorting.
 Every selection narrows the available values, including those for the selected field itself.
 
 **Response:** `200`
@@ -85,6 +87,7 @@ Every selection narrows the available values, including those for the selected f
 - `primary_hydrocarbon_group`: array[string]
 - `region`: array[string]
 - `state_province`: array[string]
+- `source`: array[string], the sources attached to the matching fields
 
 ---
 

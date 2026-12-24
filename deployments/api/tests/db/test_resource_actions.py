@@ -392,42 +392,6 @@ class TestResourceQueryAction:
             assert isinstance(item.provenance, dict)
 
     @pytest.mark.anyio
-    async def test_source_param_is_ignored_resources_not_source_gated(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        """``params.source`` is ignored: resources are not source-gated.
-
-        The universe is membership-derived (only licensing narrows it), so a
-        ``source=['gem']`` filter does not exclude resources lacking a gem
-        membership, and coalescing still resolves the full-priority winner.
-        """
-        included_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {"source": "rmi", "name": "RMI Name", "country": "USA"},
-            {"source": "gem", "name": "GEM Name", "country": "USA"},
-        )
-        only_rmi_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {"source": "rmi", "name": "Only RMI", "country": "USA"},
-        )
-
-        params = _QueryParams(source=["gem"], page=1, page_size=10)
-        items, total = await resource_actions.query(seeded_integration_session, params)
-
-        # Both resources appear -- source is not a resource-level filter.
-        assert total == 2
-        assert {item.id for item in items} == {included_id, only_rmi_id}
-
-        # The rmi+gem resource still coalesces the rmi-priority winner.
-        included = next(item for item in items if item.id == included_id)
-        assert included.data.name == "RMI Name"
-        assert included.provenance["name"] == "rmi"
-
-    @pytest.mark.anyio
     async def test_no_redaction_uses_priority_coalesced_scalar_fields(
         self,
         seeded_integration_session: AsyncSession,
@@ -771,41 +735,7 @@ class TestResourceQueryAction:
 
 
 class TestResourceUniverseAndNarrowing:
-    """Membership-derived universe, source-ignoring, and pivot-narrowing proofs."""
-
-    @pytest.mark.anyio
-    async def test_source_param_ignored_across_multiple_keys(
-        self,
-        seeded_integration_session: AsyncSession,
-        test_user: User,
-    ):
-        """``params.source`` never narrows the resource universe, any key(s)."""
-        gem_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {"source": "gem", "name": "Gem", "country": "USA"},
-        )
-        wm_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {"source": "wm", "name": "WM", "country": "USA"},
-        )
-        rmi_id = await _create_resource_with_sources(
-            seeded_integration_session,
-            test_user,
-            {"source": "rmi", "name": "RMI", "country": "USA"},
-        )
-
-        # A source filter naming a key none of them have still returns all three.
-        params = _QueryParams(source=["llm"], page=1, page_size=10)
-        items, total = await resource_actions.query(seeded_integration_session, params)
-        assert total == 3
-        assert {item.id for item in items} == {gem_id, wm_id, rmi_id}
-
-        # An explicit subset is equally ignored.
-        params = _QueryParams(source=["gem"], page=1, page_size=10)
-        _, total = await resource_actions.query(seeded_integration_session, params)
-        assert total == 3
+    """Membership-derived universe and pivot-narrowing proofs."""
 
     @pytest.mark.anyio
     async def test_all_null_source_resource_appears_as_null_shell(
@@ -1036,6 +966,169 @@ class TestResourceUniverseAndNarrowing:
         assert len(all_items) == 4
 
 
+class TestResourceSourceFilter:
+    """``source`` keeps resources by which sources are attached to them."""
+
+    async def _seed(self, session: AsyncSession, user: User) -> dict[str, int]:
+        async def create(name: str, country: str, *sources: str) -> int:
+            return await _create_resource_with_sources(
+                session,
+                user,
+                *({"source": s, "name": name, "country": country} for s in sources),
+            )
+
+        return {
+            "gem": await create("Gem", "USA", "gem"),
+            "wm": await create("WM", "CAN", "wm"),
+            "gem_wm": await create("Both", "USA", "gem", "wm"),
+            "rmi": await create("RMI", "USA", "rmi"),
+        }
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("filters", "expected"),
+        [
+            ({}, {"gem", "wm", "gem_wm", "rmi"}),
+            ({"source": []}, {"gem", "wm", "gem_wm", "rmi"}),
+            ({"source": ["gem"]}, {"gem", "gem_wm"}),
+            ({"source": ["gem", "wm"]}, {"gem", "wm", "gem_wm"}),
+            ({"source": ["gem", "wm"], "source_match": "all"}, {"gem_wm"}),
+            ({"source": ["gem", "rmi"], "source_match": "all"}, set()),
+            ({"source": ["llm"]}, set()),
+            ({"source": ["gem", "wm"], "country": ["CAN"]}, {"wm"}),
+        ],
+    )
+    async def test_keeps_resources_with_the_selected_sources(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+        filters: dict,
+        expected: set[str],
+    ):
+        ids = await self._seed(seeded_integration_session, test_user)
+
+        items, total = await resource_actions.query(
+            seeded_integration_session, _QueryParams(**filters)
+        )
+
+        assert {item.id for item in items} == {ids[key] for key in expected}
+        assert total == len(expected)
+
+    @pytest.mark.anyio
+    async def test_does_not_change_the_values_shown(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+    ):
+        """It picks resources, not whose values win: a higher-priority source
+        that wasn't selected still supplies the name."""
+        await _create_resource_with_sources(
+            seeded_integration_session,
+            test_user,
+            {"source": "rmi", "name": "RMI Name"},
+            {"source": "gem", "name": "GEM Name"},
+        )
+
+        items, _ = await resource_actions.query(
+            seeded_integration_session, _QueryParams(source=["gem"])
+        )
+
+        assert [item.data.name for item in items] == ["RMI Name"]
+
+    @pytest.mark.anyio
+    async def test_ignores_detached_sources(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+    ):
+        session = seeded_integration_session
+        ids = await self._seed(session, test_user)
+        await session.execute(
+            update(MembershipModel)
+            .where(
+                MembershipModel.source == "wm",
+                MembershipModel.resource_id == ids["gem_wm"],
+            )
+            .values(status=MembershipStatus.INACTIVE)
+        )
+        await refresh_resource_states(session, [ids["gem_wm"]])
+
+        items, _ = await resource_actions.query(session, _QueryParams(source=["wm"]))
+
+        assert {item.id for item in items} == {ids["wm"]}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("filters", "expected"),
+        [
+            ({"source": ["wm"]}, set()),
+            ({"source": ["gem", "wm"]}, {"gem", "gem_wm"}),
+            ({"source": ["gem", "wm"], "source_match": "all"}, set()),
+        ],
+    )
+    async def test_unlicensed_source_reveals_nothing(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+        filters: dict,
+        expected: set[str],
+    ):
+        """A caller without wm can't use the filter to learn what has it."""
+        session = seeded_integration_session
+        ids = await self._seed(session, test_user)
+
+        items, total = await resource_actions.query(
+            session, _QueryParams(**filters), licensed_sources=_PUBLIC
+        )
+        options = await resource_actions.filter_options(
+            session, OGFieldFilterParams(), licensed_sources=_PUBLIC
+        )
+
+        assert {item.id for item in items} == {ids[key] for key in expected}
+        assert total == len(expected)
+        assert options["source"] == ["gem", "rmi"]
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("filters", "expected"),
+        [
+            ({}, ["gem", "rmi", "wm"]),
+            ({"country": ["CAN"]}, ["wm"]),
+            ({"source": ["gem"]}, ["gem", "wm"]),
+            ({"source": ["gem", "wm"], "source_match": "all"}, ["gem", "wm"]),
+            ({"source": ["gem", "rmi"], "source_match": "all"}, []),
+        ],
+    )
+    async def test_options_list_the_matching_resources_sources(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+        filters: dict,
+        expected: list[str],
+    ):
+        await self._seed(seeded_integration_session, test_user)
+
+        options = await resource_actions.filter_options(
+            seeded_integration_session, OGFieldFilterParams(**filters)
+        )
+
+        assert options["source"] == expected
+
+    @pytest.mark.anyio
+    async def test_narrows_the_other_options(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+    ):
+        await self._seed(seeded_integration_session, test_user)
+
+        options = await resource_actions.filter_options(
+            seeded_integration_session, OGFieldFilterParams(source=["gem"])
+        )
+
+        assert options["country"] == ["USA"]
+
+
 class TestResourceFilterOptionsAction:
     """Integration tests for resource_actions.filter_options()."""
 
@@ -1177,7 +1270,7 @@ class TestResourceFilterOptionsAction:
             seeded_integration_session, OGFieldFilterParams()
         )
 
-        assert set(options.keys()) == set(FILTER_OPTION_FIELDS)
+        assert set(options.keys()) == {*FILTER_OPTION_FIELDS, "source"}
         assert options["country"] == ["USA"]
         assert options["field_status"] == []
         assert options["basin"] == []

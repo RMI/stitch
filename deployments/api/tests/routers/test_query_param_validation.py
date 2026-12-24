@@ -3,16 +3,17 @@
 import pytest
 from httpx import AsyncClient
 
-from stitch.api.entities import OGFieldQueryParams, OGSI_SOURCE_DEFAULT
+from stitch.api.entities import OGFieldQueryParams
 
 
 class TestOGFieldQueryParams:
     """Verify shared query-param model behavior."""
 
-    def test_source_defaults_to_all_ogsi_sources(self):
+    def test_source_defaults_to_no_filter(self):
         params = OGFieldQueryParams()
 
-        assert params.source == list(OGSI_SOURCE_DEFAULT)
+        assert params.source is None
+        assert params.source_match == "any"
 
     def test_explicit_source_list_is_preserved(self):
         params = OGFieldQueryParams(source=["gem", "wm"])
@@ -53,6 +54,14 @@ class TestResourceRouterParamValidation:
     async def test_sort_by_source_returns_422(self, client: AsyncClient):
         """Resource list does not support source-table ordering."""
         resp = await client.get("/oil-gas-fields", params={"sort_by": "source"})
+        assert resp.status_code == 422
+
+    @pytest.mark.anyio
+    async def test_invalid_source_match_returns_422(self, client: AsyncClient):
+        """source_match must be 'any' or 'all'."""
+        resp = await client.get(
+            "/oil-gas-fields", params={"source": "gem", "source_match": "some"}
+        )
         assert resp.status_code == 422
 
     @pytest.mark.anyio
