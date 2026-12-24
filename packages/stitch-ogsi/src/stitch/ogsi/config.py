@@ -214,7 +214,10 @@ _OGSI_SOURCES_BY_KEY = {
         SourceDefinition("ut", "Utah DOGM", "#f78fb3", "public"),
         SourceDefinition("ok", "Oklahoma OGS/OCC", "#a8c256", "public"),
         SourceDefinition("wv", "West Virginia WVGES", "#3d405b", "public"),
+        SourceDefinition("boem", "US Gulf BOEM/BSEE", "#0047ff", "public"),
         SourceDefinition("bra", "Brazil ANP", "#1f3a93", "public"),
+        SourceDefinition("irq", "Iraq EITI", "#d2b48c", "public"),
+        SourceDefinition("nga", "Nigeria (Rexer 2025)", "#145a32", "public"),
         SourceDefinition("gem", "GEM", "#45cfcc", "public"),
         SourceDefinition("llm", "LLM", "#529cba", "public"),
     )
