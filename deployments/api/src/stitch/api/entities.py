@@ -5,10 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
 
-from stitch.ogsi.model import (
-    SOURCE_PRIORITY,
-    OGFieldSourceValueView,
-)
+from stitch.ogsi.model import OGFieldSourceValueView
 from stitch.ogsi.model.types import (
     FieldStatus,
     LocationType,
@@ -16,8 +13,6 @@ from stitch.ogsi.model.types import (
     PrimaryHydrocarbonGroup,
     ProductionConventionality,
 )
-
-OGSI_SOURCE_DEFAULT: tuple[OGSISrcKey, ...] = SOURCE_PRIORITY
 
 
 class Timestamped(BaseModel):
@@ -106,6 +101,11 @@ class OGFieldFilterParams(BaseModel):
     param once per value (``?country=NOR&country=SAU``) to match any of them.
     A single value still works and arrives as a one-item list, so existing
     callers and bookmarked URLs are unaffected.
+
+    ``source`` filters on attached sources. A resource can have several, so
+    ``source_match`` says whether it needs any of the selected ones or all of
+    them. (On the source list each record has one source, so ``source`` picks
+    records from those sources and ``source_match`` has no effect.)
     """
 
     q: str | None = None
@@ -120,6 +120,8 @@ class OGFieldFilterParams(BaseModel):
     location_type: LocationType | None = None
     production_conventionality: ProductionConventionality | None = None
     primary_hydrocarbon_group: list[PrimaryHydrocarbonGroup] | None = None
+    source: list[OGSISrcKey] | None = None
+    source_match: Literal["any", "all"] = "any"
 
 
 class OGFieldSortParams(BaseModel):
@@ -128,11 +130,12 @@ class OGFieldSortParams(BaseModel):
 
 
 class OGFieldQueryParams(PaginationParams, OGFieldFilterParams, OGFieldSortParams):
-    source: list[OGSISrcKey] = Field(default_factory=lambda: list(OGSI_SOURCE_DEFAULT))
+    pass
 
 
 class OGFieldFilterOptionsResponse(BaseModel):
-    """Every filterable field's distinct coalesced values, one list per field."""
+    """Every filterable field's distinct coalesced values, one list per field,
+    plus the keys of the attached sources."""
 
     basin: list[str]
     country: list[str]
@@ -140,9 +143,14 @@ class OGFieldFilterOptionsResponse(BaseModel):
     primary_hydrocarbon_group: list[str]
     region: list[str]
     state_province: list[str]
+    source: list[OGSISrcKey]
 
 
-FILTER_OPTION_FIELDS: tuple[str, ...] = tuple(OGFieldFilterOptionsResponse.model_fields)
+# The options read from stored field values. Attached sources aren't one: they
+# come from the memberships.
+FILTER_OPTION_FIELDS: tuple[str, ...] = tuple(
+    field for field in OGFieldFilterOptionsResponse.model_fields if field != "source"
+)
 
 
 class MergeCandidateStatus(StrEnum):

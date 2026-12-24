@@ -227,6 +227,7 @@ class TestGetResourceFilterOptionsUnit:
                     primary_hydrocarbon_group=[],
                     region=["North America"],
                     state_province=["Alberta", "Texas"],
+                    source=["gem", "wm"],
                 )
             )
 
@@ -240,6 +241,7 @@ class TestGetResourceFilterOptionsUnit:
             "primary_hydrocarbon_group": [],
             "region": ["North America"],
             "state_province": ["Alberta", "Texas"],
+            "source": ["gem", "wm"],
         }
 
     @pytest.mark.anyio
@@ -257,6 +259,7 @@ class TestGetResourceFilterOptionsUnit:
                     primary_hydrocarbon_group=[],
                     region=[],
                     state_province=[],
+                    source=[],
                 )
             )
 
@@ -280,6 +283,7 @@ class TestGetResourceFilterOptionsUnit:
                     primary_hydrocarbon_group=[],
                     region=[],
                     state_province=[],
+                    source=[],
                 )
             )
 
@@ -307,6 +311,7 @@ class TestGetResourceFilterOptionsUnit:
                     primary_hydrocarbon_group=[],
                     region=[],
                     state_province=[],
+                    source=[],
                 )
             )
 

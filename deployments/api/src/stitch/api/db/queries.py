@@ -39,6 +39,7 @@ from stitch.api.db.model import (
     ResourceModel,
 )
 from stitch.api.db.model.oil_gas_field_source_value import value_attr_for
+from stitch.api.db.read_model.permissions import visible_sources_for_mask
 from stitch.api.entities import (
     FILTER_OPTION_FIELDS,
     OGFieldFilterParams,
@@ -191,8 +192,8 @@ def base_source_query(
     stmt = select(pivot_cte.c.source_pk)
     for cond in _build_field_conditions(pivot_cte, params):
         stmt = stmt.where(cond)
-    # source is a source-path-only filter; the resource universe is source-ignoring.
-    stmt = stmt.where(pivot_cte.c.source.in_(list(dict.fromkeys(params.source))))
+    if params.source:
+        stmt = stmt.where(pivot_cte.c.source.in_(list(dict.fromkeys(params.source))))
     if params.id is not None:
         stmt = stmt.where(pivot_cte.c.source_pk == params.id)
     return stmt.order_by(*_build_sort_clauses(pivot_cte, params, "source_pk"))
@@ -387,6 +388,8 @@ def resource_state_query(
     stmt = select(state.resource_id).where(state.permission_mask == permission_mask)
     for cond in _build_field_conditions(profile, params):
         stmt = stmt.where(cond)
+    for cond in _attached_source_conditions(params, permission_mask):
+        stmt = stmt.where(cond)
     if params.id is not None:
         stmt = stmt.where(state.resource_id == params.id)
     return stmt.order_by(*_build_sort_clauses(profile, params, "resource_id"))
@@ -436,6 +439,33 @@ def resource_sources_query(
     return stmt
 
 
+def _attached_source_conditions(
+    params: OGFieldFilterParams, permission_mask: int
+) -> list[ColumnElement[bool]]:
+    """Conditions keeping resources with any (or all) of the selected sources.
+
+    A selected source outside the caller's profile counts as attached to nothing,
+    so filtering by it can't reveal which resources have it.
+    """
+    if not params.source:
+        return []
+    m = MembershipModel
+    visible = visible_sources_for_mask(permission_mask)
+
+    def attached_to(sources: list[OGSISrcKey]) -> ColumnElement[bool]:
+        # An empty list matches nothing, as intended here.
+        return OGFieldResourceState.resource_id.in_(
+            select(m.resource_id).where(
+                m.status == MembershipStatus.ACTIVE,
+                m.source.in_([source for source in sources if source in visible]),
+            )
+        )
+
+    if params.source_match == "all":
+        return [attached_to([source]) for source in dict.fromkeys(params.source)]
+    return [attached_to(params.source)]
+
+
 def _resource_state_profile(permission_mask: int) -> Select[Any]:
     """Every stored row for one profile.
 
@@ -459,7 +489,36 @@ def resource_state_filter_option_query(
         _resource_state_profile(permission_mask), params
     ):
         stmt = stmt.where(cond)
+    for cond in _attached_source_conditions(params, permission_mask):
+        stmt = stmt.where(cond)
+    if params.id is not None:
+        stmt = stmt.where(state.resource_id == params.id)
     return stmt.distinct()
+
+
+def resource_source_option_query(
+    permission_mask: int,
+    params: OGFieldFilterParams,
+) -> Select[tuple[str]]:
+    """Distinct visible sources attached to the resources ``params`` matches."""
+    m = MembershipModel
+    matching = select(OGFieldResourceState.resource_id).where(
+        OGFieldResourceState.permission_mask == permission_mask,
+        *_build_field_conditions(_resource_state_profile(permission_mask), params),
+        *_attached_source_conditions(params, permission_mask),
+    )
+    if params.id is not None:
+        matching = matching.where(OGFieldResourceState.resource_id == params.id)
+    return (
+        select(m.source)
+        .where(
+            m.status == MembershipStatus.ACTIVE,
+            m.source.in_(sorted(visible_sources_for_mask(permission_mask))),
+            m.resource_id.in_(matching),
+        )
+        .distinct()
+        .order_by(m.source)
+    )
 
 
 def _add_pivot_columns(

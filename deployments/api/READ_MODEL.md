@@ -93,7 +93,9 @@ WHERE r.repointed_id IS NOT NULL;
 In the query timings (see `deployments/PERFORMANCE.md`), a list request runs
 `resources.count`, `resources.list_page`, and `resources.list_sources` (the
 sources attached to the page's resources, read from the memberships rather than
-this table), and filter-options runs `resources.filter_options`. The cost the read model adds to writes (and to
+this table), and filter-options runs `resources.filter_options` and
+`resources.filter_option_sources` (also from the memberships, as is the list's
+`source` filter). The cost the read model adds to writes (and to
 rebuild batches) is labeled `read_model.refresh`.
 
 ## Changing the code safely

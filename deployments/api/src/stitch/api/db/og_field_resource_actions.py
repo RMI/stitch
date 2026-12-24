@@ -43,6 +43,7 @@ from .model.oil_gas_field_source_value import (
 )
 from .queries import (
     field_source_candidates,
+    resource_source_option_query,
     resource_sources_query,
     resource_state_filter_option_query,
     resource_state_page_query,
@@ -152,10 +153,11 @@ async def filter_options(
     params: OGFieldFilterParams,
     licensed_sources: Collection[OGSISrcKey] | None = None,
 ) -> dict[str, list[str]]:
-    """Distinct coalesced values for every filterable field.
+    """Distinct coalesced values for every filterable field, plus the attached
+    sources, among the resources ``params`` matches.
 
     Read from the precomputed read model for the caller's permission profile;
-    403 if they have none.
+    403 if they have none. Attached sources come from the memberships.
     """
     mask = profile_mask(licensed_sources)
     options: dict[str, set[str]] = {field: set() for field in FILTER_OPTION_FIELDS}
@@ -166,7 +168,11 @@ async def filter_options(
                 value = getattr(row, field)
                 if value is not None:
                     values.add(value)
-    return {field: sorted(values) for field, values in options.items()}
+    with named_query("resources.filter_option_sources"):
+        sources = await session.scalars(resource_source_option_query(mask, params))
+    return {field: sorted(values) for field, values in options.items()} | {
+        "source": list(sources)
+    }
 
 
 async def get(

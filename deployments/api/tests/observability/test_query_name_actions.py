@@ -109,7 +109,10 @@ class TestEndpointQueryLabels:
         response = await client.get("/oil-gas-fields/filter-options")
         assert response.status_code == 200, response.text
 
-        _assert_labels(captured_query_events, {"resources.filter_options"})
+        _assert_labels(
+            captured_query_events,
+            {"resources.filter_options", "resources.filter_option_sources"},
+        )
         assert _labeled_statements_use_read_model(captured_query_events)
 
     @pytest.mark.anyio
@@ -188,7 +191,10 @@ class TestActionCallSiteLabels:
 
         captured_query_events.clear()
         await resource_actions.filter_options(session, OGFieldFilterParams())
-        _assert_labels(captured_query_events, {"resources.filter_options"})
+        _assert_labels(
+            captured_query_events,
+            {"resources.filter_options", "resources.filter_option_sources"},
+        )
 
         captured_query_events.clear()
         await resource_actions.get_resolved(session, created.id)
