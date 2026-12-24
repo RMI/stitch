@@ -112,4 +112,36 @@ export const IMPORTED_SOURCES = [
     recordDescription: "A field",
     dataUrl: "https://doi.org/10.3886/E205901V1",
   },
+  {
+    source: "mex",
+    publisher:
+      "Mexico's former regulator CNH, now through the energy ministry (SENER)",
+    recordDescription: "A field",
+    dataUrl: "https://hidrocarburos.energia.gob.mx/estadisticas/",
+  },
+  {
+    source: "sk",
+    publisher: "Government of Saskatchewan",
+    recordDescription: "A pool (Saskatchewan reports by pool, not by field)",
+    dataUrl:
+      "https://gis.saskatchewan.ca/egis/rest/services/economy/Petroleum/MapServer",
+  },
+  {
+    source: "kaz",
+    publisher: "e-Qazyna, Kazakhstan's state subsoil platform",
+    recordDescription: "A production area (some hold more than one field)",
+    dataUrl: "https://minerals.e-qazyna.kz/ru/contracts-map",
+  },
+  {
+    source: "mb",
+    publisher: "Government of Manitoba",
+    recordDescription: "A field",
+    dataUrl: "https://www.gov.mb.ca/iem/petroleum/gis/",
+  },
+  {
+    source: "usgs",
+    publisher: "US Geological Survey (yearbook chapters for nine countries)",
+    recordDescription: "A main field named in a country's chapter",
+    dataUrl: "https://pubs.usgs.gov/myb/vol3/",
+  },
 ];

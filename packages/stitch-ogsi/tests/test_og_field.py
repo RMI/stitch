@@ -25,7 +25,10 @@ from stitch.ogsi.model import (
     COSource,
     GemSource,
     IRQSource,
+    KAZSource,
     LASource,
+    MBSource,
+    MEXSource,
     NDSource,
     NGASource,
     NMSource,
@@ -33,8 +36,10 @@ from stitch.ogsi.model import (
     OGFieldDetailView,
     OGFieldResource,
     OGFieldSource,
+    SKSource,
     SourceRecord,
     TXSource,
+    USGSSource,
     UTSource,
     WoodMacSource,
     WVSource,
@@ -140,9 +145,14 @@ class TestOGFieldSourceDiscriminator:
         [
             ("irq", "IRQ", IRQSource),
             ("nga", "NGA", NGASource),
+            ("mex", "MEX", MEXSource),
+            ("sk", "CAN", SKSource),
+            ("kaz", "KAZ", KAZSource),
+            ("mb", "CAN", MBSource),
+            ("usgs", "IRN", USGSSource),
         ],
     )
-    def test_iraq_and_nigeria_source_from_json(self, source, country, model):
+    def test_non_us_source_from_json(self, source, country, model):
         obj = _source_adapter.validate_json(
             f'{{"source": "{source}", "name": "Test Field", "country": "{country}", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
         )

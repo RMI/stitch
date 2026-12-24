@@ -25,15 +25,20 @@ from stitch.ogsi.model import (
     COSource,
     GemSource,
     IRQSource,
+    KAZSource,
     LASource,
     LLMSource,
+    MBSource,
+    MEXSource,
     NDSource,
     NGASource,
     NMSource,
     NORSource,
     OGSISrcKey,
     RMISource,
+    SKSource,
     TXSource,
+    USGSSource,
     UTSource,
     WoodMacSource,
     WVSource,
@@ -171,6 +176,16 @@ def make_source(
             return NGASource(**kwargs)
         case "boem":
             return BOEMSource(**kwargs)
+        case "mex":
+            return MEXSource(**kwargs)
+        case "sk":
+            return SKSource(**kwargs)
+        case "kaz":
+            return KAZSource(**kwargs)
+        case "mb":
+            return MBSource(**kwargs)
+        case "usgs":
+            return USGSSource(**kwargs)
 
 
 def make_resource(

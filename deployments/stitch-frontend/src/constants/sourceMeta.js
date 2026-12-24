@@ -4,6 +4,8 @@ export const SOURCES = [
   "ccr",
   "bc",
   "alb",
+  "sk",
+  "mb",
   "nor",
   "tx",
   "la",
@@ -20,8 +22,11 @@ export const SOURCES = [
   "wv",
   "boem",
   "bra",
+  "mex",
+  "kaz",
   "irq",
   "nga",
+  "usgs",
   "gem",
   "llm",
 ];
@@ -50,6 +55,11 @@ export const SOURCE_COLORS = {
   bra: "#1f3a93", // navy
   irq: "#d2b48c", // tan
   nga: "#145a32", // forest green
+  mex: "#800020", // maroon
+  sk: "#c5b3f0", // lavender
+  kaz: "#111111", // black
+  mb: "#ff1493", // hot pink
+  usgs: "#00c800", // bright green
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -79,6 +89,11 @@ export const SOURCE_LABELS = {
   bra: "Brazil ANP",
   irq: "Iraq EITI",
   nga: "Nigeria (Rexer 2025)",
+  mex: "Mexico CNH",
+  sk: "Saskatchewan pools",
+  kaz: "Kazakhstan e-Qazyna",
+  mb: "Manitoba",
+  usgs: "USGS Minerals Yearbook",
   rmi: "RMI",
 };
 
@@ -111,6 +126,11 @@ export const SOURCE_ABBREVIATIONS = {
   bra: "BR",
   irq: "IRQ",
   nga: "NGA",
+  mex: "MEX",
+  sk: "SK",
+  kaz: "KAZ",
+  mb: "MB",
+  usgs: "USG",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

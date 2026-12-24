@@ -37,6 +37,8 @@ PUBLIC_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset(
         "llm",
         "alb",
         "bc",
+        "sk",
+        "mb",
         "nor",
         "tx",
         "la",
@@ -53,8 +55,11 @@ PUBLIC_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset(
         "wv",
         "boem",
         "bra",
+        "mex",
+        "kaz",
         "irq",
         "nga",
+        "usgs",
     }
 )
 RESTRICTED_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset({"wm", "ccr"})

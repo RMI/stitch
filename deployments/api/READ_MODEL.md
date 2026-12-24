@@ -14,7 +14,7 @@ use it; they coalesce on every request.
 
 - **What's stored:** one row per resource *per permission profile*, holding each
   field's winning value and which source it came from (`provenance`). There are
-  four profiles: all twenty-three public sources, plus any combination of the two
+  four profiles: all twenty-eight public sources, plus any combination of the two
   restricted sources (`wm`, `ccr`). See `db/read_model/permissions.py`.
 - **Who can list:** a caller whose licensed sources *exactly* match one of the
   four profiles. Anyone else gets a **403** that names the problem: a caller
