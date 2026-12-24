@@ -93,4 +93,16 @@ export const IMPORTED_SOURCES = [
     dataUrl:
       "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao",
   },
+  {
+    source: "irq",
+    publisher: "EITI Iraq (fields) and Wikidata (locations)",
+    recordDescription: "A field",
+    dataUrl: "https://eiti.org/documents/iraq-2023-eiti-report",
+  },
+  {
+    source: "nga",
+    publisher: "Jonah Rexer (research dataset, hosted by ICPSR)",
+    recordDescription: "A field",
+    dataUrl: "https://doi.org/10.3886/E205901V1",
+  },
 ];

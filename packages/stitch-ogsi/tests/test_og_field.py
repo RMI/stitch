@@ -23,8 +23,10 @@ from stitch.ogsi.model import (
     CASource,
     COSource,
     GemSource,
+    IRQSource,
     LASource,
     NDSource,
+    NGASource,
     NMSource,
     NORSource,
     OGFieldDetailView,
@@ -130,6 +132,21 @@ class TestOGFieldSourceDiscriminator:
         )
         assert isinstance(obj, BRASource)
         assert obj.source == "bra"
+        assert obj.name == "Test Field"
+
+    @pytest.mark.parametrize(
+        ("source", "country", "model"),
+        [
+            ("irq", "IRQ", IRQSource),
+            ("nga", "NGA", NGASource),
+        ],
+    )
+    def test_iraq_and_nigeria_source_from_json(self, source, country, model):
+        obj = _source_adapter.validate_json(
+            f'{{"source": "{source}", "name": "Test Field", "country": "{country}", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
+        )
+        assert isinstance(obj, model)
+        assert obj.source == source
         assert obj.name == "Test Field"
 
     def test_invalid_source_key_rejected(self):

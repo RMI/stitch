@@ -19,6 +19,8 @@ export const SOURCES = [
   "ok",
   "wv",
   "bra",
+  "irq",
+  "nga",
   "gem",
   "llm",
 ];
@@ -44,6 +46,8 @@ export const SOURCE_COLORS = {
   ok: "#a8c256", // lime
   wv: "#3d405b", // charcoal
   bra: "#1f3a93", // navy
+  irq: "#d2b48c", // tan
+  nga: "#145a32", // forest green
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -70,6 +74,8 @@ export const SOURCE_LABELS = {
   ok: "Oklahoma OGS/OCC",
   wv: "West Virginia WVGES",
   bra: "Brazil ANP",
+  irq: "Iraq EITI",
+  nga: "Nigeria (Rexer 2025)",
   rmi: "RMI",
 };
 
@@ -99,6 +105,8 @@ export const SOURCE_ABBREVIATIONS = {
   ok: "OK",
   wv: "WV",
   bra: "BR",
+  irq: "IRQ",
+  nga: "NGA",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

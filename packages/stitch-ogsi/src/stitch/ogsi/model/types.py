@@ -22,6 +22,8 @@ OHSrcKey = Literal["oh"]
 UTSrcKey = Literal["ut"]
 OKSrcKey = Literal["ok"]
 WVSrcKey = Literal["wv"]
+IRQSrcKey = Literal["irq"]
+NGASrcKey = Literal["nga"]
 
 
 OGSISrcKey = Literal[
@@ -47,6 +49,8 @@ OGSISrcKey = Literal[
     "ut",
     "ok",
     "wv",
+    "irq",
+    "nga",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]

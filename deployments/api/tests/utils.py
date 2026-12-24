@@ -23,9 +23,11 @@ from stitch.ogsi.model import (
     CASource,
     COSource,
     GemSource,
+    IRQSource,
     LASource,
     LLMSource,
     NDSource,
+    NGASource,
     NMSource,
     NORSource,
     OGSISrcKey,
@@ -162,6 +164,10 @@ def make_source(
             return OKSource(**kwargs)
         case "wv":
             return WVSource(**kwargs)
+        case "irq":
+            return IRQSource(**kwargs)
+        case "nga":
+            return NGASource(**kwargs)
 
 
 def make_resource(

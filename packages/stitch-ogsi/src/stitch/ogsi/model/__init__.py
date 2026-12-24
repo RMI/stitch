@@ -21,10 +21,12 @@ from .types import (
     CASrcKey,
     COSrcKey,
     GEMSrcKey,
+    IRQSrcKey,
     LASrcKey,
     LLMSrcKey,
     LocationType,
     NDSrcKey,
+    NGASrcKey,
     NMSrcKey,
     NORSrcKey,
     OGSISrcKey,
@@ -87,6 +89,10 @@ __all__ = [
     "OKSourceView",
     "WVSource",
     "WVSourceView",
+    "IRQSource",
+    "IRQSourceView",
+    "NGASource",
+    "NGASourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -119,6 +125,8 @@ OH_SRC: Final[OHSrcKey] = "oh"
 UT_SRC: Final[UTSrcKey] = "ut"
 OK_SRC: Final[OKSrcKey] = "ok"
 WV_SRC: Final[WVSrcKey] = "wv"
+IRQ_SRC: Final[IRQSrcKey] = "irq"
+NGA_SRC: Final[NGASrcKey] = "nga"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -143,6 +151,8 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     OK_SRC,
     WV_SRC,
     BRA_SRC,
+    IRQ_SRC,
+    NGA_SRC,
     GEM_SRC,
     LLM_SRC,
 )
@@ -300,6 +310,22 @@ class WVSourceView(SourceView[int, WVSrcKey], OilGasFieldBase):
     source: WVSrcKey = WV_SRC
 
 
+class IRQSource(Source[int, IRQSrcKey], OilGasFieldBase):
+    source: IRQSrcKey = IRQ_SRC
+
+
+class IRQSourceView(SourceView[int, IRQSrcKey], OilGasFieldBase):
+    source: IRQSrcKey = IRQ_SRC
+
+
+class NGASource(Source[int, NGASrcKey], OilGasFieldBase):
+    source: NGASrcKey = NGA_SRC
+
+
+class NGASourceView(SourceView[int, NGASrcKey], OilGasFieldBase):
+    source: NGASrcKey = NGA_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -346,7 +372,9 @@ OGFieldSource = Annotated[
     | OHSource
     | UTSource
     | OKSource
-    | WVSource,
+    | WVSource
+    | IRQSource
+    | NGASource,
     Field(discriminator="source"),
 ]
 
@@ -372,7 +400,9 @@ OGFieldSourceView = Annotated[
     | OHSourceView
     | UTSourceView
     | OKSourceView
-    | WVSourceView,
+    | WVSourceView
+    | IRQSourceView
+    | NGASourceView,
     Field(discriminator="source"),
 ]
 
