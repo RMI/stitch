@@ -303,11 +303,9 @@ export default function EtlPage() {
   const config = useConfig();
   const { getAccessTokenSilently } = useAuth0();
   const { data: metrics, isError, refetch: refetchMetrics } = useMetrics();
+  const sources = metrics?.all_sources.sources;
   const recordCounts = Object.fromEntries(
-    (metrics?.all_sources.sources ?? []).map((item) => [
-      item.source,
-      item.record_count,
-    ]),
+    (sources ?? []).map((item) => [item.source, item.record_count]),
   );
 
   const getToken = () =>
@@ -319,7 +317,7 @@ export default function EtlPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          Data sources
+          {formatNameWithCount("Data sources", sources?.length)}
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
           Where the oil and gas data in Stitch comes from, and how it gets here.

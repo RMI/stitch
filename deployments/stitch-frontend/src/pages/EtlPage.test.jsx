@@ -28,7 +28,7 @@ describe("EtlPage", () => {
     vi.mocked(useMetrics).mockReturnValue({ refetch: refetchMetrics });
   });
 
-  it("shows each source's record count next to its name", () => {
+  it("shows how many sources there are, and each one's record count", () => {
     vi.mocked(useMetrics).mockReturnValue({
       data: {
         all_sources: {
@@ -39,11 +39,11 @@ describe("EtlPage", () => {
           ],
         },
       },
-      refetch: refetchMetrics,
     });
     renderWithQueryClient(<EtlPage />);
 
     for (const name of [
+      "Data sources (3)",
       "GEM (2,480)",
       "Texas Railroad Commission (19,913)",
       "West Virginia WVGES (0)",
