@@ -17,6 +17,8 @@ const DEFAULT_STATE = {
     basin: [],
     field_status: [],
     primary_hydrocarbon_group: [],
+    source: [],
+    source_match: [],
   },
 };
 
@@ -127,9 +129,34 @@ describe("toListParams", () => {
         ...DEFAULT_STATE.filters,
         country: ["NOR"],
         basin: ["Arabian", "Permian"],
+        source: ["gem", "wm"],
+        source_match: ["all"],
       },
     };
     expect(parseListParams(toListParams(state))).toEqual(state);
+  });
+});
+
+describe("source_match", () => {
+  it.each([
+    ["source=gem&source=wm&source_match=all", ["all"]],
+    ["source=gem&source=wm&source_match=any", []],
+    ["source=gem&source=wm&source_match=junk", []],
+    ["source=gem&source_match=all", []],
+    ["source_match=all", []],
+  ])("reads %s as %j", (search, expected) => {
+    expect(parse(search).filters.source_match).toEqual(expected);
+  });
+
+  it("is left out of the URL once fewer than two sources remain", () => {
+    const filters = {
+      ...DEFAULT_STATE.filters,
+      source: ["gem"],
+      source_match: ["all"],
+    };
+    expect(serialize({ ...DEFAULT_STATE, filters })).toBe(
+      "page_size=10&source=gem",
+    );
   });
 });
 

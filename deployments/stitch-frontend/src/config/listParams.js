@@ -24,8 +24,10 @@
  *   values is server-side data this module cannot see. An unknown value for a
  *   free-text filter (country, region, state_province, basin) simply matches
  *   nothing; for the enum-backed ones (field_status,
- *   primary_hydrocarbon_group) the API rejects it with a 422, so a
+ *   primary_hydrocarbon_group, source) the API rejects it with a 422, so a
  *   hand-edited URL can surface an error rather than an empty list.
+ * - source_match=all is kept only alongside two or more sources; it changes
+ *   nothing with fewer.
  * - Params we do not own are ignored on read and dropped on the next write.
  * - Page size alone has a second fallback: the size the user chose earlier in
  *   the session (config/pageSizePreference.js), passed in as
@@ -37,7 +39,7 @@
  *   It is omitted only from an otherwise bare URL whose size matches the
  *   fallback, so a bare "/" means "the list at my page size".
  */
-import { FILTER_FIELDS } from "./filters";
+import { FILTER_FIELDS, FILTER_KEYS } from "./filters";
 import { SORTABLE_COLUMN_KEYS } from "./listColumns";
 import {
   DEFAULT_PAGE,
@@ -45,7 +47,6 @@ import {
   PAGE_SIZE_OPTIONS,
 } from "../queries/resources";
 
-const FILTER_KEYS = FILTER_FIELDS.map((field) => field.key);
 const SORT_ORDERS = ["asc", "desc"];
 const DEFAULT_SORT_ORDER = "asc";
 
@@ -75,21 +76,30 @@ function parseSort(rawSortBy, rawSortOrder) {
   };
 }
 
+// Shared by reading and writing, so both apply the same rules.
+function cleanFilters(getValues) {
+  const filters = {};
+  for (const { key, matchKey } of FILTER_FIELDS) {
+    filters[key] = getValues(key).filter((value) => value !== "");
+    if (matchKey) {
+      const matchAll =
+        filters[key].length > 1 && getValues(matchKey).includes("all");
+      filters[matchKey] = matchAll ? ["all"] : [];
+    }
+  }
+  return filters;
+}
+
 export function parseListParams(
   searchParams,
   { fallbackPageSize = DEFAULT_PAGE_SIZE } = {},
 ) {
-  const filters = {};
-  for (const key of FILTER_KEYS) {
-    filters[key] = searchParams.getAll(key).filter((value) => value !== "");
-  }
-
   return {
     page: parsePage(searchParams.get("page")),
     pageSize: parsePageSize(searchParams.get("page_size"), fallbackPageSize),
     q: (searchParams.get("q") ?? "").trim(),
     ...parseSort(searchParams.get("sort_by"), searchParams.get("sort_order")),
-    filters,
+    filters: cleanFilters((key) => searchParams.getAll(key)),
   };
 }
 
@@ -99,9 +109,8 @@ export function toListParams(
 ) {
   const params = new URLSearchParams();
   const trimmedSearch = (q ?? "").trim();
-  const hasFilters = FILTER_KEYS.some((key) =>
-    (filters?.[key] ?? []).some((value) => value !== ""),
-  );
+  const cleanedFilters = cleanFilters((key) => filters?.[key] ?? []);
+  const hasFilters = FILTER_KEYS.some((key) => cleanedFilters[key].length > 0);
   const hasOtherState =
     page > DEFAULT_PAGE ||
     Boolean(trimmedSearch) ||
@@ -126,9 +135,7 @@ export function toListParams(
   }
 
   for (const key of FILTER_KEYS) {
-    for (const value of filters?.[key] ?? []) {
-      if (value !== "") params.append(key, value);
-    }
+    for (const value of cleanedFilters[key]) params.append(key, value);
   }
 
   return params;

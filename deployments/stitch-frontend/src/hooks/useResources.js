@@ -13,7 +13,7 @@ import {
   reviewMergeCandidate,
 } from "../queries/api";
 import mockResources from "../mockData/og_field_resources.json";
-import { FILTER_FIELDS } from "../config/filters";
+import { FILTER_FIELDS, isMatchAll } from "../config/filters";
 import {
   getResourceField,
   normalizeResourceListItem,
@@ -28,15 +28,22 @@ const MOCK_RESOURCE_ITEMS = mockResources.map(normalizeResourceListItem);
 // closes over is never read, since queryFn is always overridden below.
 const UNUSED_MOCK_CONFIG = {};
 
+// A field you've selected in offers every value, so you can widen the choice.
+// When all of them must match, adding a value can only narrow it, so the field
+// offers just the values that still have results, plus the selected ones so
+// they can always be unticked.
 export function mergeFilterOptions(filtered, unfiltered, filters) {
   if (!filtered || !unfiltered) return filtered;
 
-  return Object.fromEntries(
-    Object.entries(filtered).map(([field, values]) => [
-      field,
-      filters[field]?.length ? unfiltered[field] : values,
-    ]),
-  );
+  const merged = { ...filtered };
+  for (const field of FILTER_FIELDS) {
+    const selected = filters[field.key];
+    if (!selected?.length) continue;
+    merged[field.key] = isMatchAll(filters, field)
+      ? [...new Set([...(filtered[field.key] ?? []), ...selected])]
+      : unfiltered[field.key];
+  }
+  return merged;
 }
 
 //--------------------------------
@@ -158,15 +165,23 @@ function useMergeCandidateReal(
 //--------------------------------
 // Mock Implementations
 //--------------------------------
+function getMockFilterValues(resource, key) {
+  const values =
+    key === "source" ? resource.sources : [getResourceField(resource, key)];
+  return values.filter((value) => value != null && value !== "").map(String);
+}
+
 function applyMockFilters(resources, filters = {}) {
   return resources.filter((resource) =>
-    Object.entries(filters).every(([field, selected]) => {
+    FILTER_FIELDS.every((field) => {
+      const selected = filters[field.key];
       if (!selected?.length) return true;
 
-      const value = getResourceField(resource, field);
-      if (value == null) return false;
-
-      return selected.map(String).includes(String(value));
+      const values = getMockFilterValues(resource, field.key);
+      const matches = (value) => values.includes(String(value));
+      return isMatchAll(filters, field)
+        ? selected.every(matches)
+        : selected.some(matches);
     }),
   );
 }
@@ -256,10 +271,7 @@ function getMockFilterOptions({ filters = {}, q } = {}) {
       field,
       Array.from(
         new Set(
-          matching
-            .map((resource) => getResourceField(resource, field))
-            .filter((value) => value != null && value !== "")
-            .map(String),
+          matching.flatMap((resource) => getMockFilterValues(resource, field)),
         ),
       ).sort((a, b) => a.localeCompare(b)),
     ]),

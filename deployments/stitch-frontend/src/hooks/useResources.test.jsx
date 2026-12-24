@@ -9,6 +9,7 @@ import {
   useReviewMergeCandidate,
   useResource,
   useResourceDetail,
+  mergeFilterOptions,
   useResourceFilterOptions,
 } from "./useResources";
 
@@ -188,6 +189,31 @@ describe("useResourceFilterOptions", () => {
     await vi.waitFor(() => expect(result.current.data).toEqual(UNFILTERED));
 
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("mergeFilterOptions with source_match", () => {
+  const unfiltered = { source: ["gem", "rmi", "wm"] };
+
+  it("offers every source while any one will do", () => {
+    const filters = { source: ["gem"], source_match: [] };
+    expect(
+      mergeFilterOptions({ source: ["gem", "wm"] }, unfiltered, filters).source,
+    ).toEqual(["gem", "rmi", "wm"]);
+  });
+
+  it("offers only overlapping sources when all must match", () => {
+    const filters = { source: ["gem", "wm"], source_match: ["all"] };
+    expect(
+      mergeFilterOptions({ source: ["gem", "wm"] }, unfiltered, filters).source,
+    ).toEqual(["gem", "wm"]);
+  });
+
+  it("keeps the selected sources, so they can be unticked, when nothing matches", () => {
+    const filters = { source: ["gem", "rmi"], source_match: ["all"] };
+    expect(
+      mergeFilterOptions({ source: [] }, unfiltered, filters).source,
+    ).toEqual(["gem", "rmi"]);
   });
 });
 

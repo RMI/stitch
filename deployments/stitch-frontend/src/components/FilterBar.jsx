@@ -1,5 +1,5 @@
 import FilterDropdown from "./FilterDropdown";
-import { FILTER_FIELDS, EMPTY_FILTERS } from "../config/filters";
+import { FILTER_FIELDS, EMPTY_FILTERS, isMatchAll } from "../config/filters";
 import { useResourceFilterOptions } from "../hooks/useResources";
 
 export default function FilterBar({
@@ -15,12 +15,12 @@ export default function FilterBar({
 
   // Flatten active filters into chips: [{ field, label, value, displayValue }, ...]
   // `value` is the stored/API value; `displayValue` is what the user sees.
-  const chips = FILTER_FIELDS.flatMap(({ key, label, formatValue }) =>
-    (filters[key] ?? []).map((value) => ({
-      field: key,
-      label,
+  const chips = FILTER_FIELDS.flatMap((field) =>
+    (filters[field.key] ?? []).map((value) => ({
+      field: field.key,
+      label: isMatchAll(filters, field) ? `${field.label} (all)` : field.label,
       value,
-      displayValue: formatValue ? formatValue(value) : value,
+      displayValue: field.formatValue ? field.formatValue(value) : value,
     })),
   );
 
@@ -39,7 +39,8 @@ export default function FilterBar({
     <div className="space-y-2" data-testid="filter-bar">
       {/* Dropdowns row */}
       <div className="flex flex-wrap gap-2">
-        {FILTER_FIELDS.map(({ key, label, formatValue, searchable }) => {
+        {FILTER_FIELDS.map((field) => {
+          const { key, label, formatValue, searchable, matchKey } = field;
           const options = (filterOptions?.[key] ?? [])
             .map((value) => ({
               value,
@@ -55,6 +56,12 @@ export default function FilterBar({
               selected={filters[key] ?? []}
               onChange={(values) => handleDropdownChange(key, values)}
               searchable={searchable}
+              matchAll={isMatchAll(filters, field)}
+              onMatchAllChange={
+                matchKey &&
+                ((matchAll) =>
+                  handleDropdownChange(matchKey, matchAll ? ["all"] : []))
+              }
             />
           );
         })}
