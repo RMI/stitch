@@ -31,7 +31,7 @@ from .read_model.permissions import visible_sources_for_mask
 PUBLIC_SOURCES_MASK: Final = 0
 ALL_SOURCES_MASK: Final = 3
 
-TOP_COUNTRY_COUNT: Final = 10
+TOP_COUNTRY_COUNT: Final = 25
 
 
 async def metrics(session: AsyncSession) -> OGFieldMetricsResponse:
