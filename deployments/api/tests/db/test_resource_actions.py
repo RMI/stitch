@@ -1133,6 +1133,34 @@ class TestResourceFilterOptionsAction:
     """Integration tests for resource_actions.filter_options()."""
 
     @pytest.mark.anyio
+    async def test_id_limits_every_option_to_that_resource(
+        self,
+        seeded_integration_session: AsyncSession,
+        test_user: User,
+    ):
+        resource_id = await _create_resource_with_sources(
+            seeded_integration_session,
+            test_user,
+            {"source": "gem", "country": "USA"},
+        )
+        other_id = await _create_resource_with_sources(
+            seeded_integration_session,
+            test_user,
+            {"source": "wm", "country": "CAN"},
+        )
+
+        options = await resource_actions.filter_options(
+            seeded_integration_session, OGFieldFilterParams(id=resource_id)
+        )
+        assert options["country"] == ["USA"]
+        assert options["source"] == ["gem"]
+
+        unknown = await resource_actions.filter_options(
+            seeded_integration_session, OGFieldFilterParams(id=other_id + 1)
+        )
+        assert not any(unknown.values())
+
+    @pytest.mark.anyio
     async def test_returns_distinct_sorted_coalesced_values(
         self,
         seeded_integration_session: AsyncSession,
