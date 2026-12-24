@@ -3,7 +3,11 @@ import { screen, within, fireEvent } from "@testing-library/react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useNavigate } from "react-router";
 import { renderWithQueryClient } from "./test/utils";
-import { useResources, useResourceFilterOptions } from "./hooks/useResources";
+import {
+  useMetrics,
+  useResources,
+  useResourceFilterOptions,
+} from "./hooks/useResources";
 import { usePermissions } from "./hooks/usePermissions";
 import App from "./App";
 
@@ -87,6 +91,7 @@ describe("App", () => {
       logout: vi.fn(),
     });
     vi.mocked(useResources).mockReturnValue({ ...hookDefaults });
+    vi.mocked(useMetrics).mockReturnValue({ ...hookDefaults });
     vi.mocked(useResourceFilterOptions).mockReturnValue({
       ...hookDefaults,
       data: FILTER_OPTION_VALUES,
@@ -139,6 +144,31 @@ describe("App", () => {
     expect(guideLink).toHaveAccessibleName(/opens in a new tab/i);
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
+  });
+
+  it("puts Metrics right after Data sources in the navigation", () => {
+    renderWithQueryClient(<App />);
+
+    const links = within(
+      screen.getByRole("navigation", { name: "Primary" }),
+    ).getAllByRole("link");
+    expect(links.slice(-2).map((link) => link.textContent)).toEqual([
+      "Data sources",
+      "Metrics",
+    ]);
+    fireEvent.click(links.at(-1));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Metrics" }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides Metrics from a caller who can't read resources", () => {
+    mockPermissions({ data: ["source:read:gem"] });
+    renderWithQueryClient(<App />);
+
+    expect(
+      screen.queryByRole("link", { name: "Metrics" }),
+    ).not.toBeInTheDocument();
   });
 
   describe("logotype", () => {

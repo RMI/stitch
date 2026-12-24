@@ -21,6 +21,7 @@ describe("resourceQueries key prefixes", () => {
   const cases = [
     ["list", () => resourceQueries.list(config, endpoint, 1, 10, {})],
     ["filterOptions", () => resourceQueries.filterOptions(config, endpoint)],
+    ["metrics", () => resourceQueries.metrics(config, endpoint)],
     ["detail", () => resourceQueries.detail(config, endpoint, 42)],
     [
       "fieldSources",

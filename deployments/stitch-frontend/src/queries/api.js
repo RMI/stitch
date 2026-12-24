@@ -54,6 +54,16 @@ export async function getResourceFilterOptions(
   return await response.json();
 }
 
+export async function getMetrics(config, fetcher, endpoint = "oil-gas-fields") {
+  const response = await fetcher(`${config.apiV2BaseUrl}/${endpoint}/metrics`);
+  if (!response.ok) {
+    const error = new Error(`HTTP error! status: ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
+  return await response.json();
+}
+
 export async function getResourceDetail(
   config,
   id,

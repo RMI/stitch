@@ -5,7 +5,10 @@ import { useAuth0 } from "@auth0/auth0-react";
 import EtlPage from "./EtlPage";
 import { IMPORTED_SOURCES } from "../constants/importedSources";
 import { SOURCES, SOURCE_LABELS } from "../constants/sourceMeta";
+import { useMetrics } from "../hooks/useResources";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
+
+vi.mock("../hooks/useResources");
 
 function getPanel(title) {
   return screen.getByRole("heading", { name: title }).closest("section");
@@ -13,6 +16,7 @@ function getPanel(title) {
 
 describe("EtlPage", () => {
   let getAccessTokenSilently;
+  let refetchMetrics;
 
   beforeEach(() => {
     getAccessTokenSilently = vi.fn().mockResolvedValue("test-access-token");
@@ -20,6 +24,45 @@ describe("EtlPage", () => {
       ...auth0TestDefaults,
       getAccessTokenSilently,
     });
+    refetchMetrics = vi.fn();
+    vi.mocked(useMetrics).mockReturnValue({ refetch: refetchMetrics });
+  });
+
+  it("shows how many sources there are, and each one's record count", () => {
+    vi.mocked(useMetrics).mockReturnValue({
+      data: {
+        all_sources: {
+          sources: [
+            { source: "gem", record_count: 2480 },
+            { source: "tx", record_count: 19913 },
+            { source: "wv", record_count: 0 },
+          ],
+        },
+      },
+    });
+    renderWithQueryClient(<EtlPage />);
+
+    for (const name of [
+      "Data sources (3)",
+      "GEM (2,480)",
+      "Texas Railroad Commission (19,913)",
+      "West Virginia WVGES (0)",
+    ]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("keeps the page usable when the counts can't be loaded", () => {
+    vi.mocked(useMetrics).mockReturnValue({
+      isError: true,
+      refetch: refetchMetrics,
+    });
+    renderWithQueryClient(<EtlPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The record counts couldn't be loaded.",
+    );
+    expect(screen.getByRole("heading", { name: "GEM" })).toBeInTheDocument();
   });
 
   it("renders a panel for each ETL pipeline", () => {
@@ -323,5 +366,6 @@ describe("EtlPage", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:8100/api/v1/etl/wm/status",
     );
+    expect(refetchMetrics).toHaveBeenCalledOnce();
   });
 });
