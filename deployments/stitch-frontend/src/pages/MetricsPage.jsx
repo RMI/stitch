@@ -102,7 +102,7 @@ function SourcesCard({ sources }) {
 
 function CountriesCard({ countries }) {
   return (
-    <Card title="Top 10 countries">
+    <Card title="Top 25 countries">
       <p className="mb-3 text-ink-muted">
         Select a country to list its resources. The list only uses sources you
         can read, so its total may differ.
