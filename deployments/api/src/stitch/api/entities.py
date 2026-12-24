@@ -334,7 +334,7 @@ class OGFieldMetrics(BaseModel):
     """Counts over one set of sources, ignoring any source outside it.
 
     ``sources`` lists every source in the set, most records first, including
-    those with none. ``top_countries`` is at most ten, most resources first.
+    those with none. ``top_countries`` is at most 25, most resources first.
     """
 
     resource_count: int

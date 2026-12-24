@@ -95,10 +95,13 @@ async def test_two_records_from_one_source_are_not_multi_source(
     assert _nonzero_sources(metrics) == {"gem": (2, 1, 0)}
 
 
-async def test_returns_the_ten_countries_with_most_resources(
+async def test_returns_the_25_countries_with_most_resources(
     client: AsyncClient, source_maker, og_field_resource_factory
 ):
-    codes = "ARE AUS BRA CAN CHN GBR IND MEX NOR SAU USA".split()
+    codes = (
+        "AGO ARE ARG AUS AZE BRA CAN CHN COL DZA ECU EGY GBR "
+        "IDN IND IRN IRQ KAZ KWT LBY MEX MYS NGA NOR SAU USA"
+    ).split()
     for country in [*codes, "USA"]:
         resource = og_field_resource_factory.build(
             id=None,
@@ -119,7 +122,7 @@ async def test_returns_the_ten_countries_with_most_resources(
         (c["country"], c["resource_count"])
         for c in body["all_sources"]["top_countries"]
     ]
-    assert top == [("USA", 2), *((code, 1) for code in codes[:9])]
+    assert top == [("USA", 2), *((code, 1) for code in codes[:24])]
 
 
 async def test_everyone_gets_the_same_numbers(
