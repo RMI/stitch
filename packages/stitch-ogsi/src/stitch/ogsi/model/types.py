@@ -24,6 +24,7 @@ OKSrcKey = Literal["ok"]
 WVSrcKey = Literal["wv"]
 IRQSrcKey = Literal["irq"]
 NGASrcKey = Literal["nga"]
+BOEMSrcKey = Literal["boem"]
 
 
 OGSISrcKey = Literal[
@@ -51,6 +52,7 @@ OGSISrcKey = Literal[
     "wv",
     "irq",
     "nga",
+    "boem",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]

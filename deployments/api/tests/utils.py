@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BOEMSource,
     BRASource,
     OHSource,
     OKSource,
@@ -168,6 +169,8 @@ def make_source(
             return IRQSource(**kwargs)
         case "nga":
             return NGASource(**kwargs)
+        case "boem":
+            return BOEMSource(**kwargs)
 
 
 def make_resource(

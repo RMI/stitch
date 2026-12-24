@@ -12,6 +12,7 @@ from .og_field import OGFieldName, OilGasFieldBase, OilGasOwner, OilGasOperator
 from .types import (
     ALBSrcKey,
     BCSrcKey,
+    BOEMSrcKey,
     BRASrcKey,
     OHSrcKey,
     OKSrcKey,
@@ -93,6 +94,8 @@ __all__ = [
     "IRQSourceView",
     "NGASource",
     "NGASourceView",
+    "BOEMSource",
+    "BOEMSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -127,6 +130,7 @@ OK_SRC: Final[OKSrcKey] = "ok"
 WV_SRC: Final[WVSrcKey] = "wv"
 IRQ_SRC: Final[IRQSrcKey] = "irq"
 NGA_SRC: Final[NGASrcKey] = "nga"
+BOEM_SRC: Final[BOEMSrcKey] = "boem"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -150,6 +154,7 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     UT_SRC,
     OK_SRC,
     WV_SRC,
+    BOEM_SRC,
     BRA_SRC,
     IRQ_SRC,
     NGA_SRC,
@@ -326,6 +331,14 @@ class NGASourceView(SourceView[int, NGASrcKey], OilGasFieldBase):
     source: NGASrcKey = NGA_SRC
 
 
+class BOEMSource(Source[int, BOEMSrcKey], OilGasFieldBase):
+    source: BOEMSrcKey = BOEM_SRC
+
+
+class BOEMSourceView(SourceView[int, BOEMSrcKey], OilGasFieldBase):
+    source: BOEMSrcKey = BOEM_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -374,7 +387,8 @@ OGFieldSource = Annotated[
     | OKSource
     | WVSource
     | IRQSource
-    | NGASource,
+    | NGASource
+    | BOEMSource,
     Field(discriminator="source"),
 ]
 
@@ -402,7 +416,8 @@ OGFieldSourceView = Annotated[
     | OKSourceView
     | WVSourceView
     | IRQSourceView
-    | NGASourceView,
+    | NGASourceView
+    | BOEMSourceView,
     Field(discriminator="source"),
 ]
 

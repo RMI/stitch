@@ -18,6 +18,7 @@ export const SOURCES = [
   "ut",
   "ok",
   "wv",
+  "boem",
   "bra",
   "irq",
   "nga",
@@ -45,6 +46,7 @@ export const SOURCE_COLORS = {
   ut: "#f78fb3", // pink
   ok: "#a8c256", // lime
   wv: "#3d405b", // charcoal
+  boem: "#0047ff", // cobalt
   bra: "#1f3a93", // navy
   irq: "#d2b48c", // tan
   nga: "#145a32", // forest green
@@ -73,6 +75,7 @@ export const SOURCE_LABELS = {
   ut: "Utah DOGM",
   ok: "Oklahoma OGS/OCC",
   wv: "West Virginia WVGES",
+  boem: "US Gulf BOEM/BSEE",
   bra: "Brazil ANP",
   irq: "Iraq EITI",
   nga: "Nigeria (Rexer 2025)",
@@ -104,6 +107,7 @@ export const SOURCE_ABBREVIATIONS = {
   ut: "UT",
   ok: "OK",
   wv: "WV",
+  boem: "OCS",
   bra: "BR",
   irq: "IRQ",
   nga: "NGA",

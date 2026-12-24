@@ -51,6 +51,7 @@ PUBLIC_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset(
         "ut",
         "ok",
         "wv",
+        "boem",
         "bra",
         "irq",
         "nga",

@@ -86,6 +86,13 @@ export const IMPORTED_SOURCES = [
     dataUrl: "https://www.wvgs.wvnet.edu/www/datastat/datastat.htm",
   },
   {
+    source: "boem",
+    publisher:
+      "Bureau of Ocean Energy Management and BSEE (federal Gulf waters)",
+    recordDescription: "A field",
+    dataUrl: "https://www.data.bsee.gov/Main/FieldReserves.aspx",
+  },
+  {
     source: "bra",
     publisher:
       "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
