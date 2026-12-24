@@ -28,6 +28,7 @@ from stitch.api.auth.permissions import (
     SERVICE_LLM_SUGGEST,
 )
 from stitch.api.db import link_actions, merge_candidate_actions
+from stitch.api.db import og_field_metrics_actions as metrics_actions
 from stitch.api.db import og_field_resource_actions as resource_actions
 from stitch.api.db import og_field_source_actions as source_actions
 from stitch.api.db.config import UnitOfWorkDep
@@ -45,6 +46,7 @@ from stitch.api.entities import (
     MergeSuggestions,
     OGFieldFilterOptionsResponse,
     OGFieldFilterParams,
+    OGFieldMetricsResponse,
     OGFieldQueryParams,
     PaginatedResponse,
     SetFieldPriorityRequest,
@@ -116,6 +118,21 @@ async def get_filter_options(
         licensed_sources=licensed_sources(user.claims),
     )
     return OGFieldFilterOptionsResponse(**opts)
+
+
+@router.get("/metrics")
+async def get_metrics(
+    *,
+    uow: UnitOfWorkDep,
+    _user: Annotated[AuthenticatedUser, Depends(require_user(RESOURCE_READ))],
+) -> OGFieldMetricsResponse:
+    """Stitch-wide counts: resources, sources, and top countries.
+
+    Every caller gets the same numbers, whichever sources they can read:
+    ``all_sources`` counts every source and ``public_sources`` only the public
+    ones. No source values are returned.
+    """
+    return await metrics_actions.metrics(session=uow.session)
 
 
 @router.get("/sources")
