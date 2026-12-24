@@ -309,3 +309,40 @@ class MergesCreatedResponse(BaseModel):
     created: list[MergeCandidateView]
     # Groups skipped because a merge for the same resources already exists.
     skipped: list[list[int]]
+
+
+class SourceMetrics(BaseModel):
+    """How much one source contributes to Stitch.
+
+    ``resource_count`` can be lower than ``record_count``: a resource may hold
+    several records from one source. ``multi_source_resource_count`` is how many
+    of those resources also have another source in the same set.
+    """
+
+    source: OGSISrcKey
+    record_count: int
+    resource_count: int
+    multi_source_resource_count: int
+
+
+class CountryMetrics(BaseModel):
+    country: str
+    resource_count: int
+
+
+class OGFieldMetrics(BaseModel):
+    """Counts over one set of sources, ignoring any source outside it.
+
+    ``sources`` lists every source in the set, most records first, including
+    those with none. ``top_countries`` is at most ten, most resources first.
+    """
+
+    resource_count: int
+    multi_source_resource_count: int
+    sources: list[SourceMetrics]
+    top_countries: list[CountryMetrics]
+
+
+class OGFieldMetricsResponse(BaseModel):
+    all_sources: OGFieldMetrics
+    public_sources: OGFieldMetrics

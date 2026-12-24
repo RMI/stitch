@@ -88,6 +88,17 @@ Every selection narrows the available values, including those for the selected f
 
 ---
 
+### `GET /api/v2/oil-gas-fields/metrics`
+
+Count resources, source records and top countries across Stitch. Every caller gets the same numbers, whichever sources they can read: `all_sources` counts every source and `public_sources` only the public ones. No source values are returned.
+
+**Response:** `200`
+
+- `all_sources`: OGFieldMetrics
+- `public_sources`: OGFieldMetrics
+
+---
+
 ### `GET /api/v2/oil-gas-fields/sources`
 
 List source records visible to the caller, one page at a time.
