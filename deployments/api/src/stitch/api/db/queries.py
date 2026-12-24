@@ -491,6 +491,8 @@ def resource_state_filter_option_query(
         stmt = stmt.where(cond)
     for cond in _attached_source_conditions(params, permission_mask):
         stmt = stmt.where(cond)
+    if params.id is not None:
+        stmt = stmt.where(state.resource_id == params.id)
     return stmt.distinct()
 
 
@@ -505,6 +507,8 @@ def resource_source_option_query(
         *_build_field_conditions(_resource_state_profile(permission_mask), params),
         *_attached_source_conditions(params, permission_mask),
     )
+    if params.id is not None:
+        matching = matching.where(OGFieldResourceState.resource_id == params.id)
     return (
         select(m.source)
         .where(
