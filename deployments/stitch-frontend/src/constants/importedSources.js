@@ -129,7 +129,7 @@ export const IMPORTED_SOURCES = [
   {
     source: "kaz",
     publisher: "e-Qazyna, Kazakhstan's state subsoil platform",
-    recordDescription: "A production area (some hold more than one field)",
+    recordDescription: "A field with a production area",
     dataUrl: "https://minerals.e-qazyna.kz/ru/contracts-map",
   },
   {
