@@ -10,17 +10,26 @@ jobs:
     steps:
       - name: Build payload
         id: payload
+        env:
+          # Anyone can write an issue, so pass its text in as variables. Putting it
+          # directly in the script would let an issue run commands here.
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           # Build a simple JSON payload Jira automation can consume as webhookData.*
           # We send 'summary' and 'description' directly for easy mapping.
           jq -n \
             --arg action "opened" \
-            --arg repository "${{ github.repository }}" \
-            --arg issue_number "${{ github.event.issue.number }}" \
-            --arg title "${{ github.event.issue.title }}" \
-            --arg url "${{ github.event.issue.html_url }}" \
-            --arg author "${{ github.event.issue.user.login }}" \
-            --arg body "${{ github.event.issue.body }}" \
+            --arg repository "$REPOSITORY" \
+            --arg issue_number "$ISSUE_NUMBER" \
+            --arg title "$ISSUE_TITLE" \
+            --arg url "$ISSUE_URL" \
+            --arg author "$ISSUE_AUTHOR" \
+            --arg body "$ISSUE_BODY" \
             '{
               action: $action,
               repository: $repository,
