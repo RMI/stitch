@@ -61,7 +61,15 @@ def test_each_filter_option_field_has_a_mask_leading_index(field: str):
 def test_single_profile_and_default_sort_indexes():
     indexes = _index_columns()
     assert ("permission_mask", "resource_id") in indexes
-    assert ("permission_mask", "name", "resource_id") in indexes
+    [name_index] = [
+        i for i in _STATE_TABLE.indexes if i.name == "ix_resource_state_mask_name"
+    ]
+    assert [str(e) for e in name_index.expressions] == [
+        "og_field_resource_state.permission_mask",
+        "lower(og_field_resource_state.name)",
+        "og_field_resource_state.name",
+        "og_field_resource_state.resource_id",
+    ]
 
 
 async def _new_resource(session: AsyncSession, user: User) -> int:
