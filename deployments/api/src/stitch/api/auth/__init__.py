@@ -10,6 +10,7 @@ from fastapi_plugin import Auth0FastAPI
 from pydantic import HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN
 from stitch.api.db.config import SessionFactoryDep
 from stitch.api.db.model.user import User as UserModel
@@ -166,18 +167,23 @@ async def _provision_user(
 ) -> AuthenticatedUser:
     name = _normalized(claims.name)
     email = _normalized(claims.email)
+    find_user = select(UserModel).where(UserModel.sub == claims.sub)
     async with session_factory() as session:
-        user_model = (
-            await session.execute(select(UserModel).where(UserModel.sub == claims.sub))
-        ).scalar_one_or_none()
+        user_model = (await session.execute(find_user)).scalar_one_or_none()
         if user_model is None:
             user_model = UserModel(sub=claims.sub, name=name, email=email)
             session.add(user_model)
-        else:
-            if name is not None:
-                user_model.name = name
-            if email is not None:
-                user_model.email = email
+            try:
+                await session.commit()
+            except IntegrityError:
+                # Another of this new user's first requests created the row
+                # after we looked. Carry on with that row.
+                await session.rollback()
+                user_model = (await session.execute(find_user)).scalar_one()
+        if name is not None:
+            user_model.name = name
+        if email is not None:
+            user_model.email = email
         await session.commit()
         return AuthenticatedUser(
             id=user_model.id,
