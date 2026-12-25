@@ -14,6 +14,7 @@ from pydantic import TypeAdapter, ValidationError
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BOEMSource,
     BRASource,
     OHSource,
     OKSource,
@@ -22,16 +23,26 @@ from stitch.ogsi.model import (
     AKSource,
     CASource,
     COSource,
+    EIASource,
     GemSource,
+    IRQSource,
+    KAZSource,
     LASource,
+    MBSource,
+    MEXSource,
+    MTSource,
+    NATCSource,
     NDSource,
+    NGASource,
     NMSource,
     NORSource,
     OGFieldDetailView,
     OGFieldResource,
     OGFieldSource,
+    SKSource,
     SourceRecord,
     TXSource,
+    USGSSource,
     UTSource,
     WoodMacSource,
     WVSource,
@@ -114,9 +125,12 @@ class TestOGFieldSourceDiscriminator:
             ("ut", UTSource),
             ("ok", OKSource),
             ("wv", WVSource),
+            ("mt", MTSource),
+            ("natc", NATCSource),
+            ("eia", EIASource),
         ],
     )
-    def test_us_state_source_from_json(self, source, model):
+    def test_us_source_from_json(self, source, model):
         obj = _source_adapter.validate_json(
             f'{{"source": "{source}", "name": "Test Field", "country": "USA", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
         )
@@ -130,6 +144,34 @@ class TestOGFieldSourceDiscriminator:
         )
         assert isinstance(obj, BRASource)
         assert obj.source == "bra"
+        assert obj.name == "Test Field"
+
+    @pytest.mark.parametrize(
+        ("source", "country", "model"),
+        [
+            ("irq", "IRQ", IRQSource),
+            ("nga", "NGA", NGASource),
+            ("mex", "MEX", MEXSource),
+            ("sk", "CAN", SKSource),
+            ("kaz", "KAZ", KAZSource),
+            ("mb", "CAN", MBSource),
+            ("usgs", "IRN", USGSSource),
+        ],
+    )
+    def test_non_us_source_from_json(self, source, country, model):
+        obj = _source_adapter.validate_json(
+            f'{{"source": "{source}", "name": "Test Field", "country": "{country}", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
+        )
+        assert isinstance(obj, model)
+        assert obj.source == source
+        assert obj.name == "Test Field"
+
+    def test_boem_source_from_json(self):
+        obj = _source_adapter.validate_json(
+            '{"source": "boem", "name": "Test Field", "country": "USA", "source_record": {"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {"kind": "fixture"}}}'
+        )
+        assert isinstance(obj, BOEMSource)
+        assert obj.source == "boem"
         assert obj.name == "Test Field"
 
     def test_invalid_source_key_rejected(self):

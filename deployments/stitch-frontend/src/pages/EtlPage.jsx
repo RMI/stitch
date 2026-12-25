@@ -365,9 +365,9 @@ export default function EtlPage() {
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
           These public datasets are prepared outside Stitch and then imported,
-          so there is nothing to run here. Their field outlines come from the
-          publisher or are built from well locations, and each dataset can be
-          matched against GEM after import.
+          so there is nothing to run here. Most include field outlines, which
+          come from the publisher or are built from well locations. Each dataset
+          can be matched against GEM after import.
         </p>
       </div>
 

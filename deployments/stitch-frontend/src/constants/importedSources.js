@@ -86,11 +86,81 @@ export const IMPORTED_SOURCES = [
     dataUrl: "https://www.wvgs.wvnet.edu/www/datastat/datastat.htm",
   },
   {
+    source: "boem",
+    publisher:
+      "Bureau of Ocean Energy Management and BSEE (federal Gulf waters)",
+    recordDescription: "A field",
+    dataUrl: "https://www.data.bsee.gov/Main/FieldReserves.aspx",
+  },
+  {
     source: "bra",
     publisher:
       "Agência Nacional do Petróleo, Gás Natural e Biocombustíveis (ANP)",
     recordDescription: "A field under contract",
     dataUrl:
       "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-de-desenvolvimento-e-producao",
+  },
+  {
+    source: "irq",
+    publisher: "EITI Iraq (fields) and Wikidata (locations)",
+    recordDescription: "A field",
+    dataUrl: "https://eiti.org/documents/iraq-2023-eiti-report",
+  },
+  {
+    source: "nga",
+    publisher: "Jonah Rexer (research dataset, hosted by ICPSR)",
+    recordDescription: "A field",
+    dataUrl: "https://doi.org/10.3886/E205901V1",
+  },
+  {
+    source: "mex",
+    publisher:
+      "Mexico's former regulator CNH, now through the energy ministry (SENER)",
+    recordDescription: "A field",
+    dataUrl: "https://hidrocarburos.energia.gob.mx/estadisticas/",
+  },
+  {
+    source: "sk",
+    publisher: "Government of Saskatchewan",
+    recordDescription: "A pool (Saskatchewan reports by pool, not by field)",
+    dataUrl:
+      "https://gis.saskatchewan.ca/egis/rest/services/economy/Petroleum/MapServer",
+  },
+  {
+    source: "kaz",
+    publisher: "e-Qazyna, Kazakhstan's state subsoil platform",
+    recordDescription: "A field with a production area",
+    dataUrl: "https://minerals.e-qazyna.kz/ru/contracts-map",
+  },
+  {
+    source: "mb",
+    publisher: "Government of Manitoba",
+    recordDescription: "A field",
+    dataUrl: "https://www.gov.mb.ca/iem/petroleum/gis/",
+  },
+  {
+    source: "usgs",
+    publisher: "US Geological Survey (yearbook chapters for nine countries)",
+    recordDescription: "A main field named in a country's chapter",
+    dataUrl: "https://pubs.usgs.gov/myb/vol3/",
+  },
+  {
+    source: "mt",
+    publisher: "Montana Board of Oil and Gas Conservation",
+    recordDescription: "A field",
+    dataUrl: "https://bogfiles.dnrc.mt.gov/",
+  },
+  {
+    source: "natc",
+    publisher:
+      "US Department of Energy (NATCARB atlas: 31 states, federal waters and four Canadian provinces)",
+    recordDescription: "A field in one state or province",
+    dataUrl: "https://edx.netl.doe.gov/dataset/natcarb-oilgas-v1502",
+  },
+  {
+    source: "eia",
+    publisher: "US Energy Information Administration (basins in 31 states)",
+    recordDescription: "A field in one state",
+    dataUrl: "https://www.eia.gov/maps/oil-naturalgas.php",
   },
 ];

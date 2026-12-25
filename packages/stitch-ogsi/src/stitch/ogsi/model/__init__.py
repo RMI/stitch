@@ -12,6 +12,7 @@ from .og_field import OGFieldName, OilGasFieldBase, OilGasOwner, OilGasOperator
 from .types import (
     ALBSrcKey,
     BCSrcKey,
+    BOEMSrcKey,
     BRASrcKey,
     OHSrcKey,
     OKSrcKey,
@@ -20,16 +21,26 @@ from .types import (
     AKSrcKey,
     CASrcKey,
     COSrcKey,
+    EIASrcKey,
     GEMSrcKey,
+    IRQSrcKey,
+    KAZSrcKey,
     LASrcKey,
     LLMSrcKey,
     LocationType,
+    MBSrcKey,
+    MEXSrcKey,
+    MTSrcKey,
+    NATCSrcKey,
     NDSrcKey,
+    NGASrcKey,
     NMSrcKey,
     NORSrcKey,
     OGSISrcKey,
     RMISrcKey,
+    SKSrcKey,
     TXSrcKey,
+    USGSSrcKey,
     UTSrcKey,
     WMSrcKey,
     WVSrcKey,
@@ -87,6 +98,28 @@ __all__ = [
     "OKSourceView",
     "WVSource",
     "WVSourceView",
+    "IRQSource",
+    "IRQSourceView",
+    "NGASource",
+    "NGASourceView",
+    "BOEMSource",
+    "BOEMSourceView",
+    "MEXSource",
+    "MEXSourceView",
+    "SKSource",
+    "SKSourceView",
+    "KAZSource",
+    "KAZSourceView",
+    "MBSource",
+    "MBSourceView",
+    "USGSSource",
+    "USGSSourceView",
+    "MTSource",
+    "MTSourceView",
+    "NATCSource",
+    "NATCSourceView",
+    "EIASource",
+    "EIASourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -119,6 +152,17 @@ OH_SRC: Final[OHSrcKey] = "oh"
 UT_SRC: Final[UTSrcKey] = "ut"
 OK_SRC: Final[OKSrcKey] = "ok"
 WV_SRC: Final[WVSrcKey] = "wv"
+IRQ_SRC: Final[IRQSrcKey] = "irq"
+NGA_SRC: Final[NGASrcKey] = "nga"
+BOEM_SRC: Final[BOEMSrcKey] = "boem"
+MEX_SRC: Final[MEXSrcKey] = "mex"
+SK_SRC: Final[SKSrcKey] = "sk"
+KAZ_SRC: Final[KAZSrcKey] = "kaz"
+MB_SRC: Final[MBSrcKey] = "mb"
+USGS_SRC: Final[USGSSrcKey] = "usgs"
+MT_SRC: Final[MTSrcKey] = "mt"
+NATC_SRC: Final[NATCSrcKey] = "natc"
+EIA_SRC: Final[EIASrcKey] = "eia"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -128,6 +172,8 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     CCR_SRC,
     BC_SRC,
     ALB_SRC,
+    SK_SRC,
+    MB_SRC,
     NOR_SRC,
     TX_SRC,
     LA_SRC,
@@ -142,7 +188,16 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     UT_SRC,
     OK_SRC,
     WV_SRC,
+    MT_SRC,
+    BOEM_SRC,
     BRA_SRC,
+    MEX_SRC,
+    KAZ_SRC,
+    IRQ_SRC,
+    NGA_SRC,
+    USGS_SRC,
+    NATC_SRC,
+    EIA_SRC,
     GEM_SRC,
     LLM_SRC,
 )
@@ -300,6 +355,94 @@ class WVSourceView(SourceView[int, WVSrcKey], OilGasFieldBase):
     source: WVSrcKey = WV_SRC
 
 
+class IRQSource(Source[int, IRQSrcKey], OilGasFieldBase):
+    source: IRQSrcKey = IRQ_SRC
+
+
+class IRQSourceView(SourceView[int, IRQSrcKey], OilGasFieldBase):
+    source: IRQSrcKey = IRQ_SRC
+
+
+class NGASource(Source[int, NGASrcKey], OilGasFieldBase):
+    source: NGASrcKey = NGA_SRC
+
+
+class NGASourceView(SourceView[int, NGASrcKey], OilGasFieldBase):
+    source: NGASrcKey = NGA_SRC
+
+
+class BOEMSource(Source[int, BOEMSrcKey], OilGasFieldBase):
+    source: BOEMSrcKey = BOEM_SRC
+
+
+class BOEMSourceView(SourceView[int, BOEMSrcKey], OilGasFieldBase):
+    source: BOEMSrcKey = BOEM_SRC
+
+
+class MEXSource(Source[int, MEXSrcKey], OilGasFieldBase):
+    source: MEXSrcKey = MEX_SRC
+
+
+class MEXSourceView(SourceView[int, MEXSrcKey], OilGasFieldBase):
+    source: MEXSrcKey = MEX_SRC
+
+
+class SKSource(Source[int, SKSrcKey], OilGasFieldBase):
+    source: SKSrcKey = SK_SRC
+
+
+class SKSourceView(SourceView[int, SKSrcKey], OilGasFieldBase):
+    source: SKSrcKey = SK_SRC
+
+
+class KAZSource(Source[int, KAZSrcKey], OilGasFieldBase):
+    source: KAZSrcKey = KAZ_SRC
+
+
+class KAZSourceView(SourceView[int, KAZSrcKey], OilGasFieldBase):
+    source: KAZSrcKey = KAZ_SRC
+
+
+class MBSource(Source[int, MBSrcKey], OilGasFieldBase):
+    source: MBSrcKey = MB_SRC
+
+
+class MBSourceView(SourceView[int, MBSrcKey], OilGasFieldBase):
+    source: MBSrcKey = MB_SRC
+
+
+class USGSSource(Source[int, USGSSrcKey], OilGasFieldBase):
+    source: USGSSrcKey = USGS_SRC
+
+
+class USGSSourceView(SourceView[int, USGSSrcKey], OilGasFieldBase):
+    source: USGSSrcKey = USGS_SRC
+
+
+class MTSource(Source[int, MTSrcKey], OilGasFieldBase):
+    source: MTSrcKey = MT_SRC
+
+
+class MTSourceView(SourceView[int, MTSrcKey], OilGasFieldBase):
+    source: MTSrcKey = MT_SRC
+
+
+class NATCSource(Source[int, NATCSrcKey], OilGasFieldBase):
+    source: NATCSrcKey = NATC_SRC
+
+
+class NATCSourceView(SourceView[int, NATCSrcKey], OilGasFieldBase):
+    source: NATCSrcKey = NATC_SRC
+
+
+class EIASource(Source[int, EIASrcKey], OilGasFieldBase):
+    source: EIASrcKey = EIA_SRC
+
+
+class EIASourceView(SourceView[int, EIASrcKey], OilGasFieldBase):
+    source: EIASrcKey = EIA_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -346,7 +489,18 @@ OGFieldSource = Annotated[
     | OHSource
     | UTSource
     | OKSource
-    | WVSource,
+    | WVSource
+    | IRQSource
+    | NGASource
+    | BOEMSource
+    | MEXSource
+    | SKSource
+    | KAZSource
+    | MBSource
+    | USGSSource
+    | MTSource
+    | NATCSource
+    | EIASource,
     Field(discriminator="source"),
 ]
 
@@ -372,7 +526,18 @@ OGFieldSourceView = Annotated[
     | OHSourceView
     | UTSourceView
     | OKSourceView
-    | WVSourceView,
+    | WVSourceView
+    | IRQSourceView
+    | NGASourceView
+    | BOEMSourceView
+    | MEXSourceView
+    | SKSourceView
+    | KAZSourceView
+    | MBSourceView
+    | USGSSourceView
+    | MTSourceView
+    | NATCSourceView
+    | EIASourceView,
     Field(discriminator="source"),
 ]
 

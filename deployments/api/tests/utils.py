@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from stitch.ogsi.model import (
     ALBSource,
     BCSource,
+    BOEMSource,
     BRASource,
     OHSource,
     OKSource,
@@ -22,15 +23,25 @@ from stitch.ogsi.model import (
     AKSource,
     CASource,
     COSource,
+    EIASource,
     GemSource,
+    IRQSource,
+    KAZSource,
     LASource,
     LLMSource,
+    MBSource,
+    MEXSource,
+    MTSource,
+    NATCSource,
     NDSource,
+    NGASource,
     NMSource,
     NORSource,
     OGSISrcKey,
     RMISource,
+    SKSource,
     TXSource,
+    USGSSource,
     UTSource,
     WoodMacSource,
     WVSource,
@@ -162,6 +173,28 @@ def make_source(
             return OKSource(**kwargs)
         case "wv":
             return WVSource(**kwargs)
+        case "irq":
+            return IRQSource(**kwargs)
+        case "nga":
+            return NGASource(**kwargs)
+        case "boem":
+            return BOEMSource(**kwargs)
+        case "mex":
+            return MEXSource(**kwargs)
+        case "sk":
+            return SKSource(**kwargs)
+        case "kaz":
+            return KAZSource(**kwargs)
+        case "mb":
+            return MBSource(**kwargs)
+        case "usgs":
+            return USGSSource(**kwargs)
+        case "mt":
+            return MTSource(**kwargs)
+        case "natc":
+            return NATCSource(**kwargs)
+        case "eia":
+            return EIASource(**kwargs)
 
 
 def make_resource(

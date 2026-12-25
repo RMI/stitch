@@ -22,6 +22,17 @@ OHSrcKey = Literal["oh"]
 UTSrcKey = Literal["ut"]
 OKSrcKey = Literal["ok"]
 WVSrcKey = Literal["wv"]
+IRQSrcKey = Literal["irq"]
+NGASrcKey = Literal["nga"]
+BOEMSrcKey = Literal["boem"]
+MEXSrcKey = Literal["mex"]
+SKSrcKey = Literal["sk"]
+KAZSrcKey = Literal["kaz"]
+MBSrcKey = Literal["mb"]
+USGSSrcKey = Literal["usgs"]
+MTSrcKey = Literal["mt"]
+NATCSrcKey = Literal["natc"]
+EIASrcKey = Literal["eia"]
 
 
 OGSISrcKey = Literal[
@@ -47,6 +58,17 @@ OGSISrcKey = Literal[
     "ut",
     "ok",
     "wv",
+    "irq",
+    "nga",
+    "boem",
+    "mex",
+    "sk",
+    "kaz",
+    "mb",
+    "usgs",
+    "mt",
+    "natc",
+    "eia",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]
