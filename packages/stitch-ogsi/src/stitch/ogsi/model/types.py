@@ -36,6 +36,8 @@ EIASrcKey = Literal["eia"]
 MISrcKey = Literal["mi"]
 KSSrcKey = Literal["ks"]
 NYSrcKey = Literal["ny"]
+FLSrcKey = Literal["fl"]
+ONTSrcKey = Literal["ont"]
 
 
 OGSISrcKey = Literal[
@@ -75,6 +77,8 @@ OGSISrcKey = Literal[
     "mi",
     "ks",
     "ny",
+    "fl",
+    "ont",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]

@@ -6,6 +6,7 @@ export const SOURCES = [
   "alb",
   "sk",
   "mb",
+  "ont",
   "nor",
   "tx",
   "la",
@@ -24,6 +25,7 @@ export const SOURCES = [
   "mi",
   "ks",
   "ny",
+  "fl",
   "boem",
   "bra",
   "mex",
@@ -72,6 +74,8 @@ export const SOURCE_COLORS = {
   mi: "#0088ff", // azure
   ks: "#dd5511", // burnt orange
   ny: "#9900ff", // vivid violet
+  fl: "#cc0055", // raspberry
+  ont: "#660077", // deep purple
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -112,6 +116,8 @@ export const SOURCE_LABELS = {
   mi: "Michigan EGLE",
   ks: "Kansas KGS",
   ny: "New York DEC",
+  fl: "Florida DEP",
+  ont: "Ontario LIO",
   rmi: "RMI",
 };
 
@@ -155,6 +161,8 @@ export const SOURCE_ABBREVIATIONS = {
   mi: "MI",
   ks: "KS",
   ny: "NY",
+  fl: "FL",
+  ont: "ON",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

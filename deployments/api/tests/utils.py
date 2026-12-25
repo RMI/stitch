@@ -24,6 +24,7 @@ from stitch.ogsi.model import (
     CASource,
     COSource,
     EIASource,
+    FLSource,
     GemSource,
     IRQSource,
     KAZSource,
@@ -41,6 +42,7 @@ from stitch.ogsi.model import (
     NORSource,
     NYSource,
     OGSISrcKey,
+    ONTSource,
     RMISource,
     SKSource,
     TXSource,
@@ -204,6 +206,10 @@ def make_source(
             return KSSource(**kwargs)
         case "ny":
             return NYSource(**kwargs)
+        case "fl":
+            return FLSource(**kwargs)
+        case "ont":
+            return ONTSource(**kwargs)
 
 
 def make_resource(

@@ -54,7 +54,7 @@ Create a field with its source records.
 **Request Body:** `OGFieldResource`
 
 - `id`: integer | null
-- `source_data`: array[GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource]
+- `source_data`: array[GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource | FLSource | ONTSource]
 - `repointed_to`: integer | null
 - `constituents`: array[integer]
 - `provenance`: object[string, array[object] | null]
@@ -63,7 +63,7 @@ Create a field with its source records.
 **Response:** `200`
 
 - `id`: integer | null
-- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView]
+- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView | FLSourceView | ONTSourceView]
 - `repointed_to`: integer | null
 - `constituents`: array[integer]
 - `provenance`: object[string, array[object] | null]
@@ -94,7 +94,7 @@ List source records visible to the caller, one page at a time.
 
 **Response:** `200`
 
-- `items`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView]
+- `items`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView | FLSourceView | ONTSourceView]
 - `total_count`: integer
 - `page`: integer
 - `page_size`: integer
@@ -108,7 +108,7 @@ Retrieve a source with its original `source_record`. Missing and unlicensed sour
 
 **Response:** `200`
 
-- GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource
+- GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource | FLSource | ONTSource
 
 ---
 
@@ -214,7 +214,7 @@ Return field values, provenance and visible sources. For a merged field, `id` id
 - `id`: integer
 - `data`: OilGasFieldBase
 - `provenance`: object[string, string | null]
-- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView]
+- `source_data`: array[GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView | FLSourceView | ONTSourceView]
 - `requested_resource_id`: integer | null
 
 ---
@@ -225,7 +225,7 @@ List the visible sources attached to a field, following merges.
 
 **Response:** `200`
 
-- array[GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource]
+- array[GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource | FLSource | ONTSource]
 
 ---
 
@@ -233,11 +233,11 @@ List the visible sources attached to a field, following merges.
 
 Create a source and attach it to this field. Include the original `source_record`.
 
-**Request Body:** GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource
+**Request Body:** GemSource | WoodMacSource | RMISource | LLMSource | CCRSource | ALBSource | BCSource | NORSource | TXSource | LASource | WYSource | COSource | NDSource | NMSource | CASource | AKSource | BRASource | PASource | OHSource | UTSource | OKSource | WVSource | IRQSource | NGASource | BOEMSource | MEXSource | SKSource | KAZSource | MBSource | USGSSource | MTSource | NATCSource | EIASource | MISource | KSSource | NYSource | FLSource | ONTSource
 
 **Response:** `200`
 
-- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView
+- GemSourceView | WoodMacSourceView | RMISourceView | LLMSourceView | CCRSourceView | ALBSourceView | BCSourceView | NORSourceView | TXSourceView | LASourceView | WYSourceView | COSourceView | NDSourceView | NMSourceView | CASourceView | AKSourceView | BRASourceView | PASourceView | OHSourceView | UTSourceView | OKSourceView | WVSourceView | IRQSourceView | NGASourceView | BOEMSourceView | MEXSourceView | SKSourceView | KAZSourceView | MBSourceView | USGSSourceView | MTSourceView | NATCSourceView | EIASourceView | MISourceView | KSSourceView | NYSourceView | FLSourceView | ONTSourceView
 
 ---
 

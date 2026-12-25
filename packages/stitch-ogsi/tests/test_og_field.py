@@ -24,6 +24,7 @@ from stitch.ogsi.model import (
     CASource,
     COSource,
     EIASource,
+    FLSource,
     GemSource,
     IRQSource,
     KAZSource,
@@ -42,6 +43,7 @@ from stitch.ogsi.model import (
     OGFieldDetailView,
     OGFieldResource,
     OGFieldSource,
+    ONTSource,
     SKSource,
     SourceRecord,
     TXSource,
@@ -134,6 +136,7 @@ class TestOGFieldSourceDiscriminator:
             ("mi", MISource),
             ("ks", KSSource),
             ("ny", NYSource),
+            ("fl", FLSource),
         ],
     )
     def test_us_source_from_json(self, source, model):
@@ -161,6 +164,7 @@ class TestOGFieldSourceDiscriminator:
             ("sk", "CAN", SKSource),
             ("kaz", "KAZ", KAZSource),
             ("mb", "CAN", MBSource),
+            ("ont", "CAN", ONTSource),
             ("usgs", "IRN", USGSSource),
         ],
     )

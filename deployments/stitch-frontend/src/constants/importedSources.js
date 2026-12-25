@@ -182,4 +182,17 @@ export const IMPORTED_SOURCES = [
     recordDescription: "A field",
     dataUrl: "https://data.ny.gov/d/szye-wmt3",
   },
+  {
+    source: "fl",
+    publisher: "Florida Department of Environmental Protection",
+    recordDescription: "A field",
+    dataUrl: "https://floridadep.gov/water/oil-gas/content/oil-and-gas-data",
+  },
+  {
+    source: "ont",
+    publisher: "Land Information Ontario",
+    recordDescription: "A pool (Ontario reports by pool, not by field)",
+    dataUrl:
+      "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open08/MapServer",
+  },
 ];
