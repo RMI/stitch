@@ -7,7 +7,7 @@ disposable database::
     STITCH_TEST_POSTGRES_URL=postgresql+psycopg://postgres:pg@127.0.0.1:55432/stitch
 
 Each test builds the tables in its own new schema and drops it afterwards
-(``pg_session_factory`` in ``conftest.py``); existing tables are not touched.
+(``pg_session_factory`` in ``tests/conftest.py``); existing tables are not touched.
 
 Setting ``STITCH_REQUIRE_POSTGRES_TESTS`` (as CI does) makes a missing URL an
 error instead of a skip, so these tests can't silently stop running.

@@ -1,5 +1,6 @@
 """Pytest fixtures for stitch-api tests."""
 
+import uuid
 from collections.abc import AsyncIterator, Callable, Collection
 from functools import partial
 from unittest.mock import AsyncMock, MagicMock
@@ -7,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from httpx import ASGITransport, AsyncClient
 from polyfactory.pytest_plugin import register_fixture
-from sqlalchemy import event, insert
+from sqlalchemy import event, insert, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from stitch.ogsi.model import SOURCE_PRIORITY
@@ -23,6 +24,7 @@ from stitch.api.auth.permissions import ALL_PERMISSIONS
 from stitch.api.entities import User
 from stitch.api.main import app
 from stitch.api.settings import PostgresConfig, Settings, SqliteConfig, get_settings
+from .db.read_model.postgres import POSTGRES_URL
 from .factories import OGFieldBaseFactory, ResourceFactory
 from .utils import make_create_resource, make_resource, make_source
 
@@ -194,6 +196,44 @@ async def seeded_integration_session(
     integration_session.add(test_user_model)
     await integration_session.commit()
     return integration_session
+
+
+@pytest.fixture
+async def pg_session_factory(
+    test_user_model: UserModel,
+) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    """Sessions on the opt-in Postgres, in a schema of their own (see
+    ``db/read_model/postgres.py``).
+
+    Only for tests marked ``requires_postgres``.
+    """
+    assert POSTGRES_URL is not None, "mark the test with requires_postgres"
+    schema = f"stit766_test_{uuid.uuid4().hex[:8]}"
+    admin = create_async_engine(POSTGRES_URL)
+    async with admin.begin() as conn:
+        await conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+    engine = create_async_engine(
+        POSTGRES_URL, connect_args={"options": f"-csearch_path={schema}"}
+    )
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(StitchBase.metadata.create_all)
+            await conn.execute(
+                insert(OGFieldSourcePriority),
+                [
+                    {"source": source, "priority": i + 1}
+                    for i, source in enumerate(SOURCE_PRIORITY)
+                ],
+            )
+        factory = async_sessionmaker(engine, expire_on_commit=False)
+        async with factory.begin() as session:
+            session.add(test_user_model)
+        yield factory
+    finally:
+        await engine.dispose()
+        async with admin.begin() as conn:
+            await conn.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        await admin.dispose()
 
 
 @pytest.fixture

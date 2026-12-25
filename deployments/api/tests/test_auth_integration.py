@@ -1,11 +1,15 @@
 """Integration tests for JIT user provisioning in require_user."""
 
+import asyncio
+
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 
 from stitch.api.auth import TokenClaims, require_user
 from stitch.api.db.config import UnitOfWork
 from stitch.api.db.model.user import User as UserModel
+
+from .db.read_model.postgres import requires_postgres
 
 OLD = ("Old Name", "old@example.com")
 NEW = ("New Name", "new@example.com")
@@ -73,3 +77,38 @@ async def test_provisioned_user_survives_request_rollback(
     async with integration_session_factory() as session:
         rows = (await session.execute(select(UserModel))).scalars().all()
     assert [(r.sub, r.name, r.email) for r in rows] == [(sub, *NEW)]
+
+
+@requires_postgres
+@pytest.mark.anyio
+async def test_simultaneous_first_requests_share_one_user_row(pg_session_factory):
+    """A new user's first requests can arrive together: all succeed, as one user.
+
+    The table lock allows reads but not inserts, so every request finds no row
+    before any of them can create it. Only half of the tokens carry a name and
+    email; whichever request creates the row, those must end up on it.
+    """
+    sub = "auth0|user-1"
+    all_claims = [
+        TokenClaims(sub=sub, name=name, email=email)
+        for name, email in [NEW, (None, None)] * 4
+    ]
+
+    async with pg_session_factory.begin() as session:
+        await session.execute(delete(UserModel))  # the fixture's own user
+
+    async with pg_session_factory() as blocker:
+        await blocker.execute(text("LOCK TABLE users IN SHARE MODE"))
+        requests = [
+            asyncio.create_task(require_user()(claims, pg_session_factory))
+            for claims in all_claims
+        ]
+        await asyncio.sleep(0.5)
+        assert not any(request.done() for request in requests)
+        await blocker.commit()
+    users = await asyncio.wait_for(asyncio.gather(*requests), timeout=30)
+
+    async with pg_session_factory() as session:
+        rows = (await session.execute(select(UserModel))).scalars().all()
+    assert [(r.sub, r.name, r.email) for r in rows] == [(sub, *NEW)]
+    assert {user.id for user in users} == {rows[0].id}
