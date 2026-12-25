@@ -23,12 +23,15 @@ from stitch.ogsi.model import (
     AKSource,
     CASource,
     COSource,
+    EIASource,
     GemSource,
     IRQSource,
     KAZSource,
     LASource,
     MBSource,
     MEXSource,
+    MTSource,
+    NATCSource,
     NDSource,
     NGASource,
     NMSource,
@@ -122,9 +125,12 @@ class TestOGFieldSourceDiscriminator:
             ("ut", UTSource),
             ("ok", OKSource),
             ("wv", WVSource),
+            ("mt", MTSource),
+            ("natc", NATCSource),
+            ("eia", EIASource),
         ],
     )
-    def test_us_state_source_from_json(self, source, model):
+    def test_us_source_from_json(self, source, model):
         obj = _source_adapter.validate_json(
             f'{{"source": "{source}", "name": "Test Field", "country": "USA", "source_record": {{"observed_at": "2026-01-01T00:00:00Z", "producer": "test", "payload": {{"kind": "fixture"}}}}}}'
         )

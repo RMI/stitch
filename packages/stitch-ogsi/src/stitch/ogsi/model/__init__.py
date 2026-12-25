@@ -21,6 +21,7 @@ from .types import (
     AKSrcKey,
     CASrcKey,
     COSrcKey,
+    EIASrcKey,
     GEMSrcKey,
     IRQSrcKey,
     KAZSrcKey,
@@ -29,6 +30,8 @@ from .types import (
     LocationType,
     MBSrcKey,
     MEXSrcKey,
+    MTSrcKey,
+    NATCSrcKey,
     NDSrcKey,
     NGASrcKey,
     NMSrcKey,
@@ -111,6 +114,12 @@ __all__ = [
     "MBSourceView",
     "USGSSource",
     "USGSSourceView",
+    "MTSource",
+    "MTSourceView",
+    "NATCSource",
+    "NATCSourceView",
+    "EIASource",
+    "EIASourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -151,6 +160,9 @@ SK_SRC: Final[SKSrcKey] = "sk"
 KAZ_SRC: Final[KAZSrcKey] = "kaz"
 MB_SRC: Final[MBSrcKey] = "mb"
 USGS_SRC: Final[USGSSrcKey] = "usgs"
+MT_SRC: Final[MTSrcKey] = "mt"
+NATC_SRC: Final[NATCSrcKey] = "natc"
+EIA_SRC: Final[EIASrcKey] = "eia"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -176,6 +188,7 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     UT_SRC,
     OK_SRC,
     WV_SRC,
+    MT_SRC,
     BOEM_SRC,
     BRA_SRC,
     MEX_SRC,
@@ -183,6 +196,8 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     IRQ_SRC,
     NGA_SRC,
     USGS_SRC,
+    NATC_SRC,
+    EIA_SRC,
     GEM_SRC,
     LLM_SRC,
 )
@@ -404,6 +419,30 @@ class USGSSourceView(SourceView[int, USGSSrcKey], OilGasFieldBase):
     source: USGSSrcKey = USGS_SRC
 
 
+class MTSource(Source[int, MTSrcKey], OilGasFieldBase):
+    source: MTSrcKey = MT_SRC
+
+
+class MTSourceView(SourceView[int, MTSrcKey], OilGasFieldBase):
+    source: MTSrcKey = MT_SRC
+
+
+class NATCSource(Source[int, NATCSrcKey], OilGasFieldBase):
+    source: NATCSrcKey = NATC_SRC
+
+
+class NATCSourceView(SourceView[int, NATCSrcKey], OilGasFieldBase):
+    source: NATCSrcKey = NATC_SRC
+
+
+class EIASource(Source[int, EIASrcKey], OilGasFieldBase):
+    source: EIASrcKey = EIA_SRC
+
+
+class EIASourceView(SourceView[int, EIASrcKey], OilGasFieldBase):
+    source: EIASrcKey = EIA_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -458,7 +497,10 @@ OGFieldSource = Annotated[
     | SKSource
     | KAZSource
     | MBSource
-    | USGSSource,
+    | USGSSource
+    | MTSource
+    | NATCSource
+    | EIASource,
     Field(discriminator="source"),
 ]
 
@@ -492,7 +534,10 @@ OGFieldSourceView = Annotated[
     | SKSourceView
     | KAZSourceView
     | MBSourceView
-    | USGSSourceView,
+    | USGSSourceView
+    | MTSourceView
+    | NATCSourceView
+    | EIASourceView,
     Field(discriminator="source"),
 ]
 

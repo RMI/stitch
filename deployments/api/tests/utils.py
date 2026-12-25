@@ -23,6 +23,7 @@ from stitch.ogsi.model import (
     AKSource,
     CASource,
     COSource,
+    EIASource,
     GemSource,
     IRQSource,
     KAZSource,
@@ -30,6 +31,8 @@ from stitch.ogsi.model import (
     LLMSource,
     MBSource,
     MEXSource,
+    MTSource,
+    NATCSource,
     NDSource,
     NGASource,
     NMSource,
@@ -186,6 +189,12 @@ def make_source(
             return MBSource(**kwargs)
         case "usgs":
             return USGSSource(**kwargs)
+        case "mt":
+            return MTSource(**kwargs)
+        case "natc":
+            return NATCSource(**kwargs)
+        case "eia":
+            return EIASource(**kwargs)
 
 
 def make_resource(

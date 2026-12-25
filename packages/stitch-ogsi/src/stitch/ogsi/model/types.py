@@ -30,6 +30,9 @@ SKSrcKey = Literal["sk"]
 KAZSrcKey = Literal["kaz"]
 MBSrcKey = Literal["mb"]
 USGSSrcKey = Literal["usgs"]
+MTSrcKey = Literal["mt"]
+NATCSrcKey = Literal["natc"]
+EIASrcKey = Literal["eia"]
 
 
 OGSISrcKey = Literal[
@@ -63,6 +66,9 @@ OGSISrcKey = Literal[
     "kaz",
     "mb",
     "usgs",
+    "mt",
+    "natc",
+    "eia",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]

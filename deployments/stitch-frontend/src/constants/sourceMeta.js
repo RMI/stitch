@@ -20,6 +20,7 @@ export const SOURCES = [
   "ut",
   "ok",
   "wv",
+  "mt",
   "boem",
   "bra",
   "mex",
@@ -27,6 +28,8 @@ export const SOURCES = [
   "irq",
   "nga",
   "usgs",
+  "natc",
+  "eia",
   "gem",
   "llm",
 ];
@@ -60,6 +63,9 @@ export const SOURCE_COLORS = {
   kaz: "#111111", // black
   mb: "#ff1493", // hot pink
   usgs: "#00c800", // bright green
+  mt: "#ff0000", // bright red
+  natc: "#ff00ff", // fuchsia
+  eia: "#bbee00", // yellow-green
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -94,6 +100,9 @@ export const SOURCE_LABELS = {
   kaz: "Kazakhstan e-Qazyna",
   mb: "Manitoba",
   usgs: "USGS Minerals Yearbook",
+  mt: "Montana MBOGC",
+  natc: "NATCARB atlas",
+  eia: "EIA field outlines",
   rmi: "RMI",
 };
 
@@ -131,6 +140,9 @@ export const SOURCE_ABBREVIATIONS = {
   kaz: "KAZ",
   mb: "MB",
   usgs: "USG",
+  mt: "MT",
+  natc: "NAT",
+  eia: "EIA",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

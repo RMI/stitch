@@ -144,4 +144,23 @@ export const IMPORTED_SOURCES = [
     recordDescription: "A main field named in a country's chapter",
     dataUrl: "https://pubs.usgs.gov/myb/vol3/",
   },
+  {
+    source: "mt",
+    publisher: "Montana Board of Oil and Gas Conservation",
+    recordDescription: "A field",
+    dataUrl: "https://bogfiles.dnrc.mt.gov/",
+  },
+  {
+    source: "natc",
+    publisher:
+      "US Department of Energy (NATCARB atlas: 31 states, federal waters and four Canadian provinces)",
+    recordDescription: "A field in one state or province",
+    dataUrl: "https://edx.netl.doe.gov/dataset/natcarb-oilgas-v1502",
+  },
+  {
+    source: "eia",
+    publisher: "US Energy Information Administration (basins in 31 states)",
+    recordDescription: "A field in one state",
+    dataUrl: "https://www.eia.gov/maps/oil-naturalgas.php",
+  },
 ];
