@@ -21,6 +21,9 @@ export const SOURCES = [
   "ok",
   "wv",
   "mt",
+  "mi",
+  "ks",
+  "ny",
   "boem",
   "bra",
   "mex",
@@ -66,6 +69,9 @@ export const SOURCE_COLORS = {
   mt: "#ff0000", // bright red
   natc: "#ff00ff", // fuchsia
   eia: "#bbee00", // yellow-green
+  mi: "#0088ff", // azure
+  ks: "#dd5511", // burnt orange
+  ny: "#9900ff", // vivid violet
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -103,6 +109,9 @@ export const SOURCE_LABELS = {
   mt: "Montana MBOGC",
   natc: "NATCARB atlas",
   eia: "EIA field outlines",
+  mi: "Michigan EGLE",
+  ks: "Kansas KGS",
+  ny: "New York DEC",
   rmi: "RMI",
 };
 
@@ -143,6 +152,9 @@ export const SOURCE_ABBREVIATIONS = {
   mt: "MT",
   natc: "NAT",
   eia: "EIA",
+  mi: "MI",
+  ks: "KS",
+  ny: "NY",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

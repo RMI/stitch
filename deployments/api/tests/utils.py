@@ -27,16 +27,19 @@ from stitch.ogsi.model import (
     GemSource,
     IRQSource,
     KAZSource,
+    KSSource,
     LASource,
     LLMSource,
     MBSource,
     MEXSource,
+    MISource,
     MTSource,
     NATCSource,
     NDSource,
     NGASource,
     NMSource,
     NORSource,
+    NYSource,
     OGSISrcKey,
     RMISource,
     SKSource,
@@ -195,6 +198,12 @@ def make_source(
             return NATCSource(**kwargs)
         case "eia":
             return EIASource(**kwargs)
+        case "mi":
+            return MISource(**kwargs)
+        case "ks":
+            return KSSource(**kwargs)
+        case "ny":
+            return NYSource(**kwargs)
 
 
 def make_resource(

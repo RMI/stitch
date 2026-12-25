@@ -163,4 +163,23 @@ export const IMPORTED_SOURCES = [
     recordDescription: "A field in one state",
     dataUrl: "https://www.eia.gov/maps/oil-naturalgas.php",
   },
+  {
+    source: "mi",
+    publisher:
+      "Michigan Department of Environment, Great Lakes, and Energy (EGLE)",
+    recordDescription: "A field, with its pools in every formation",
+    dataUrl: "https://gis-egle.hub.arcgis.com/",
+  },
+  {
+    source: "ks",
+    publisher: "Kansas Geological Survey",
+    recordDescription: "A field",
+    dataUrl: "https://www.kgs.ku.edu/Magellan/Field/index.html",
+  },
+  {
+    source: "ny",
+    publisher: "New York State Department of Environmental Conservation",
+    recordDescription: "A field",
+    dataUrl: "https://data.ny.gov/d/szye-wmt3",
+  },
 ];

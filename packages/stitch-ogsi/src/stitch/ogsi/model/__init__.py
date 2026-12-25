@@ -25,17 +25,20 @@ from .types import (
     GEMSrcKey,
     IRQSrcKey,
     KAZSrcKey,
+    KSSrcKey,
     LASrcKey,
     LLMSrcKey,
     LocationType,
     MBSrcKey,
     MEXSrcKey,
+    MISrcKey,
     MTSrcKey,
     NATCSrcKey,
     NDSrcKey,
     NGASrcKey,
     NMSrcKey,
     NORSrcKey,
+    NYSrcKey,
     OGSISrcKey,
     RMISrcKey,
     SKSrcKey,
@@ -120,6 +123,12 @@ __all__ = [
     "NATCSourceView",
     "EIASource",
     "EIASourceView",
+    "MISource",
+    "MISourceView",
+    "KSSource",
+    "KSSourceView",
+    "NYSource",
+    "NYSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -163,6 +172,9 @@ USGS_SRC: Final[USGSSrcKey] = "usgs"
 MT_SRC: Final[MTSrcKey] = "mt"
 NATC_SRC: Final[NATCSrcKey] = "natc"
 EIA_SRC: Final[EIASrcKey] = "eia"
+MI_SRC: Final[MISrcKey] = "mi"
+KS_SRC: Final[KSSrcKey] = "ks"
+NY_SRC: Final[NYSrcKey] = "ny"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -189,6 +201,9 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     OK_SRC,
     WV_SRC,
     MT_SRC,
+    MI_SRC,
+    KS_SRC,
+    NY_SRC,
     BOEM_SRC,
     BRA_SRC,
     MEX_SRC,
@@ -443,6 +458,30 @@ class EIASourceView(SourceView[int, EIASrcKey], OilGasFieldBase):
     source: EIASrcKey = EIA_SRC
 
 
+class MISource(Source[int, MISrcKey], OilGasFieldBase):
+    source: MISrcKey = MI_SRC
+
+
+class MISourceView(SourceView[int, MISrcKey], OilGasFieldBase):
+    source: MISrcKey = MI_SRC
+
+
+class KSSource(Source[int, KSSrcKey], OilGasFieldBase):
+    source: KSSrcKey = KS_SRC
+
+
+class KSSourceView(SourceView[int, KSSrcKey], OilGasFieldBase):
+    source: KSSrcKey = KS_SRC
+
+
+class NYSource(Source[int, NYSrcKey], OilGasFieldBase):
+    source: NYSrcKey = NY_SRC
+
+
+class NYSourceView(SourceView[int, NYSrcKey], OilGasFieldBase):
+    source: NYSrcKey = NY_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -500,7 +539,10 @@ OGFieldSource = Annotated[
     | USGSSource
     | MTSource
     | NATCSource
-    | EIASource,
+    | EIASource
+    | MISource
+    | KSSource
+    | NYSource,
     Field(discriminator="source"),
 ]
 
@@ -537,7 +579,10 @@ OGFieldSourceView = Annotated[
     | USGSSourceView
     | MTSourceView
     | NATCSourceView
-    | EIASourceView,
+    | EIASourceView
+    | MISourceView
+    | KSSourceView
+    | NYSourceView,
     Field(discriminator="source"),
 ]
 
