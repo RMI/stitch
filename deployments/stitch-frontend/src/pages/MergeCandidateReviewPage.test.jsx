@@ -359,6 +359,48 @@ describe("MergeCandidateReviewPage", () => {
     );
   });
 
+  it("shows the distance between the two resources in km", () => {
+    const coordinate = (resource_id, value) => ({
+      source: "gem",
+      source_id: resource_id,
+      value,
+      priority: 0,
+      resource_id,
+    });
+    vi.mocked(useMergeCandidate).mockReturnValue({
+      ...defaultHookReturn,
+      data: {
+        ...pendingDetail,
+        compare: [
+          ...pendingDetail.compare,
+          {
+            field: "latitude",
+            status: "different",
+            values: [coordinate(101, 0), coordinate(102, 10)],
+          },
+          {
+            field: "longitude",
+            status: "match",
+            values: [coordinate(101, 47), coordinate(102, 47)],
+          },
+        ],
+      },
+    });
+    renderWithQueryClient(<MergeCandidateReviewPage />);
+
+    expect(
+      screen.getByText("Distance between").nextElementSibling,
+    ).toHaveTextContent(/^1,111\.9 km$/);
+  });
+
+  it("leaves the distance blank when coordinates are missing", () => {
+    renderWithQueryClient(<MergeCandidateReviewPage />);
+
+    expect(
+      screen.getByText("Distance between").nextElementSibling,
+    ).toBeEmptyDOMElement();
+  });
+
   it("gives the source comparison each resource's source details", async () => {
     vi.mocked(getResourceDetail).mockImplementation((_config, id) =>
       Promise.resolve(
