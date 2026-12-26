@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
-import { useParams, useNavigate, useLocation } from "react-router";
+import { Link, useParams, useNavigate, useLocation } from "react-router";
 import {
   useCreateSourceForResource,
+  useMergeCandidates,
   useResourceDetail,
   useSourceDetail,
 } from "../hooks/useResources";
@@ -10,7 +11,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { createAuthenticatedFetcher } from "../auth/api";
 import { useConfig } from "../config/useConfig";
 import { createLLMSuggestion } from "../queries/api";
-import { usePermissions } from "../hooks/usePermissions";
+import { useHasPermission, usePermissions } from "../hooks/usePermissions";
 import SourceBoxes from "../components/SourceBoxes";
 import SourceMixBar from "../components/SourceMixBar";
 import SectionHeader from "../components/SectionHeader";
@@ -666,6 +667,37 @@ function SourcesSection({ sources }) {
   );
 }
 
+// Links to the Merge review queue, searched by this resource's ID, while a
+// pending merge candidate includes the resource. Shows nothing otherwise,
+// including when the lookup fails: the page is still complete without it.
+function MergeReviewLink({ endpoint, resourceId }) {
+  const canReadMergeCandidates = useHasPermission("merge-candidate:read");
+  const { data, isError } = useMergeCandidates(
+    endpoint,
+    // A numeric search also matches names containing the number ("Block 12"),
+    // so ask for the API's largest page and check the resource IDs below.
+    { q: String(resourceId), status: ["PENDING"], page_size: 200 },
+    canReadMergeCandidates,
+  );
+  // The query can still hold cached data while disabled or after a failed
+  // refetch, so neither case may rely on `data` being empty.
+  if (!canReadMergeCandidates || isError) return null;
+
+  const isInMergeReview = data?.items.some((candidate) =>
+    candidate.resource_ids.includes(resourceId),
+  );
+  if (!isInMergeReview) return null;
+
+  return (
+    <Link
+      to={`/merge-candidate-review?q=${resourceId}`}
+      className="text-sm text-primary underline"
+    >
+      In merge review
+    </Link>
+  );
+}
+
 export default function ResourceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -732,9 +764,12 @@ export default function ResourceDetailPage() {
               {detailView.data.name}
             </h1>
             {validId && (
-              <p className="mt-1 font-mono text-xs text-ink-muted">
-                {endpoint}/{numericId}
-              </p>
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
+                <p className="font-mono text-xs text-ink-muted">
+                  {endpoint}/{numericId}
+                </p>
+                <MergeReviewLink endpoint={endpoint} resourceId={numericId} />
+              </div>
             )}
           </div>
 

@@ -5,11 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
 import ResourceDetailPage from "./ResourceDetailPage";
 import {
+  useMergeCandidates,
   useResourceDetail,
   useSourceDetail,
   useFieldSourceValues,
 } from "../hooks/useResources";
-import { usePermissions } from "../hooks/usePermissions";
+import { useHasPermission, usePermissions } from "../hooks/usePermissions";
 import * as apiModule from "../queries/api";
 import { AI_SUGGESTION_FIELDS } from "../constants/fieldMeta";
 
@@ -17,6 +18,7 @@ import { AI_SUGGESTION_FIELDS } from "../constants/fieldMeta";
 // useCreateSourceForResource mutation against a spied API module.
 vi.mock("../hooks/useResources", async (importOriginal) => ({
   ...(await importOriginal()),
+  useMergeCandidates: vi.fn(),
   useResourceDetail: vi.fn(),
   useSourceDetail: vi.fn(),
   useFieldSourceValues: vi.fn(),
@@ -112,6 +114,8 @@ beforeEach(() => {
     ...defaultHookReturn,
     refetch: vi.fn(),
   });
+  vi.mocked(useMergeCandidates).mockReturnValue({ data: undefined });
+  vi.mocked(useHasPermission).mockReturnValue(true);
   vi.mocked(useSourceDetail).mockReturnValue(defaultSourceDetailHookReturn);
   vi.mocked(useFieldSourceValues).mockReturnValue({
     data: [],
@@ -166,6 +170,69 @@ describe("ResourceDetailPage", () => {
     expect(
       screen.getByRole("heading", { name: "Burgan Field", level: 1 }),
     ).toBeInTheDocument();
+  });
+
+  it("links to the merge queue, searched by ID, when a pending candidate includes the resource", () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    vi.mocked(useMergeCandidates).mockReturnValue({
+      data: { items: [{ id: 7, resource_ids: [1, 42] }] },
+    });
+    renderWithQueryClient(<ResourceDetailPage />);
+    expect(
+      screen.getByRole("link", { name: "In merge review" }),
+    ).toHaveAttribute("href", "/merge-candidate-review?q=1");
+    expect(useMergeCandidates).toHaveBeenCalledWith(
+      "oil-gas-fields",
+      { q: "1", status: ["PENDING"], page_size: 200 },
+      true,
+    );
+  });
+
+  it("shows no merge review link when the search only matched another resource's name", () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    vi.mocked(useMergeCandidates).mockReturnValue({
+      data: { items: [{ id: 7, name: "Block 1", resource_ids: [41, 42] }] },
+    });
+    renderWithQueryClient(<ResourceDetailPage />);
+    expect(screen.queryByRole("link", { name: "In merge review" })).toBeNull();
+  });
+
+  it("shows no merge review link when the lookup fails, even with cached data", () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    vi.mocked(useMergeCandidates).mockReturnValue({
+      data: { items: [{ id: 7, resource_ids: [1, 42] }] },
+      isError: true,
+    });
+    renderWithQueryClient(<ResourceDetailPage />);
+    expect(screen.queryByRole("link", { name: "In merge review" })).toBeNull();
+  });
+
+  it("neither looks up nor shows cached merge candidates without permission to read them", () => {
+    vi.mocked(useHasPermission).mockReturnValue(false);
+    vi.mocked(useMergeCandidates).mockReturnValue({
+      data: { items: [{ id: 7, resource_ids: [1, 42] }] },
+    });
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    renderWithQueryClient(<ResourceDetailPage />);
+    expect(useHasPermission).toHaveBeenCalledWith("merge-candidate:read");
+    expect(useMergeCandidates).toHaveBeenCalledWith(
+      "oil-gas-fields",
+      expect.anything(),
+      false,
+    );
+    expect(screen.queryByRole("link", { name: "In merge review" })).toBeNull();
   });
 
   it("renders the Identity and Location section header", () => {
