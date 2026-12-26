@@ -672,13 +672,17 @@ function SourcesSection({ sources }) {
 // including when the lookup fails: the page is still complete without it.
 function MergeReviewLink({ endpoint, resourceId }) {
   const canReadMergeCandidates = useHasPermission("merge-candidate:read");
-  const { data } = useMergeCandidates(
+  const { data, isError } = useMergeCandidates(
     endpoint,
     // A numeric search also matches names containing the number ("Block 12"),
     // so ask for the API's largest page and check the resource IDs below.
     { q: String(resourceId), status: ["PENDING"], page_size: 200 },
     canReadMergeCandidates,
   );
+  // The query can still hold cached data while disabled or after a failed
+  // refetch, so neither case may rely on `data` being empty.
+  if (!canReadMergeCandidates || isError) return null;
+
   const isInMergeReview = data?.items.some((candidate) =>
     candidate.resource_ids.includes(resourceId),
   );

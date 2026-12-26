@@ -203,8 +203,24 @@ describe("ResourceDetailPage", () => {
     expect(screen.queryByRole("link", { name: "In merge review" })).toBeNull();
   });
 
-  it("doesn't look up merge candidates without permission to read them", () => {
+  it("shows no merge review link when the lookup fails, even with cached data", () => {
+    vi.mocked(useResourceDetail).mockReturnValue({
+      ...defaultHookReturn,
+      data: mockDetailView,
+    });
+    vi.mocked(useMergeCandidates).mockReturnValue({
+      data: { items: [{ id: 7, resource_ids: [1, 42] }] },
+      isError: true,
+    });
+    renderWithQueryClient(<ResourceDetailPage />);
+    expect(screen.queryByRole("link", { name: "In merge review" })).toBeNull();
+  });
+
+  it("neither looks up nor shows cached merge candidates without permission to read them", () => {
     vi.mocked(useHasPermission).mockReturnValue(false);
+    vi.mocked(useMergeCandidates).mockReturnValue({
+      data: { items: [{ id: 7, resource_ids: [1, 42] }] },
+    });
     vi.mocked(useResourceDetail).mockReturnValue({
       ...defaultHookReturn,
       data: mockDetailView,
