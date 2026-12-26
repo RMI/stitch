@@ -32,6 +32,12 @@ export const SOURCES = [
   "kaz",
   "irq",
   "nga",
+  "col",
+  "gbr",
+  "aus",
+  "ita",
+  "arg",
+  "eiti",
   "usgs",
   "natc",
   "eia",
@@ -76,6 +82,12 @@ export const SOURCE_COLORS = {
   ny: "#9900ff", // vivid violet
   fl: "#cc0055", // raspberry
   ont: "#660077", // deep purple
+  col: "#448800", // leaf green
+  gbr: "#0022aa", // royal blue
+  aus: "#ff66ee", // orchid
+  ita: "#ff0044", // scarlet
+  arg: "#aa88ee", // soft purple
+  eiti: "#442200", // dark brown
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -118,6 +130,12 @@ export const SOURCE_LABELS = {
   ny: "New York DEC",
   fl: "Florida DEP",
   ont: "Ontario LIO",
+  col: "Colombia ANH",
+  gbr: "UK NSTA",
+  aus: "Australia (WA, Qld, Vic)",
+  ita: "Italy UNMIG",
+  arg: "Argentina Energy Secretariat",
+  eiti: "EITI Gabon, Congo, Chad",
   rmi: "RMI",
 };
 
@@ -163,6 +181,12 @@ export const SOURCE_ABBREVIATIONS = {
   ny: "NY",
   fl: "FL",
   ont: "ON",
+  col: "COL",
+  gbr: "GBR",
+  aus: "AUS",
+  ita: "ITA",
+  arg: "ARG",
+  eiti: "EIT",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

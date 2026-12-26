@@ -195,4 +195,44 @@ export const IMPORTED_SOURCES = [
     dataUrl:
       "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open08/MapServer",
   },
+  {
+    source: "col",
+    publisher: "Agencia Nacional de Hidrocarburos (ANH), Colombia",
+    recordDescription: "A field",
+    dataUrl: "https://www.datos.gov.co/d/fdvb-hsrf",
+  },
+  {
+    source: "gbr",
+    publisher: "North Sea Transition Authority (NSTA), United Kingdom",
+    recordDescription: "A field",
+    dataUrl:
+      "https://services-eu1.arcgis.com/OZMfUznmLTnWccBc/arcgis/rest/services",
+  },
+  {
+    source: "aus",
+    publisher: "The states of Western Australia, Queensland and Victoria",
+    recordDescription: "A field, or a group of fields reported together",
+    dataUrl:
+      "https://catalogue.data.wa.gov.au/dataset/oil-and-gas-fields-dmirs-089",
+  },
+  {
+    source: "ita",
+    publisher: "Italy's environment and energy ministry (UNMIG)",
+    recordDescription: "A field",
+    dataUrl: "https://unmig.mase.gov.it",
+  },
+  {
+    source: "arg",
+    publisher: "Secretaría de Energía, Argentina",
+    recordDescription: "A field",
+    dataUrl:
+      "http://datos.energia.gob.ar/dataset/produccion-hidrocarburos-yacimientos",
+  },
+  {
+    source: "eiti",
+    publisher:
+      "EITI International Secretariat, from the reports of Gabon, the Republic of the Congo and Chad",
+    recordDescription: "A field, or a group of fields reported together",
+    dataUrl: "https://eiti.org",
+  },
 ];

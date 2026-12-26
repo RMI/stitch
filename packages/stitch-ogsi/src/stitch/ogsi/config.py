@@ -203,6 +203,12 @@ _OGSI_SOURCES_BY_KEY = {
         SourceDefinition("nor", "Norwegian Offshore Directorate", "#c14ea3", "public"),
         SourceDefinition("gem", "GEM", "#45cfcc", "public"),
         SourceDefinition("llm", "LLM", "#529cba", "public"),
+        SourceDefinition("col", "Colombia ANH", "#448800", "public"),
+        SourceDefinition("gbr", "UK NSTA", "#0022aa", "public"),
+        SourceDefinition("aus", "Australia (WA, Qld, Vic)", "#ff66ee", "public"),
+        SourceDefinition("ita", "Italy UNMIG", "#ff0044", "public"),
+        SourceDefinition("arg", "Argentina Energy Secretariat", "#aa88ee", "public"),
+        SourceDefinition("eiti", "EITI Gabon, Congo, Chad", "#442200", "public"),
     )
 }
 
