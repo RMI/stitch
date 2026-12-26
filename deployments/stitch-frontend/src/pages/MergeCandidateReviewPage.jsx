@@ -20,6 +20,7 @@ import {
   useMergeCandidate,
   useReviewMergeCandidate,
 } from "../hooks/useResources";
+import { distanceBetweenResourcesKm } from "../utils/candidateCompare";
 
 const ENDPOINT = "oil-gas-fields";
 // Tailwind's md breakpoint, where the queue moves beside the decision panel
@@ -305,9 +306,23 @@ function QueuePanel({
   );
 }
 
+function formatDistanceKm(distanceKm) {
+  const formatted = distanceKm.toLocaleString("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${formatted} km`;
+}
+
 function CandidateFacts({ candidate }) {
+  // `compare` only comes with the detail response, so this is blank until then.
+  const distanceKm = distanceBetweenResourcesKm(
+    candidate.compare,
+    candidate.resource_ids,
+  );
+
   return (
-    <dl className="grid gap-3 text-sm sm:grid-cols-3">
+    <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
       <div>
         <dt className="font-semibold text-ink-muted">Status</dt>
         <dd className="mt-1 text-ink">{candidate.status}</dd>
@@ -341,6 +356,12 @@ function CandidateFacts({ candidate }) {
           ) : (
             "Not created"
           )}
+        </dd>
+      </div>
+      <div>
+        <dt className="font-semibold text-ink-muted">Distance between</dt>
+        <dd className="mt-1 text-ink">
+          {distanceKm === null ? null : formatDistanceKm(distanceKm)}
         </dd>
       </div>
     </dl>

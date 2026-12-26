@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MergeSourceComparison from "./MergeSourceComparison";
 import { MERGE_COMPARISON_CORE_FIELDS } from "../constants/fieldMeta";
@@ -48,8 +48,12 @@ const compare = [
   },
 ];
 
-function renderComparison(props = {}) {
-  return render(
+afterEach(() => {
+  window.localStorage.clear();
+});
+
+function comparisonElement(props = {}) {
+  return (
     <MergeSourceComparison
       resourceIds={RESOURCE_IDS}
       compare={compare}
@@ -57,8 +61,12 @@ function renderComparison(props = {}) {
       isError={false}
       error={null}
       {...props}
-    />,
+    />
   );
+}
+
+function renderComparison(props = {}) {
+  return render(comparisonElement(props));
 }
 
 describe("MergeSourceComparison", () => {
@@ -146,6 +154,29 @@ describe("MergeSourceComparison", () => {
 
     const row = screen.getByRole("group", { name: "Discovery Year" });
     expect(within(row).getAllByText("Match")).toHaveLength(2);
+  });
+
+  it("keeps other attributes open or closed from one candidate to the next", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderComparison();
+    const discoveryYear = () =>
+      screen.queryByRole("group", { name: "Discovery Year" });
+    // Choosing another candidate shows the loading skeleton, then its data.
+    const showNextCandidate = () => {
+      rerender(comparisonElement({ compare: undefined, isLoading: true }));
+      expect(discoveryYear()).not.toBeInTheDocument();
+      rerender(comparisonElement());
+    };
+
+    await user.click(screen.getByText("Other attributes (11)"));
+    await waitFor(() => expect(discoveryYear()).toBeInTheDocument());
+    showNextCandidate();
+    expect(discoveryYear()).toBeInTheDocument();
+
+    await user.click(screen.getByText("Other attributes (11)"));
+    await waitFor(() => expect(discoveryYear()).not.toBeInTheDocument());
+    showNextCandidate();
+    expect(discoveryYear()).not.toBeInTheDocument();
   });
 
   it("shows the most decision-relevant other attributes first", async () => {

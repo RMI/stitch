@@ -1,5 +1,9 @@
 import { useState } from "react";
 import {
+  getRememberedOtherAttributesOpen,
+  rememberOtherAttributesOpen,
+} from "../config/otherAttributesPreference";
+import {
   FIELD_META,
   MERGE_COMPARISON_CORE_FIELDS,
   MERGE_COMPARISON_OTHER_FIELDS,
@@ -209,13 +213,21 @@ function ComparisonSkeleton({ resourceIds, sourceDetails }) {
   );
 }
 
+// Loading another candidate swaps this out for the skeleton, so the open state
+// is remembered outside the component and read back when it returns.
 function OtherAttributesAccordion({ compare, resourceIds }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(getRememberedOtherAttributesOpen);
+
+  function handleToggle(event) {
+    const nextIsOpen = event.currentTarget.open;
+    setIsOpen(nextIsOpen);
+    rememberOtherAttributesOpen(nextIsOpen);
+  }
 
   return (
     <details
       open={isOpen}
-      onToggle={(event) => setIsOpen(event.currentTarget.open)}
+      onToggle={handleToggle}
       className="border-t border-line pt-4"
     >
       <summary className="cursor-pointer text-sm font-semibold text-ink">
