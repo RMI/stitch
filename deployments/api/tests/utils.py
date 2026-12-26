@@ -43,6 +43,12 @@ from stitch.ogsi.model import (
     NYSource,
     OGSISrcKey,
     ONTSource,
+    COLSource,
+    GBRSource,
+    AUSSource,
+    ITASource,
+    ARGSource,
+    EITISource,
     RMISource,
     SKSource,
     TXSource,
@@ -210,6 +216,18 @@ def make_source(
             return FLSource(**kwargs)
         case "ont":
             return ONTSource(**kwargs)
+        case "col":
+            return COLSource(**kwargs)
+        case "gbr":
+            return GBRSource(**kwargs)
+        case "aus":
+            return AUSSource(**kwargs)
+        case "ita":
+            return ITASource(**kwargs)
+        case "arg":
+            return ARGSource(**kwargs)
+        case "eiti":
+            return EITISource(**kwargs)
 
 
 def make_resource(
