@@ -10,6 +10,7 @@ import {
   useResource,
   useResourceDetail,
   useResourceFilterOptions,
+  useResourceTotal,
 } from "./useResources";
 
 function createWrapper() {
@@ -129,6 +130,37 @@ describe("read-hook enabled defaults", () => {
 
     await act(async () => {});
     expect(getResourceDetailSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("useResourceTotal", () => {
+  it("counts every resource, asking for a single row", async () => {
+    const listSpy = vi
+      .spyOn(apiModule, "getResources")
+      .mockResolvedValue({ items: [], total_count: 94697 });
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useResourceTotal("oil-gas-fields"), {
+      wrapper,
+    });
+
+    await vi.waitFor(() => expect(result.current.total).toBe(94697));
+    expect(listSpy).toHaveBeenCalledOnce();
+    expect(listSpy.mock.calls[0][3]).toEqual({
+      page: 1,
+      page_size: 1,
+      filters: {},
+    });
+  });
+
+  it("asks for nothing while disabled", () => {
+    const listSpy = vi.spyOn(apiModule, "getResources");
+    listSpy.mockClear();
+    const { wrapper } = createWrapper();
+    renderHook(() => useResourceTotal("oil-gas-fields", { enabled: false }), {
+      wrapper,
+    });
+
+    expect(listSpy).not.toHaveBeenCalled();
   });
 });
 
