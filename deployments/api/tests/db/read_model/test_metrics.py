@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import get_args
 
 import pytest
@@ -119,6 +119,38 @@ async def test_last_imported_is_when_the_newest_record_was_added(
     assert last_imported["gem"].date().isoformat() == "2026-12-04"
     # Nothing has been imported from this one.
     assert last_imported["wm"] is None
+
+
+async def test_source_details_come_from_the_newest_records_payload(
+    seeded_integration_session: AsyncSession, test_user: User
+):
+    session = seeded_integration_session
+    resource_id = await new_resource(session, test_user)
+    for source, updated_on in (
+        ("tx", "2026-06-01"),
+        ("tx", "2026-12-20"),
+        ("co", "sometime in 2026"),
+    ):
+        await attach(
+            session,
+            test_user,
+            resource_id,
+            source,
+            source_updated_on=updated_on,
+            production_reported="monthly",
+        )
+    await attach(session, test_user, resource_id, "gem")
+
+    metrics = (await metrics_actions.metrics(session)).all_sources
+
+    details = {
+        s.source: (s.source_updated_on, s.production_reported) for s in metrics.sources
+    }
+    assert details["tx"] == (date(2026, 12, 20), "monthly")
+    # Raw records can hold anything, so a date that isn't one is left out.
+    assert details["co"] == (None, "monthly")
+    # The importers of other sources don't send any.
+    assert details["gem"] == (None, None)
 
 
 async def test_returns_the_25_countries_with_most_resources(

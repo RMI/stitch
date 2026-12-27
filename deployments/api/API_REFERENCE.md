@@ -90,7 +90,7 @@ Every selection narrows the available values, including those for the selected f
 
 ### `GET /api/v2/oil-gas-fields/metrics`
 
-Count resources, source records and top countries across Stitch, and give the date each source was last imported. Every caller gets the same numbers, whichever sources they can read: `all_sources` counts every source and `public_sources` only the public ones. No source values are returned.
+Count resources, source records and top countries across Stitch, and say when each source was last imported and last updated by its publisher, and how often its production is reported. Every caller gets the same numbers, whichever sources they can read: `all_sources` counts every source and `public_sources` only the public ones. No source values are returned.
 
 **Response:** `200`
 

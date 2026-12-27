@@ -2,11 +2,11 @@
 
 Unlike every other read, these are not limited to the caller's licensed sources:
 everyone gets the same two sets of numbers, one counting every source and one
-counting only the public ones. Only counts leave this module, never a source's
-values or which resources it is attached to.
+counting only the public ones. Only counts, and what a source says about itself as a
+whole, leave this module: never its fields' values or which resources it is attached to.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Final
 
 from sqlalchemy import Select, case, func, select
@@ -59,11 +59,22 @@ async def _metrics_for_profile(session: AsyncSession, mask: int) -> OGFieldMetri
             resource_count=0,
             multi_source_resource_count=0,
             last_imported_at=None,
+            source_updated_on=None,
+            production_reported=None,
         )
         for source in visible_sources_for_mask(mask) - {r.source for r in source_rows}
     ]
     sources = [
-        SourceMetrics.model_validate(row, from_attributes=True) for row in source_rows
+        SourceMetrics(
+            source=row.source,
+            record_count=row.record_count,
+            resource_count=row.resource_count,
+            multi_source_resource_count=row.multi_source_resource_count,
+            last_imported_at=row.last_imported_at,
+            source_updated_on=_date_or_none(row.source_updated_on),
+            production_reported=row.production_reported,
+        )
+        for row in source_rows
     ]
     return OGFieldMetrics(
         resource_count=totals.resource_count,
@@ -74,6 +85,14 @@ async def _metrics_for_profile(session: AsyncSession, mask: int) -> OGFieldMetri
             for row in country_rows
         ],
     )
+
+
+def _date_or_none(value: str | None) -> date | None:
+    """A date from a raw record, which can hold anything, so ignore what isn't one."""
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError:
+        return None
 
 
 def _attached_records(mask: int) -> Select[tuple[int, str, int]]:
@@ -110,9 +129,15 @@ def _resource_totals_query(mask: int) -> Select[tuple[int, int]]:
     ).select_from(per_resource)
 
 
-def _source_counts_query(mask: int) -> Select[tuple[str, int, int, int, datetime]]:
-    """Per source: its records, their resources, how many of those resources also
-    have another of the profile's sources, and when its newest record was added."""
+def _source_counts_query(
+    mask: int,
+) -> Select[tuple[str, int, int, int, datetime, str | None, str | None]]:
+    """Per source: its records, their resources, and how many of those resources
+    also have another of the profile's sources.
+
+    The rest comes from its newest record: when that was added, and what the importer
+    says about the source as a whole, which it repeats in every record.
+    """
     attached = _attached_records(mask).cte("attached")
     multi_source = (
         select(attached.c.resource_id)
@@ -120,7 +145,7 @@ def _source_counts_query(mask: int) -> Select[tuple[str, int, int, int, datetime
         .having(func.count(attached.c.source.distinct()) > 1)
         .subquery()
     )
-    return (
+    counts = (
         select(
             attached.c.source,
             func.count(attached.c.source_pk.distinct()).label("record_count"),
@@ -128,15 +153,23 @@ def _source_counts_query(mask: int) -> Select[tuple[str, int, int, int, datetime
             func.count(multi_source.c.resource_id.distinct()).label(
                 "multi_source_resource_count"
             ),
-            func.max(OilGasFieldSourceModel.created).label("last_imported_at"),
-        )
-        .join(
-            OilGasFieldSourceModel,
-            OilGasFieldSourceModel.id == attached.c.source_pk,
+            func.max(attached.c.source_pk).label("newest_source_pk"),
         )
         .outerjoin(multi_source, multi_source.c.resource_id == attached.c.resource_id)
         .group_by(attached.c.source)
+        .subquery()
     )
+    newest = OilGasFieldSourceModel
+    payload = newest.source_record["payload"]
+    return select(
+        counts.c.source,
+        counts.c.record_count,
+        counts.c.resource_count,
+        counts.c.multi_source_resource_count,
+        newest.created.label("last_imported_at"),
+        payload["source_updated_on"].as_string().label("source_updated_on"),
+        payload["production_reported"].as_string().label("production_reported"),
+    ).join(newest, newest.id == counts.c.newest_source_pk)
 
 
 def _top_countries_query(mask: int) -> Select[tuple[str, int]]:

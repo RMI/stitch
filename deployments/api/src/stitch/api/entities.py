@@ -1,5 +1,5 @@
 from math import ceil
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -319,6 +319,11 @@ class SourceMetrics(BaseModel):
     of those resources also have another source in the same set.
     ``last_imported_at`` is when its newest record was added to Stitch, or null
     if it has none.
+
+    The newest record also gives ``source_updated_on``, when the publisher last
+    updated the source, and ``production_reported``, how often its production is
+    reported (such as "monthly"). Both are null unless the importer sent them in
+    ``source_record.payload``. The production itself isn't in Stitch.
     """
 
     source: OGSISrcKey
@@ -326,6 +331,8 @@ class SourceMetrics(BaseModel):
     resource_count: int
     multi_source_resource_count: int
     last_imported_at: datetime | None
+    source_updated_on: date | None
+    production_reported: str | None
 
 
 class CountryMetrics(BaseModel):
