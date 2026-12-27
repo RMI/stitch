@@ -3,7 +3,11 @@ import { screen, within, fireEvent } from "@testing-library/react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useNavigate } from "react-router";
 import { renderWithQueryClient } from "./test/utils";
-import { useResources, useResourceFilterOptions } from "./hooks/useResources";
+import {
+  useResources,
+  useResourceFilterOptions,
+  useResourceTotal,
+} from "./hooks/useResources";
 import { usePermissions } from "./hooks/usePermissions";
 import App from "./App";
 
@@ -90,6 +94,10 @@ describe("App", () => {
     vi.mocked(useResourceFilterOptions).mockReturnValue({
       ...hookDefaults,
       data: FILTER_OPTION_VALUES,
+    });
+    vi.mocked(useResourceTotal).mockReturnValue({
+      total: undefined,
+      refetch: vi.fn(),
     });
     mockPermissions({ data: ALL_PERMISSIONS });
   });

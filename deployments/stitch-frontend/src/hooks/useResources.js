@@ -450,6 +450,18 @@ export function useReviewMergeCandidate(endpoint = "oil-gas-fields") {
 
 // Export one implementation based on the compile-time flag. Assign at module level
 export const useResources = USE_MOCK_DATA ? useResourcesMock : useResourcesReal;
+
+// How many resources there are with no search or filters. Only the count is
+// needed, so it asks for a single row.
+export function useResourceTotal(endpoint = "resources", { enabled } = {}) {
+  const { data, refetch } = useResources(endpoint, {
+    page: DEFAULT_PAGE,
+    page_size: 1,
+    enabled,
+  });
+  return { total: data?.total_count, refetch };
+}
+
 export const useResourceFilterOptions = USE_MOCK_DATA
   ? useResourceFilterOptionsMock
   : useResourceFilterOptionsReal;

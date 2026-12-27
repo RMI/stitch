@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { useResources, useCreateMergeCandidate } from "../hooks/useResources";
+import {
+  useResources,
+  useResourceTotal,
+  useCreateMergeCandidate,
+} from "../hooks/useResources";
 import { useHasPermission } from "../hooks/usePermissions";
 import { useListState } from "../hooks/useListState";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -230,8 +234,17 @@ export default function ResourcesView({ className = "", endpoint }) {
     0,
   );
 
+  // A filtered count on its own reads as the size of the whole collection, so
+  // the header shows it next to the full total.
+  const isNarrowed = activeFilterCount > 0 || q !== "";
+  const { total: fullCount, refetch: refetchFullCount } = useResourceTotal(
+    endpoint,
+    { enabled: isNarrowed },
+  );
+
   const handleRefresh = () => {
     refetch();
+    if (isNarrowed) refetchFullCount();
   };
 
   const handlePageChange = (newPage) => setPage(newPage);
@@ -330,7 +343,15 @@ export default function ResourcesView({ className = "", endpoint }) {
                 <span className="font-mono tabular-nums text-ink">
                   {totalCount.toLocaleString()}
                 </span>{" "}
-                assets
+                {fullCount > totalCount && (
+                  <>
+                    of{" "}
+                    <span className="font-mono tabular-nums text-ink">
+                      {fullCount.toLocaleString()}
+                    </span>{" "}
+                  </>
+                )}
+                resources
               </>
             ) : (
               "Awaiting resource count"

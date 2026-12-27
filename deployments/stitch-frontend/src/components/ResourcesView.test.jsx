@@ -7,6 +7,7 @@ import {
   useCreateMergeCandidate,
   useResourceFilterOptions,
   useResources,
+  useResourceTotal,
 } from "../hooks/useResources";
 import { useHasPermission } from "../hooks/usePermissions";
 import { DEFAULT_PAGE_SIZE, DEFAULT_PAGE } from "../queries/resources";
@@ -81,6 +82,10 @@ beforeEach(() => {
     ...defaultHookReturn,
     refetch: vi.fn(),
   });
+  vi.mocked(useResourceTotal).mockReturnValue({
+    total: undefined,
+    refetch: vi.fn(),
+  });
   vi.mocked(useResourceFilterOptions).mockReturnValue({
     ...defaultHookReturn,
     data: {
@@ -104,6 +109,11 @@ afterEach(() => {
 // reaches useResources.
 function settle() {
   act(() => vi.advanceTimersByTime(DEFAULT_DEBOUNCE_MS));
+}
+
+// The line under the "Resources" heading.
+function getCountLine() {
+  return screen.getByRole("heading", { name: "Resources" }).nextElementSibling;
 }
 
 // Mirrors ResourceDetailPage's "← Back" (navigate(-1)). Rendered as a sibling of
@@ -278,7 +288,7 @@ describe("ResourcesView", () => {
     expect(screen.getByTestId("filter-bar")).toBeInTheDocument();
   });
 
-  it("keeps showing the previous data (assets count, rows) during a background refetch", () => {
+  it("keeps showing the previous data (resource count, rows) during a background refetch", () => {
     // With placeholderData: keepPreviousData on the query, a refetch
     // triggered by a filter/page/sort change keeps `data` populated:
     // isFetching is true but isLoading is false, and data is still the
@@ -292,15 +302,9 @@ describe("ResourcesView", () => {
 
     renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
 
-    expect(
-      screen.getByText((_, node) => {
-        if (!node || node.tagName !== "P") return false;
-        return (
-          node.textContent?.replace(/\s+/g, " ").trim() ===
-          `${mockResourceData.total_count} assets`
-        );
-      }),
-    ).toBeInTheDocument();
+    expect(getCountLine()).toHaveTextContent(
+      `${mockResourceData.total_count} resources`,
+    );
     expect(
       screen.queryByText(/awaiting resource count/i),
     ).not.toBeInTheDocument();
@@ -316,6 +320,65 @@ describe("ResourcesView", () => {
     renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />);
 
     expect(screen.getByTestId("filter-bar")).toBeInTheDocument();
+  });
+
+  describe("resource count", () => {
+    const refetchTotal = vi.fn();
+
+    function renderCount(route, { count, total }) {
+      vi.mocked(useResources).mockReturnValue({
+        ...defaultHookReturn,
+        data: { ...mockResourceData, total_count: count },
+      });
+      vi.mocked(useResourceTotal).mockReturnValue({
+        total,
+        refetch: refetchTotal,
+      });
+      renderWithQueryClient(<ResourcesView endpoint={ENDPOINT} />, {
+        initialEntries: [route],
+      });
+    }
+
+    it.each([
+      ["a filter", "/?region=Middle+East"],
+      ["a search", "/?q=ghawar"],
+    ])("shows the full total next to the count with %s", (_, route) => {
+      renderCount(route, { count: 7099, total: 94697 });
+
+      expect(getCountLine()).toHaveTextContent("7,099 of 94,697 resources");
+      expect(useResourceTotal).toHaveBeenLastCalledWith(ENDPOINT, {
+        enabled: true,
+      });
+    });
+
+    it("shows the full total when nothing matches", () => {
+      renderCount("/?q=nothing", { count: 0, total: 94697 });
+
+      expect(getCountLine()).toHaveTextContent("0 of 94,697 resources");
+    });
+
+    it("shows one number, and doesn't ask for the total, with no search or filters", () => {
+      renderCount("/", { count: 94697, total: undefined });
+
+      expect(getCountLine()).toHaveTextContent(/^94,697 resources$/);
+      expect(useResourceTotal).toHaveBeenLastCalledWith(ENDPOINT, {
+        enabled: false,
+      });
+    });
+
+    it("shows one number when every resource matches", () => {
+      renderCount("/?region=Middle+East", { count: 94697, total: 94697 });
+
+      expect(getCountLine()).toHaveTextContent(/^94,697 resources$/);
+    });
+
+    it("refreshes the full total along with the list", () => {
+      renderCount("/?q=ghawar", { count: 1, total: 94697 });
+
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+      expect(refetchTotal).toHaveBeenCalledOnce();
+    });
   });
 
   describe("pagination", () => {
