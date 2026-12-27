@@ -40,10 +40,7 @@ export default function ImportedSourceCard({
           <dd className="text-ink">{recordDescription}</dd>
         </div>
       </dl>
-      <SourceDetails
-        source={source}
-        lastImportedAt={metrics?.last_imported_at}
-      />
+      <SourceDetails metrics={metrics} />
       <a
         href={dataUrl}
         target="_blank"

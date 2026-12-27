@@ -5,7 +5,6 @@ import { useAuth0 } from "@auth0/auth0-react";
 import EtlPage from "./EtlPage";
 import { IMPORTED_SOURCES } from "../constants/importedSources";
 import { SOURCES, SOURCE_LABELS } from "../constants/sourceMeta";
-import { SOURCE_DETAILS } from "../constants/sourceDetails";
 import { useHasPermission } from "../hooks/usePermissions";
 import { useMetrics } from "../hooks/useResources";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
@@ -90,8 +89,17 @@ describe("EtlPage", () => {
               source: "tx",
               record_count: 19913,
               last_imported_at: "2026-12-26T12:00:00Z",
+              source_updated_on: "2026-12-20",
+              production_reported: "monthly",
             },
-            { source: "wy", record_count: 0, last_imported_at: null },
+            {
+              source: "wy",
+              record_count: 1380,
+              last_imported_at: "2026-12-26T12:00:00Z",
+              source_updated_on: "2025-03-25",
+              production_reported: null,
+            },
+            { source: "wv", record_count: 0, last_imported_at: null },
           ],
         },
       },
@@ -106,18 +114,13 @@ describe("EtlPage", () => {
       "Production data available (monthly)",
     );
 
-    const wyoming = getPanel("Wyoming State Geological Survey (0)");
+    const wyoming = getPanel("Wyoming State Geological Survey (1,380)");
     expect(wyoming).toHaveTextContent("Last updated: March 25, 2025");
-    expect(wyoming).not.toHaveTextContent("Imported:");
     expect(wyoming).not.toHaveTextContent("Production data");
-  });
 
-  it("knows when every imported source was last updated", () => {
-    for (const { source } of IMPORTED_SOURCES) {
-      expect(SOURCE_DETAILS[source]?.lastUpdated, source).toMatch(
-        /^\d{4}-\d{2}-\d{2}$/,
-      );
-    }
+    const westVirginia = getPanel("West Virginia WVGES (0)");
+    expect(westVirginia).not.toHaveTextContent("Last updated:");
+    expect(westVirginia).not.toHaveTextContent("Imported:");
   });
 
   it("keeps the page usable when the counts can't be loaded", () => {

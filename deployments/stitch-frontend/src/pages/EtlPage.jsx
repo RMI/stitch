@@ -101,6 +101,7 @@ function EtlPanel({
   source,
   title,
   metrics,
+  production,
   description,
   baseUrl,
   fields,
@@ -225,10 +226,7 @@ function EtlPanel({
         <StateBadge state={record?.state} />
       </div>
       <p className="mt-1 text-sm text-ink-muted">{description}</p>
-      <SourceDetails
-        source={source}
-        lastImportedAt={metrics?.last_imported_at}
-      />
+      <SourceDetails metrics={metrics} production={production} />
 
       <div className="mt-4 space-y-4">
         {fields.map((field) =>
@@ -410,6 +408,9 @@ export default function EtlPage() {
           source="nor"
           title="Norway"
           metrics={sourceMetrics.nor}
+          // stitch-og-utils has Norway's production, but this pipeline sends its
+          // fields, so the records can't say so.
+          production="monthly"
           description="Fetch Norwegian Offshore Directorate (Sodir) field data and post it to Stitch."
           baseUrl={`${config.etlBaseUrl}/nor`}
           fields={NOR_FIELDS}
