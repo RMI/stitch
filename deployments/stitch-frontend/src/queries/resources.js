@@ -4,6 +4,7 @@ import {
   getResources,
   getResourceDetail,
   getFieldSourceValues,
+  getMetrics,
   getMergeCandidates,
   getMergeCandidate,
 } from "./api";
@@ -32,6 +33,7 @@ const keys = {
     "filter-options",
     params,
   ],
+  metrics: (endpoint = "oil-gas-fields") => [...keys.all(endpoint), "metrics"],
   details: (endpoint = "resources") => [...keys.all(endpoint), "detail"],
   detail: (endpoint = "resources", id) => [...keys.details(endpoint), id],
   fieldSources: (endpoint = "oil-gas-fields", id, field) => [
@@ -107,6 +109,13 @@ export const resourceQueries = {
       }),
       queryFn: (fetcher) =>
         getResourceFilterOptions(config, fetcher, endpoint, { filters, q }),
+      staleTime: DEFAULT_STALE_TIME,
+    }),
+
+  metrics: (config, endpoint = "oil-gas-fields") =>
+    queryOptions({
+      queryKey: keys.metrics(endpoint),
+      queryFn: (fetcher) => getMetrics(config, fetcher, endpoint),
       staleTime: DEFAULT_STALE_TIME,
     }),
 

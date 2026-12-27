@@ -90,6 +90,11 @@ function useResourceFilterOptionsReal(
   };
 }
 
+function useMetricsReal(endpoint = "oil-gas-fields") {
+  const config = useConfig();
+  return useAuthenticatedQuery(resourceQueries.metrics(config, endpoint));
+}
+
 function useResourceReal(endpoint = "resources", id, enabled = true) {
   const config = useConfig();
   return useAuthenticatedQuery({
@@ -325,6 +330,20 @@ function useResourceFilterOptionsMock(
   };
 }
 
+function useMetricsMock(endpoint = "oil-gas-fields") {
+  const noMetrics = {
+    resource_count: 0,
+    multi_source_resource_count: 0,
+    sources: [],
+    top_countries: [],
+  };
+  return useQuery({
+    ...resourceQueries.metrics(UNUSED_MOCK_CONFIG, endpoint),
+    queryFn: () =>
+      Promise.resolve({ all_sources: noMetrics, public_sources: noMetrics }),
+  });
+}
+
 function useResourceMock(endpoint = "resources", id, enabled = true) {
   return useQuery({
     ...resourceQueries.view(UNUSED_MOCK_CONFIG, endpoint, id),
@@ -453,6 +472,7 @@ export const useResources = USE_MOCK_DATA ? useResourcesMock : useResourcesReal;
 export const useResourceFilterOptions = USE_MOCK_DATA
   ? useResourceFilterOptionsMock
   : useResourceFilterOptionsReal;
+export const useMetrics = USE_MOCK_DATA ? useMetricsMock : useMetricsReal;
 export const useResource = USE_MOCK_DATA ? useResourceMock : useResourceReal;
 export const useResourceDetail = USE_MOCK_DATA
   ? useResourceDetailMock

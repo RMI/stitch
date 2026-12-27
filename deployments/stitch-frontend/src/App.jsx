@@ -5,6 +5,7 @@ import ResourceDetailPage from "./pages/ResourceDetailPage";
 import EntityLinkagePage from "./pages/EntityLinkagePage";
 import MergeCandidateReviewPage from "./pages/MergeCandidateReviewPage";
 import EtlPage from "./pages/EtlPage";
+import MetricsPage from "./pages/MetricsPage";
 import { LogoutButton } from "./components/LogoutButton";
 import { usePermissions } from "./hooks/usePermissions";
 import { SOURCES } from "./constants/sourceMeta";
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
     label: "Data sources",
     requires: [...SOURCE_READ_PERMISSIONS, "source:write"],
   },
+  { to: "/metrics", label: "Metrics", requires: ["resource:read"] },
 ];
 
 function getNavLinkClassName({ isActive }) {
@@ -130,6 +132,7 @@ function App() {
             element={<MergeCandidateReviewPage />}
           />
           <Route path="/sources" element={<EtlPage />} />
+          <Route path="/metrics" element={<MetricsPage />} />
           {/* The page used to live at /etl; keep old links working. */}
           <Route path="/etl" element={<Navigate to="/sources" replace />} />
         </Routes>
