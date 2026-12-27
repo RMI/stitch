@@ -22,21 +22,21 @@ const SOURCE_READ_PERMISSIONS = SOURCES.map(
 const NAV_ITEMS = [
   { to: "/", label: "Resources", end: true },
   {
-    to: "/entity-linkage",
-    label: "Entity linkage",
-    requires: ["merge-candidate:create"],
+    to: "/sources",
+    label: "Data sources",
+    requires: [...SOURCE_READ_PERMISSIONS, "source:write"],
   },
+  { to: "/metrics", label: "Metrics", requires: ["resource:read"] },
   {
     to: "/merge-candidate-review",
     label: "Merge review",
     requires: ["merge-candidate:read"],
   },
   {
-    to: "/sources",
-    label: "Data sources",
-    requires: [...SOURCE_READ_PERMISSIONS, "source:write"],
+    to: "/entity-linkage",
+    label: "Entity linkage",
+    requires: ["merge-candidate:create"],
   },
-  { to: "/metrics", label: "Metrics", requires: ["resource:read"] },
 ];
 
 function getNavLinkClassName({ isActive }) {

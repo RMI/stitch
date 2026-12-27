@@ -4,7 +4,8 @@ import {
   SOURCE_LABELS,
   UNKNOWN_SOURCE_LABEL,
 } from "../constants/sourceMeta";
-import { formatNameWithCount } from "../utils/metrics";
+import SourceDetails from "./SourceDetails";
+import { SourceNameWithCount } from "./SourceRecordsLink";
 
 // Information-only card for a source that is imported through the Stitch API.
 // There is no pipeline to run for these, so the card has no controls.
@@ -13,7 +14,7 @@ export default function ImportedSourceCard({
   publisher,
   recordDescription,
   dataUrl,
-  recordCount,
+  metrics,
 }) {
   const label = SOURCE_LABELS[source] ?? UNKNOWN_SOURCE_LABEL;
 
@@ -23,7 +24,11 @@ export default function ImportedSourceCard({
       style={{ borderLeftColor: SOURCE_COLORS[source] ?? DEFAULT_FIELD_COLOR }}
     >
       <h3 className="text-lg font-semibold text-ink">
-        {formatNameWithCount(label, recordCount)}
+        <SourceNameWithCount
+          source={source}
+          name={label}
+          recordCount={metrics?.record_count}
+        />
       </h3>
       <dl className="mt-3 space-y-3 text-sm">
         <div>
@@ -35,6 +40,10 @@ export default function ImportedSourceCard({
           <dd className="text-ink">{recordDescription}</dd>
         </div>
       </dl>
+      <SourceDetails
+        source={source}
+        lastImportedAt={metrics?.last_imported_at}
+      />
       <a
         href={dataUrl}
         target="_blank"

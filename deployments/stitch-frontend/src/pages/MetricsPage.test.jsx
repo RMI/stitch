@@ -99,6 +99,33 @@ describe("MetricsPage", () => {
     );
   });
 
+  it("links each source with records to its filtered resources list", () => {
+    renderWithQueryClient(<MetricsPage />);
+
+    expect(screen.getByRole("link", { name: "GEM" })).toHaveAttribute(
+      "href",
+      "/?page_size=100&source=gem",
+    );
+    expect(
+      screen.queryByRole("link", { name: "West Virginia WVGES" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("doesn't link a source the viewer can't read", () => {
+    vi.mocked(useHasPermission).mockImplementation(
+      (permission) => permission !== "source:read:wm",
+    );
+    renderWithQueryClient(<MetricsPage />);
+
+    expect(screen.getByRole("link", { name: "GEM" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("rowheader", { name: "Woodmac" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Woodmac" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows merge review progress to people who can see merge review", () => {
     renderWithQueryClient(<MetricsPage />);
 

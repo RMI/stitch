@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import Card from "../components/Card";
+import SourceRecordsLink from "../components/SourceRecordsLink";
 import { getCountryName } from "../constants/countries";
 import {
   DEFAULT_FIELD_COLOR,
@@ -59,7 +60,7 @@ function SourcesCard({ sources }) {
     <Card title="Data sources">
       <p className="mb-3 text-ink-muted">
         “Matched” is the share of a source's resources that also have another
-        source attached.
+        source attached. Select a source to list its resources.
       </p>
       <table className="w-full tabular-nums">
         <thead>
@@ -81,7 +82,12 @@ function SourcesCard({ sources }) {
                       SOURCE_COLORS[item.source] ?? DEFAULT_FIELD_COLOR,
                   }}
                 />
-                {getSourceLabel(item.source)}
+                <SourceRecordsLink
+                  source={item.source}
+                  recordCount={item.record_count}
+                >
+                  {getSourceLabel(item.source)}
+                </SourceRecordsLink>
               </th>
               <td className="py-2 text-right">
                 {item.record_count.toLocaleString()}

@@ -7,6 +7,8 @@ import Button from "../components/Button";
 import Input from "../components/Input";
 import StateBadge from "../components/StateBadge";
 import ImportedSourceCard from "../components/ImportedSourceCard";
+import SourceDetails from "../components/SourceDetails";
+import { SourceNameWithCount } from "../components/SourceRecordsLink";
 import { IMPORTED_SOURCES } from "../constants/importedSources";
 import { useMetrics } from "../hooks/useResources";
 import { formatNameWithCount } from "../utils/metrics";
@@ -96,8 +98,9 @@ async function parseJsonResponse(response) {
 }
 
 function EtlPanel({
+  source,
   title,
-  recordCount,
+  metrics,
   description,
   baseUrl,
   fields,
@@ -213,11 +216,19 @@ function EtlPanel({
     <section className="rounded-md border border-line bg-panel p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold text-ink">
-          {formatNameWithCount(title, recordCount)}
+          <SourceNameWithCount
+            source={source}
+            name={title}
+            recordCount={metrics?.record_count}
+          />
         </h2>
         <StateBadge state={record?.state} />
       </div>
       <p className="mt-1 text-sm text-ink-muted">{description}</p>
+      <SourceDetails
+        source={source}
+        lastImportedAt={metrics?.last_imported_at}
+      />
 
       <div className="mt-4 space-y-4">
         {fields.map((field) =>
@@ -304,8 +315,8 @@ export default function EtlPage() {
   const { getAccessTokenSilently } = useAuth0();
   const { data: metrics, isError, refetch: refetchMetrics } = useMetrics();
   const sources = metrics?.all_sources.sources;
-  const recordCounts = Object.fromEntries(
-    (sources ?? []).map((item) => [item.source, item.record_count]),
+  const sourceMetrics = Object.fromEntries(
+    (sources ?? []).map((item) => [item.source, item]),
   );
 
   const getToken = () =>
@@ -322,6 +333,11 @@ export default function EtlPage() {
         <p className="mt-2 text-sm text-ink-muted">
           Where the oil and gas data in Stitch comes from, and how it gets here.
           The number after each name is how many of its records are in Stitch.
+          Select it to list the resources that use them.
+        </p>
+        <p className="mt-2 text-sm text-ink-muted">
+          Where a source has production data available, we have collected its
+          figures, but they aren't in Stitch yet.
         </p>
         {isError ? (
           <p role="alert" className="mt-2 text-sm text-danger">
@@ -341,8 +357,9 @@ export default function EtlPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <EtlPanel
+          source="gem"
           title="GEM"
-          recordCount={recordCounts.gem}
+          metrics={sourceMetrics.gem}
           description="Load GEM oil & gas data from the configured spreadsheet and post it to Stitch."
           baseUrl={`${config.etlBaseUrl}/gem`}
           fields={GEM_FIELDS}
@@ -350,8 +367,9 @@ export default function EtlPage() {
           onStatusRefreshed={refetchMetrics}
         />
         <EtlPanel
+          source="wm"
           title="WoodMac"
-          recordCount={recordCounts.wm}
+          metrics={sourceMetrics.wm}
           description="Fetch WoodMac query results and post them to Stitch."
           baseUrl={`${config.etlBaseUrl}/wm`}
           fields={WOODMAC_FIELDS}
@@ -359,8 +377,9 @@ export default function EtlPage() {
           onStatusRefreshed={refetchMetrics}
         />
         <EtlPanel
+          source="ccr"
           title="CCR"
-          recordCount={recordCounts.ccr}
+          metrics={sourceMetrics.ccr}
           description="Load C&C Reservoirs field data from the configured spreadsheet and post it to Stitch."
           baseUrl={`${config.etlBaseUrl}/ccr`}
           fields={CCR_FIELDS}
@@ -368,8 +387,9 @@ export default function EtlPage() {
           onStatusRefreshed={refetchMetrics}
         />
         <EtlPanel
+          source="bc"
           title="BC"
-          recordCount={recordCounts.bc}
+          metrics={sourceMetrics.bc}
           description="Fetch BC Energy Regulator (BCER) field data and post it to Stitch."
           baseUrl={`${config.etlBaseUrl}/bc`}
           fields={BC_FIELDS}
@@ -377,8 +397,9 @@ export default function EtlPage() {
           onStatusRefreshed={refetchMetrics}
         />
         <EtlPanel
+          source="alb"
           title="Alberta"
-          recordCount={recordCounts.alb}
+          metrics={sourceMetrics.alb}
           description="Load Alberta Energy Regulator field data from the configured spreadsheet and post it to Stitch."
           baseUrl={`${config.etlBaseUrl}/alb`}
           fields={ALB_FIELDS}
@@ -386,8 +407,9 @@ export default function EtlPage() {
           onStatusRefreshed={refetchMetrics}
         />
         <EtlPanel
+          source="nor"
           title="Norway"
-          recordCount={recordCounts.nor}
+          metrics={sourceMetrics.nor}
           description="Fetch Norwegian Offshore Directorate (Sodir) field data and post it to Stitch."
           baseUrl={`${config.etlBaseUrl}/nor`}
           fields={NOR_FIELDS}
@@ -413,7 +435,7 @@ export default function EtlPage() {
           <ImportedSourceCard
             key={importedSource.source}
             {...importedSource}
-            recordCount={recordCounts[importedSource.source]}
+            metrics={sourceMetrics[importedSource.source]}
           />
         ))}
       </div>
