@@ -1,10 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useAuth0 } from "@auth0/auth0-react";
 import EtlPage from "./EtlPage";
 import { IMPORTED_SOURCES } from "../constants/importedSources";
-import { SOURCES, SOURCE_LABELS } from "../constants/sourceMeta";
+import {
+  INTERNAL_SOURCES,
+  SOURCES,
+  SOURCE_LABELS,
+} from "../constants/sourceMeta";
 import { useHasPermission } from "../hooks/usePermissions";
 import { useMetrics } from "../hooks/useResources";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
@@ -190,12 +194,56 @@ describe("EtlPage", () => {
 
   it("has a card for every external source", () => {
     const pipelineSources = ["gem", "wm", "ccr", "bc", "alb", "nor"];
-    const internalSources = ["rmi", "llm"];
     const importedSources = IMPORTED_SOURCES.map(({ source }) => source);
 
     expect(
-      [...pipelineSources, ...internalSources, ...importedSources].sort(),
+      [...pipelineSources, ...INTERNAL_SOURCES, ...importedSources].sort(),
     ).toEqual([...SOURCES].sort());
+  });
+
+  describe("opened from a link to one source", () => {
+    let scrollIntoView;
+
+    beforeEach(() => {
+      // jsdom has no scrollIntoView.
+      scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      delete Element.prototype.scrollIntoView;
+    });
+
+    it.each([
+      ["gem", "GEM"],
+      ["tx", "Texas Railroad Commission"],
+    ])("goes to the %s card", (source, title) => {
+      renderWithQueryClient(<EtlPage />, {
+        initialEntries: [`/sources#${source}`],
+      });
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(getPanel(title));
+      expect(getPanel(title)).toHaveFocus();
+    });
+
+    it("waits for the metrics, which make the cards taller", () => {
+      vi.mocked(useMetrics).mockReturnValue({ isLoading: true });
+      renderWithQueryClient(<EtlPage />, {
+        initialEntries: ["/sources#tx"],
+      });
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it.each(["/sources", "/sources#unknown"])(
+      "stays at the top for %s",
+      (url) => {
+        renderWithQueryClient(<EtlPage />, { initialEntries: [url] });
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it("starts a GEM run with an authenticated token and shows the returned state", async () => {

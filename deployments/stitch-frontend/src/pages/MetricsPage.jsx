@@ -5,6 +5,7 @@ import SourceRecordsLink from "../components/SourceRecordsLink";
 import { getCountryName } from "../constants/countries";
 import {
   DEFAULT_FIELD_COLOR,
+  INTERNAL_SOURCES,
   SOURCE_COLORS,
   SOURCE_LABELS,
 } from "../constants/sourceMeta";
@@ -60,7 +61,8 @@ function SourcesCard({ sources }) {
     <Card title="Data sources">
       <p className="mb-3 text-ink-muted">
         “Matched” is the share of a source's resources that also have another
-        source attached. Select a source to list its resources.
+        source attached. Select a source to read about it, or its number of
+        records to list the resources that use them.
       </p>
       <table className="w-full tabular-nums">
         <thead>
@@ -82,15 +84,21 @@ function SourcesCard({ sources }) {
                       SOURCE_COLORS[item.source] ?? DEFAULT_FIELD_COLOR,
                   }}
                 />
+                {INTERNAL_SOURCES.includes(item.source) ? (
+                  getSourceLabel(item.source)
+                ) : (
+                  <Link to={`/sources#${item.source}`} className={LINK_CLASS}>
+                    {getSourceLabel(item.source)}
+                  </Link>
+                )}
+              </th>
+              <td className="py-2 text-right">
                 <SourceRecordsLink
                   source={item.source}
                   recordCount={item.record_count}
                 >
-                  {getSourceLabel(item.source)}
+                  {item.record_count.toLocaleString()}
                 </SourceRecordsLink>
-              </th>
-              <td className="py-2 text-right">
-                {item.record_count.toLocaleString()}
               </td>
               <td className="py-2 text-right">
                 {formatShare(

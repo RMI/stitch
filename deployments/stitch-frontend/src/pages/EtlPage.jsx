@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useConfig } from "../config/useConfig";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -214,7 +215,10 @@ function EtlPanel({
   const isRunning = record?.state === "running";
 
   return (
-    <section className="rounded-md border border-line bg-panel p-4">
+    <section
+      id={source}
+      className="scroll-mt-20 rounded-md border border-line bg-panel p-4 focus:outline-none focus:ring-2 focus:ring-energy"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold text-ink">
           <SourceNameWithCount
@@ -311,11 +315,28 @@ export default function EtlPage() {
   useDocumentTitle("Data sources");
   const config = useConfig();
   const { getAccessTokenSilently } = useAuth0();
-  const { data: metrics, isError, refetch: refetchMetrics } = useMetrics();
+  const {
+    data: metrics,
+    isLoading,
+    isError,
+    refetch: refetchMetrics,
+  } = useMetrics();
+  const { hash } = useLocation();
   const sources = metrics?.all_sources.sources;
   const sourceMetrics = Object.fromEntries(
     (sources ?? []).map((item) => [item.source, item]),
   );
+
+  // A link such as /sources#gem goes to that source's card, and the focus outlines
+  // it. The cards grow when the metrics arrive, so wait for them.
+  useEffect(() => {
+    if (isLoading) return;
+    const card = document.getElementById(hash.slice(1));
+    if (!card) return;
+    card.tabIndex = -1;
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "start" });
+  }, [hash, isLoading]);
 
   const getToken = () =>
     getAccessTokenSilently({

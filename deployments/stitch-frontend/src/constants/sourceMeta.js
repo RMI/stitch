@@ -23,6 +23,9 @@ export const SOURCES = [
   "llm",
 ];
 
+// Made in Stitch, so they have no card on the Data sources page.
+export const INTERNAL_SOURCES = ["rmi", "llm"];
+
 export const SOURCE_COLORS = {
   gem: "#45cfcc", // energy teal
   wm: "#7b76ad", // RMI purple

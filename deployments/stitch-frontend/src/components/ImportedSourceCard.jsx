@@ -20,7 +20,8 @@ export default function ImportedSourceCard({
 
   return (
     <section
-      className="rounded-md border border-line border-l-4 bg-panel p-4"
+      id={source}
+      className="scroll-mt-20 rounded-md border border-line border-l-4 bg-panel p-4 focus:outline-none focus:ring-2 focus:ring-energy"
       style={{ borderLeftColor: SOURCE_COLORS[source] ?? DEFAULT_FIELD_COLOR }}
     >
       <h3 className="text-lg font-semibold text-ink">

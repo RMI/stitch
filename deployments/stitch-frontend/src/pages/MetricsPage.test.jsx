@@ -26,6 +26,7 @@ const METRICS = {
       source("wm", 37349, 37346, 2770),
       source("gem", 7673, 7126, 3116),
       source("ccr", 1321, 1321, 607),
+      source("rmi", 12, 12, 12),
       source("wv", 0, 0, 0),
     ],
     top_countries: [
@@ -99,31 +100,43 @@ describe("MetricsPage", () => {
     );
   });
 
-  it("links each source with records to its filtered resources list", () => {
+  it("links each source to its card on the Data sources page", () => {
     renderWithQueryClient(<MetricsPage />);
 
     expect(screen.getByRole("link", { name: "GEM" })).toHaveAttribute(
       "href",
-      "/?page_size=100&source=gem",
+      "/sources#gem",
     );
     expect(
-      screen.queryByRole("link", { name: "West Virginia WVGES" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("link", { name: "West Virginia WVGES" }),
+    ).toHaveAttribute("href", "/sources#wv");
+    // Stitch's own source has no card.
+    expect(screen.getByRole("rowheader", { name: "RMI" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "RMI" })).not.toBeInTheDocument();
   });
 
-  it("doesn't link a source the viewer can't read", () => {
+  it("links each record count to the resources that use the source", () => {
+    renderWithQueryClient(<MetricsPage />);
+
+    expect(screen.getByRole("link", { name: "7,673" })).toHaveAttribute(
+      "href",
+      "/?page_size=100&source=gem",
+    );
+    expect(screen.queryByRole("link", { name: "0" })).not.toBeInTheDocument();
+  });
+
+  it("doesn't list the resources of a source the viewer can't read", () => {
     vi.mocked(useHasPermission).mockImplementation(
       (permission) => permission !== "source:read:wm",
     );
     renderWithQueryClient(<MetricsPage />);
 
-    expect(screen.getByRole("link", { name: "GEM" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "7,673" })).toBeInTheDocument();
     expect(
-      screen.getByRole("rowheader", { name: "Woodmac" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Woodmac" }),
+      screen.queryByRole("link", { name: "37,349" }),
     ).not.toBeInTheDocument();
+    // They can still read about it.
+    expect(screen.getByRole("link", { name: "Woodmac" })).toBeInTheDocument();
   });
 
   it("shows merge review progress to people who can see merge review", () => {
