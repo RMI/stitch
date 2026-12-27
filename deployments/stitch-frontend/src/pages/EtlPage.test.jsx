@@ -1,14 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useAuth0 } from "@auth0/auth0-react";
 import EtlPage from "./EtlPage";
 import { IMPORTED_SOURCES } from "../constants/importedSources";
-import { SOURCES, SOURCE_LABELS } from "../constants/sourceMeta";
+import {
+  INTERNAL_SOURCES,
+  SOURCES,
+  SOURCE_LABELS,
+} from "../constants/sourceMeta";
+import { useHasPermission } from "../hooks/usePermissions";
 import { useMetrics } from "../hooks/useResources";
 import { auth0TestDefaults, renderWithQueryClient } from "../test/utils";
 
 vi.mock("../hooks/useResources");
+vi.mock("../hooks/usePermissions");
 
 function getPanel(title) {
   return screen.getByRole("heading", { name: title }).closest("section");
@@ -26,6 +32,7 @@ describe("EtlPage", () => {
     });
     refetchMetrics = vi.fn();
     vi.mocked(useMetrics).mockReturnValue({ refetch: refetchMetrics });
+    vi.mocked(useHasPermission).mockReturnValue(true);
   });
 
   it("shows how many sources there are, and each one's record count", () => {
@@ -50,6 +57,74 @@ describe("EtlPage", () => {
     ]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
+  });
+
+  it("links a record count to the resources that use the source", () => {
+    vi.mocked(useMetrics).mockReturnValue({
+      data: {
+        all_sources: {
+          sources: [
+            { source: "gem", record_count: 2480 },
+            { source: "tx", record_count: 19913 },
+            { source: "wv", record_count: 0 },
+          ],
+        },
+      },
+    });
+    renderWithQueryClient(<EtlPage />);
+
+    expect(screen.getByRole("link", { name: "2,480" })).toHaveAttribute(
+      "href",
+      "/?page_size=100&source=gem",
+    );
+    expect(screen.getByRole("link", { name: "19,913" })).toHaveAttribute(
+      "href",
+      "/?page_size=100&source=tx",
+    );
+    expect(screen.queryByRole("link", { name: "0" })).not.toBeInTheDocument();
+  });
+
+  it("says how recent each source is and whether it has production data", () => {
+    vi.mocked(useMetrics).mockReturnValue({
+      data: {
+        all_sources: {
+          sources: [
+            {
+              source: "tx",
+              record_count: 19913,
+              last_imported_at: "2026-12-26T12:00:00Z",
+              source_updated_on: "2026-12-20",
+              production_reported: "monthly",
+            },
+            {
+              source: "wy",
+              record_count: 1380,
+              last_imported_at: "2026-12-26T12:00:00Z",
+              source_updated_on: "2025-03-25",
+              production_reported: null,
+            },
+            { source: "wv", record_count: 0, last_imported_at: null },
+          ],
+        },
+      },
+    });
+    renderWithQueryClient(<EtlPage />);
+
+    const texas = getPanel("Texas Railroad Commission (19,913)");
+    expect(texas).toHaveTextContent("Last updated: December 20, 2026");
+    expect(texas).toHaveTextContent("Imported: December 26, 2026");
+    expect(texas).toHaveTextContent("Production data available (monthly)");
+    expect(getPanel("Norway")).toHaveTextContent(
+      "Production data available (monthly)",
+    );
+
+    const wyoming = getPanel("Wyoming State Geological Survey (1,380)");
+    expect(wyoming).toHaveTextContent("Last updated: March 25, 2025");
+    expect(wyoming).not.toHaveTextContent("Production data");
+
+    const westVirginia = getPanel("West Virginia WVGES (0)");
+    expect(westVirginia).not.toHaveTextContent("Last updated:");
+    expect(westVirginia).not.toHaveTextContent("Imported:");
   });
 
   it("keeps the page usable when the counts can't be loaded", () => {
@@ -119,12 +194,56 @@ describe("EtlPage", () => {
 
   it("has a card for every external source", () => {
     const pipelineSources = ["gem", "wm", "ccr", "bc", "alb", "nor"];
-    const internalSources = ["rmi", "llm"];
     const importedSources = IMPORTED_SOURCES.map(({ source }) => source);
 
     expect(
-      [...pipelineSources, ...internalSources, ...importedSources].sort(),
+      [...pipelineSources, ...INTERNAL_SOURCES, ...importedSources].sort(),
     ).toEqual([...SOURCES].sort());
+  });
+
+  describe("opened from a link to one source", () => {
+    let scrollIntoView;
+
+    beforeEach(() => {
+      // jsdom has no scrollIntoView.
+      scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      delete Element.prototype.scrollIntoView;
+    });
+
+    it.each([
+      ["gem", "GEM"],
+      ["tx", "Texas Railroad Commission"],
+    ])("goes to the %s card", (source, title) => {
+      renderWithQueryClient(<EtlPage />, {
+        initialEntries: [`/sources#${source}`],
+      });
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(getPanel(title));
+      expect(getPanel(title)).toHaveFocus();
+    });
+
+    it("waits for the metrics, which make the cards taller", () => {
+      vi.mocked(useMetrics).mockReturnValue({ isLoading: true });
+      renderWithQueryClient(<EtlPage />, {
+        initialEntries: ["/sources#tx"],
+      });
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it.each(["/sources", "/sources#unknown"])(
+      "stays at the top for %s",
+      (url) => {
+        renderWithQueryClient(<EtlPage />, { initialEntries: [url] });
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it("starts a GEM run with an authenticated token and shows the returned state", async () => {

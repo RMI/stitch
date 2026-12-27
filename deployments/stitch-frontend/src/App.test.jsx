@@ -146,17 +146,20 @@ describe("App", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
-  it("puts Metrics right after Data sources in the navigation", () => {
+  it("orders the navigation from browsing data to linking it", () => {
     renderWithQueryClient(<App />);
 
     const links = within(
       screen.getByRole("navigation", { name: "Primary" }),
     ).getAllByRole("link");
-    expect(links.slice(-2).map((link) => link.textContent)).toEqual([
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Resources",
       "Data sources",
       "Metrics",
+      "Merge review",
+      "Entity linkage",
     ]);
-    fireEvent.click(links.at(-1));
+    fireEvent.click(screen.getByRole("link", { name: "Metrics" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "Metrics" }),
     ).toBeInTheDocument();
