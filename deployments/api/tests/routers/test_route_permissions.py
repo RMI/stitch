@@ -27,6 +27,7 @@ EXPECTED: dict[tuple[str, str], frozenset[str] | None | set[str]] = {
     ("GET", "/oil-gas-fields"): {RESOURCE_READ},
     ("POST", "/oil-gas-fields"): {RESOURCE_WRITE},
     ("GET", "/oil-gas-fields/filter-options"): frozenset(),
+    ("GET", "/oil-gas-fields/metrics"): {RESOURCE_READ},
     ("GET", "/oil-gas-fields/sources"): {SOURCE_READ_ANY},
     ("GET", "/oil-gas-fields/sources/{id}"): {SOURCE_READ_ANY},
     ("GET", "/oil-gas-fields/merges"): {MC_READ},

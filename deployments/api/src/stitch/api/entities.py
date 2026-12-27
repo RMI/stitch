@@ -1,5 +1,5 @@
 from math import ceil
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -309,3 +309,50 @@ class MergesCreatedResponse(BaseModel):
     created: list[MergeCandidateView]
     # Groups skipped because a merge for the same resources already exists.
     skipped: list[list[int]]
+
+
+class SourceMetrics(BaseModel):
+    """How much one source contributes to Stitch.
+
+    ``resource_count`` can be lower than ``record_count``: a resource may hold
+    several records from one source. ``multi_source_resource_count`` is how many
+    of those resources also have another source in the same set.
+    ``last_imported_at`` is when its newest record was added to Stitch, or null
+    if it has none.
+
+    The newest record also gives ``source_updated_on``, when the publisher last
+    updated the source, and ``production_reported``, how often its production is
+    reported (such as "monthly"). Both are null unless the importer sent them in
+    ``source_record.payload``. The production itself isn't in Stitch.
+    """
+
+    source: OGSISrcKey
+    record_count: int
+    resource_count: int
+    multi_source_resource_count: int
+    last_imported_at: datetime | None
+    source_updated_on: date | None
+    production_reported: str | None
+
+
+class CountryMetrics(BaseModel):
+    country: str
+    resource_count: int
+
+
+class OGFieldMetrics(BaseModel):
+    """Counts over one set of sources, ignoring any source outside it.
+
+    ``sources`` lists every source in the set, most records first, including
+    those with none. ``top_countries`` is at most 25, most resources first.
+    """
+
+    resource_count: int
+    multi_source_resource_count: int
+    sources: list[SourceMetrics]
+    top_countries: list[CountryMetrics]
+
+
+class OGFieldMetricsResponse(BaseModel):
+    all_sources: OGFieldMetrics
+    public_sources: OGFieldMetrics
