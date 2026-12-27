@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import get_args
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from stitch.api.auth.permissions import RESOURCE_READ
 from stitch.api.db import og_field_metrics_actions as metrics_actions
+from stitch.api.db.model import OilGasFieldSourceModel
 from stitch.api.db.read_model.permissions import PROFILES, PUBLIC_SOURCES
 from stitch.api.entities import OGFieldMetrics, User
 from stitch.ogsi.model.types import OGSISrcKey
@@ -93,6 +96,29 @@ async def test_two_records_from_one_source_are_not_multi_source(
     assert metrics.resource_count == 1
     assert metrics.multi_source_resource_count == 0
     assert _nonzero_sources(metrics) == {"gem": (2, 1, 0)}
+
+
+async def test_last_imported_is_when_the_newest_record_was_added(
+    seeded_integration_session: AsyncSession, test_user: User
+):
+    session = seeded_integration_session
+    resource_id = await new_resource(session, test_user)
+    older = await attach(session, test_user, resource_id, "gem", name="Older")
+    newer = await attach(session, test_user, resource_id, "gem", name="Newer")
+    for source_pk, month in ((older, 9), (newer, 12)):
+        await session.execute(
+            update(OilGasFieldSourceModel)
+            .where(OilGasFieldSourceModel.id == source_pk)
+            .values(created=datetime(2026, month, 4, tzinfo=UTC))
+        )
+
+    metrics = (await metrics_actions.metrics(session)).all_sources
+
+    last_imported = {s.source: s.last_imported_at for s in metrics.sources}
+    assert last_imported["gem"] is not None
+    assert last_imported["gem"].date().isoformat() == "2026-12-04"
+    # Nothing has been imported from this one.
+    assert last_imported["wm"] is None
 
 
 async def test_returns_the_25_countries_with_most_resources(

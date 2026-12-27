@@ -6,6 +6,7 @@ counting only the public ones. Only counts leave this module, never a source's
 values or which resources it is attached to.
 """
 
+from datetime import datetime
 from typing import Final
 
 from sqlalchemy import Select, case, func, select
@@ -23,6 +24,7 @@ from .model import (
     MembershipModel,
     MembershipStatus,
     OGFieldResourceState,
+    OilGasFieldSourceModel,
     ResourceModel,
 )
 from .read_model.permissions import visible_sources_for_mask
@@ -56,6 +58,7 @@ async def _metrics_for_profile(session: AsyncSession, mask: int) -> OGFieldMetri
             record_count=0,
             resource_count=0,
             multi_source_resource_count=0,
+            last_imported_at=None,
         )
         for source in visible_sources_for_mask(mask) - {r.source for r in source_rows}
     ]
@@ -107,9 +110,9 @@ def _resource_totals_query(mask: int) -> Select[tuple[int, int]]:
     ).select_from(per_resource)
 
 
-def _source_counts_query(mask: int) -> Select[tuple[str, int, int, int]]:
-    """Per source: its records, their resources, and how many of those resources
-    also have another of the profile's sources."""
+def _source_counts_query(mask: int) -> Select[tuple[str, int, int, int, datetime]]:
+    """Per source: its records, their resources, how many of those resources also
+    have another of the profile's sources, and when its newest record was added."""
     attached = _attached_records(mask).cte("attached")
     multi_source = (
         select(attached.c.resource_id)
@@ -125,6 +128,11 @@ def _source_counts_query(mask: int) -> Select[tuple[str, int, int, int]]:
             func.count(multi_source.c.resource_id.distinct()).label(
                 "multi_source_resource_count"
             ),
+            func.max(OilGasFieldSourceModel.created).label("last_imported_at"),
+        )
+        .join(
+            OilGasFieldSourceModel,
+            OilGasFieldSourceModel.id == attached.c.source_pk,
         )
         .outerjoin(multi_source, multi_source.c.resource_id == attached.c.resource_id)
         .group_by(attached.c.source)

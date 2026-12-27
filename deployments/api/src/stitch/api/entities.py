@@ -317,12 +317,15 @@ class SourceMetrics(BaseModel):
     ``resource_count`` can be lower than ``record_count``: a resource may hold
     several records from one source. ``multi_source_resource_count`` is how many
     of those resources also have another source in the same set.
+    ``last_imported_at`` is when its newest record was added to Stitch, or null
+    if it has none.
     """
 
     source: OGSISrcKey
     record_count: int
     resource_count: int
     multi_source_resource_count: int
+    last_imported_at: datetime | None
 
 
 class CountryMetrics(BaseModel):
