@@ -195,4 +195,66 @@ export const IMPORTED_SOURCES = [
     dataUrl:
       "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open08/MapServer",
   },
+  {
+    source: "col",
+    publisher: "Agencia Nacional de Hidrocarburos (ANH), Colombia",
+    recordDescription: "A field",
+    dataUrl: "https://www.datos.gov.co/d/fdvb-hsrf",
+  },
+  {
+    source: "gbr",
+    publisher: "North Sea Transition Authority (NSTA), United Kingdom",
+    recordDescription: "A field",
+    dataUrl:
+      "https://services-eu1.arcgis.com/OZMfUznmLTnWccBc/arcgis/rest/services",
+  },
+  {
+    source: "aus",
+    publisher: "The states of Western Australia, Queensland and Victoria",
+    recordDescription: "A field, or a group of fields reported together",
+    dataUrl:
+      "https://catalogue.data.wa.gov.au/dataset/oil-and-gas-fields-dmirs-089",
+  },
+  {
+    source: "ita",
+    publisher: "Italy's environment and energy ministry (UNMIG)",
+    recordDescription: "A field",
+    dataUrl: "https://unmig.mase.gov.it",
+  },
+  {
+    source: "arg",
+    publisher: "Secretaría de Energía, Argentina",
+    recordDescription: "A field",
+    dataUrl:
+      "http://datos.energia.gob.ar/dataset/produccion-hidrocarburos-yacimientos",
+  },
+  {
+    source: "eiti",
+    publisher:
+      "EITI International Secretariat, from the reports of Gabon, the Republic of the Congo and Chad",
+    recordDescription: "A field, or a group of fields reported together",
+    dataUrl: "https://eiti.org",
+  },
+  {
+    source: "rus",
+    publisher:
+      "Russia's state register of mineral deposits (Rosgeolfond), from the Vernadsky State Geological Museum's copy",
+    recordDescription: "A field",
+    dataUrl: "https://reports.geologyscience.ru/kadastr.php",
+  },
+  {
+    source: "aapg",
+    publisher:
+      "AAPG Datapages (M. K. Horn's list), updated by James Cust, David Mihalyi and Alexis Rivera-Ballesteros",
+    recordDescription: "A giant field, about 500 million barrels or more",
+    dataUrl:
+      "https://www.arcgis.com/home/item.html?id=06e2ad891f1648259fb9dc7e6033f9a5",
+  },
+  {
+    source: "cia",
+    publisher:
+      "US Central Intelligence Agency, scanned by the Library of Congress",
+    recordDescription: "A field named on a printed map of April 2007",
+    dataUrl: "https://www.loc.gov/item/2007631392/",
+  },
 ];

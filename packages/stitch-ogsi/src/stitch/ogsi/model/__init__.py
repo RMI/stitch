@@ -50,6 +50,15 @@ from .types import (
     WMSrcKey,
     WVSrcKey,
     WYSrcKey,
+    COLSrcKey,
+    GBRSrcKey,
+    AUSSrcKey,
+    ITASrcKey,
+    ARGSrcKey,
+    EITISrcKey,
+    RUSSrcKey,
+    AAPGSrcKey,
+    CIASrcKey,
 )
 
 __all__ = [
@@ -135,6 +144,24 @@ __all__ = [
     "FLSourceView",
     "ONTSource",
     "ONTSourceView",
+    "COLSource",
+    "COLSourceView",
+    "GBRSource",
+    "GBRSourceView",
+    "AUSSource",
+    "AUSSourceView",
+    "ITASource",
+    "ITASourceView",
+    "ARGSource",
+    "ARGSourceView",
+    "EITISource",
+    "EITISourceView",
+    "RUSSource",
+    "RUSSourceView",
+    "AAPGSource",
+    "AAPGSourceView",
+    "CIASource",
+    "CIASourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -183,6 +210,15 @@ KS_SRC: Final[KSSrcKey] = "ks"
 NY_SRC: Final[NYSrcKey] = "ny"
 FL_SRC: Final[FLSrcKey] = "fl"
 ONT_SRC: Final[ONTSrcKey] = "ont"
+COL_SRC: Final[COLSrcKey] = "col"
+GBR_SRC: Final[GBRSrcKey] = "gbr"
+AUS_SRC: Final[AUSSrcKey] = "aus"
+ITA_SRC: Final[ITASrcKey] = "ita"
+ARG_SRC: Final[ARGSrcKey] = "arg"
+EITI_SRC: Final[EITISrcKey] = "eiti"
+RUS_SRC: Final[RUSSrcKey] = "rus"
+AAPG_SRC: Final[AAPGSrcKey] = "aapg"
+CIA_SRC: Final[CIASrcKey] = "cia"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -220,10 +256,19 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     KAZ_SRC,
     IRQ_SRC,
     NGA_SRC,
+    COL_SRC,
+    GBR_SRC,
+    AUS_SRC,
+    ITA_SRC,
+    ARG_SRC,
+    EITI_SRC,
+    RUS_SRC,
     USGS_SRC,
     NATC_SRC,
     EIA_SRC,
     GEM_SRC,
+    AAPG_SRC,
+    CIA_SRC,
     LLM_SRC,
 )
 
@@ -508,6 +553,78 @@ class ONTSourceView(SourceView[int, ONTSrcKey], OilGasFieldBase):
     source: ONTSrcKey = ONT_SRC
 
 
+class COLSource(Source[int, COLSrcKey], OilGasFieldBase):
+    source: COLSrcKey = COL_SRC
+
+
+class COLSourceView(SourceView[int, COLSrcKey], OilGasFieldBase):
+    source: COLSrcKey = COL_SRC
+
+
+class GBRSource(Source[int, GBRSrcKey], OilGasFieldBase):
+    source: GBRSrcKey = GBR_SRC
+
+
+class GBRSourceView(SourceView[int, GBRSrcKey], OilGasFieldBase):
+    source: GBRSrcKey = GBR_SRC
+
+
+class AUSSource(Source[int, AUSSrcKey], OilGasFieldBase):
+    source: AUSSrcKey = AUS_SRC
+
+
+class AUSSourceView(SourceView[int, AUSSrcKey], OilGasFieldBase):
+    source: AUSSrcKey = AUS_SRC
+
+
+class ITASource(Source[int, ITASrcKey], OilGasFieldBase):
+    source: ITASrcKey = ITA_SRC
+
+
+class ITASourceView(SourceView[int, ITASrcKey], OilGasFieldBase):
+    source: ITASrcKey = ITA_SRC
+
+
+class ARGSource(Source[int, ARGSrcKey], OilGasFieldBase):
+    source: ARGSrcKey = ARG_SRC
+
+
+class ARGSourceView(SourceView[int, ARGSrcKey], OilGasFieldBase):
+    source: ARGSrcKey = ARG_SRC
+
+
+class EITISource(Source[int, EITISrcKey], OilGasFieldBase):
+    source: EITISrcKey = EITI_SRC
+
+
+class EITISourceView(SourceView[int, EITISrcKey], OilGasFieldBase):
+    source: EITISrcKey = EITI_SRC
+
+
+class RUSSource(Source[int, RUSSrcKey], OilGasFieldBase):
+    source: RUSSrcKey = RUS_SRC
+
+
+class RUSSourceView(SourceView[int, RUSSrcKey], OilGasFieldBase):
+    source: RUSSrcKey = RUS_SRC
+
+
+class AAPGSource(Source[int, AAPGSrcKey], OilGasFieldBase):
+    source: AAPGSrcKey = AAPG_SRC
+
+
+class AAPGSourceView(SourceView[int, AAPGSrcKey], OilGasFieldBase):
+    source: AAPGSrcKey = AAPG_SRC
+
+
+class CIASource(Source[int, CIASrcKey], OilGasFieldBase):
+    source: CIASrcKey = CIA_SRC
+
+
+class CIASourceView(SourceView[int, CIASrcKey], OilGasFieldBase):
+    source: CIASrcKey = CIA_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -570,7 +687,16 @@ OGFieldSource = Annotated[
     | KSSource
     | NYSource
     | FLSource
-    | ONTSource,
+    | ONTSource
+    | COLSource
+    | GBRSource
+    | AUSSource
+    | ITASource
+    | ARGSource
+    | EITISource
+    | RUSSource
+    | AAPGSource
+    | CIASource,
     Field(discriminator="source"),
 ]
 
@@ -612,7 +738,16 @@ OGFieldSourceView = Annotated[
     | KSSourceView
     | NYSourceView
     | FLSourceView
-    | ONTSourceView,
+    | ONTSourceView
+    | COLSourceView
+    | GBRSourceView
+    | AUSSourceView
+    | ITASourceView
+    | ARGSourceView
+    | EITISourceView
+    | RUSSourceView
+    | AAPGSourceView
+    | CIASourceView,
     Field(discriminator="source"),
 ]
 

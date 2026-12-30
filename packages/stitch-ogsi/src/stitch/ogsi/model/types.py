@@ -38,6 +38,15 @@ KSSrcKey = Literal["ks"]
 NYSrcKey = Literal["ny"]
 FLSrcKey = Literal["fl"]
 ONTSrcKey = Literal["ont"]
+COLSrcKey = Literal["col"]
+GBRSrcKey = Literal["gbr"]
+AUSSrcKey = Literal["aus"]
+ITASrcKey = Literal["ita"]
+ARGSrcKey = Literal["arg"]
+EITISrcKey = Literal["eiti"]
+RUSSrcKey = Literal["rus"]
+AAPGSrcKey = Literal["aapg"]
+CIASrcKey = Literal["cia"]
 
 
 OGSISrcKey = Literal[
@@ -79,6 +88,15 @@ OGSISrcKey = Literal[
     "ny",
     "fl",
     "ont",
+    "col",
+    "gbr",
+    "aus",
+    "ita",
+    "arg",
+    "eiti",
+    "rus",
+    "aapg",
+    "cia",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]
