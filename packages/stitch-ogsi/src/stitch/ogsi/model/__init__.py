@@ -56,6 +56,8 @@ from .types import (
     ITASrcKey,
     ARGSrcKey,
     EITISrcKey,
+    RUSSrcKey,
+    AAPGSrcKey,
 )
 
 __all__ = [
@@ -153,6 +155,10 @@ __all__ = [
     "ARGSourceView",
     "EITISource",
     "EITISourceView",
+    "RUSSource",
+    "RUSSourceView",
+    "AAPGSource",
+    "AAPGSourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -207,6 +213,8 @@ AUS_SRC: Final[AUSSrcKey] = "aus"
 ITA_SRC: Final[ITASrcKey] = "ita"
 ARG_SRC: Final[ARGSrcKey] = "arg"
 EITI_SRC: Final[EITISrcKey] = "eiti"
+RUS_SRC: Final[RUSSrcKey] = "rus"
+AAPG_SRC: Final[AAPGSrcKey] = "aapg"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -250,10 +258,12 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     ITA_SRC,
     ARG_SRC,
     EITI_SRC,
+    RUS_SRC,
     USGS_SRC,
     NATC_SRC,
     EIA_SRC,
     GEM_SRC,
+    AAPG_SRC,
     LLM_SRC,
 )
 
@@ -586,6 +596,22 @@ class EITISourceView(SourceView[int, EITISrcKey], OilGasFieldBase):
     source: EITISrcKey = EITI_SRC
 
 
+class RUSSource(Source[int, RUSSrcKey], OilGasFieldBase):
+    source: RUSSrcKey = RUS_SRC
+
+
+class RUSSourceView(SourceView[int, RUSSrcKey], OilGasFieldBase):
+    source: RUSSrcKey = RUS_SRC
+
+
+class AAPGSource(Source[int, AAPGSrcKey], OilGasFieldBase):
+    source: AAPGSrcKey = AAPG_SRC
+
+
+class AAPGSourceView(SourceView[int, AAPGSrcKey], OilGasFieldBase):
+    source: AAPGSrcKey = AAPG_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -654,7 +680,9 @@ OGFieldSource = Annotated[
     | AUSSource
     | ITASource
     | ARGSource
-    | EITISource,
+    | EITISource
+    | RUSSource
+    | AAPGSource,
     Field(discriminator="source"),
 ]
 
@@ -702,7 +730,9 @@ OGFieldSourceView = Annotated[
     | AUSSourceView
     | ITASourceView
     | ARGSourceView
-    | EITISourceView,
+    | EITISourceView
+    | RUSSourceView
+    | AAPGSourceView,
     Field(discriminator="source"),
 ]
 

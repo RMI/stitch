@@ -209,6 +209,8 @@ _OGSI_SOURCES_BY_KEY = {
         SourceDefinition("ita", "Italy UNMIG", "#ff0044", "public"),
         SourceDefinition("arg", "Argentina Energy Secretariat", "#aa88ee", "public"),
         SourceDefinition("eiti", "EITI Gabon, Congo, Chad", "#442200", "public"),
+        SourceDefinition("rus", "Russia state register", "#550033", "public"),
+        SourceDefinition("aapg", "AAPG giant fields", "#996666", "public"),
     )
 }
 

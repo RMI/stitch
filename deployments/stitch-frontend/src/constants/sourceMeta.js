@@ -38,10 +38,12 @@ export const SOURCES = [
   "ita",
   "arg",
   "eiti",
+  "rus",
   "usgs",
   "natc",
   "eia",
   "gem",
+  "aapg",
   "llm",
 ];
 
@@ -88,6 +90,8 @@ export const SOURCE_COLORS = {
   ita: "#ff0044", // scarlet
   arg: "#aa88ee", // soft purple
   eiti: "#442200", // dark brown
+  rus: "#550033", // dark wine
+  aapg: "#996666", // dusty rose
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -136,6 +140,8 @@ export const SOURCE_LABELS = {
   ita: "Italy UNMIG",
   arg: "Argentina Energy Secretariat",
   eiti: "EITI Gabon, Congo, Chad",
+  rus: "Russia state register",
+  aapg: "AAPG giant fields",
   rmi: "RMI",
 };
 
@@ -187,6 +193,8 @@ export const SOURCE_ABBREVIATIONS = {
   ita: "ITA",
   arg: "ARG",
   eiti: "EIT",
+  rus: "RUS",
+  aapg: "AAP",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

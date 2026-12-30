@@ -49,6 +49,8 @@ from stitch.ogsi.model import (
     ITASource,
     ARGSource,
     EITISource,
+    RUSSource,
+    AAPGSource,
     RMISource,
     SKSource,
     TXSource,
@@ -228,6 +230,10 @@ def make_source(
             return ARGSource(**kwargs)
         case "eiti":
             return EITISource(**kwargs)
+        case "rus":
+            return RUSSource(**kwargs)
+        case "aapg":
+            return AAPGSource(**kwargs)
 
 
 def make_resource(

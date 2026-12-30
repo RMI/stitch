@@ -235,4 +235,19 @@ export const IMPORTED_SOURCES = [
     recordDescription: "A field, or a group of fields reported together",
     dataUrl: "https://eiti.org",
   },
+  {
+    source: "rus",
+    publisher:
+      "Russia's state register of mineral deposits (Rosgeolfond), from the Vernadsky State Geological Museum's copy",
+    recordDescription: "A field",
+    dataUrl: "https://reports.geologyscience.ru/kadastr.php",
+  },
+  {
+    source: "aapg",
+    publisher:
+      "AAPG Datapages (M. K. Horn's list), updated by James Cust, David Mihalyi and Alexis Rivera-Ballesteros",
+    recordDescription: "A giant field, about 500 million barrels or more",
+    dataUrl:
+      "https://www.arcgis.com/home/item.html?id=06e2ad891f1648259fb9dc7e6033f9a5",
+  },
 ];
