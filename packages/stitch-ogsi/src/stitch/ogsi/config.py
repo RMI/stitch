@@ -211,6 +211,7 @@ _OGSI_SOURCES_BY_KEY = {
         SourceDefinition("eiti", "EITI Gabon, Congo, Chad", "#442200", "public"),
         SourceDefinition("rus", "Russia state register", "#550033", "public"),
         SourceDefinition("aapg", "AAPG giant fields", "#996666", "public"),
+        SourceDefinition("cia", "CIA Middle East map", "#110033", "public"),
     )
 }
 

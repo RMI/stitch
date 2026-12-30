@@ -46,6 +46,7 @@ ARGSrcKey = Literal["arg"]
 EITISrcKey = Literal["eiti"]
 RUSSrcKey = Literal["rus"]
 AAPGSrcKey = Literal["aapg"]
+CIASrcKey = Literal["cia"]
 
 
 OGSISrcKey = Literal[
@@ -95,6 +96,7 @@ OGSISrcKey = Literal[
     "eiti",
     "rus",
     "aapg",
+    "cia",
 ]
 
 LocationType = Literal["Onshore", "Offshore", "Unknown"]

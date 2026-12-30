@@ -58,6 +58,7 @@ from .types import (
     EITISrcKey,
     RUSSrcKey,
     AAPGSrcKey,
+    CIASrcKey,
 )
 
 __all__ = [
@@ -159,6 +160,8 @@ __all__ = [
     "RUSSourceView",
     "AAPGSource",
     "AAPGSourceView",
+    "CIASource",
+    "CIASourceView",
     "SourceRecord",
     "LocationType",
     "OGFieldName",
@@ -215,6 +218,7 @@ ARG_SRC: Final[ARGSrcKey] = "arg"
 EITI_SRC: Final[EITISrcKey] = "eiti"
 RUS_SRC: Final[RUSSrcKey] = "rus"
 AAPG_SRC: Final[AAPGSrcKey] = "aapg"
+CIA_SRC: Final[CIASrcKey] = "cia"
 
 # Canonical source coalescing priority (highest first). Single source of truth
 # for the coalescer, the query-param default, and the DB seed.
@@ -264,6 +268,7 @@ SOURCE_PRIORITY: Final[tuple[OGSISrcKey, ...]] = (
     EIA_SRC,
     GEM_SRC,
     AAPG_SRC,
+    CIA_SRC,
     LLM_SRC,
 )
 
@@ -612,6 +617,14 @@ class AAPGSourceView(SourceView[int, AAPGSrcKey], OilGasFieldBase):
     source: AAPGSrcKey = AAPG_SRC
 
 
+class CIASource(Source[int, CIASrcKey], OilGasFieldBase):
+    source: CIASrcKey = CIA_SRC
+
+
+class CIASourceView(SourceView[int, CIASrcKey], OilGasFieldBase):
+    source: CIASrcKey = CIA_SRC
+
+
 class WoodMacSource(Source[int, WMSrcKey], OilGasFieldBase):
     source: WMSrcKey = WM_SRC
 
@@ -682,7 +695,8 @@ OGFieldSource = Annotated[
     | ARGSource
     | EITISource
     | RUSSource
-    | AAPGSource,
+    | AAPGSource
+    | CIASource,
     Field(discriminator="source"),
 ]
 
@@ -732,7 +746,8 @@ OGFieldSourceView = Annotated[
     | ARGSourceView
     | EITISourceView
     | RUSSourceView
-    | AAPGSourceView,
+    | AAPGSourceView
+    | CIASourceView,
     Field(discriminator="source"),
 ]
 

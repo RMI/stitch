@@ -44,6 +44,7 @@ export const SOURCES = [
   "eia",
   "gem",
   "aapg",
+  "cia",
   "llm",
 ];
 
@@ -92,6 +93,7 @@ export const SOURCE_COLORS = {
   eiti: "#442200", // dark brown
   rus: "#550033", // dark wine
   aapg: "#996666", // dusty rose
+  cia: "#110033", // midnight
   rmi: "#ffcb00", // solar
   llm: "#529cba", // RMI blue
 };
@@ -142,6 +144,7 @@ export const SOURCE_LABELS = {
   eiti: "EITI Gabon, Congo, Chad",
   rus: "Russia state register",
   aapg: "AAPG giant fields",
+  cia: "CIA Middle East map",
   rmi: "RMI",
 };
 
@@ -195,6 +198,7 @@ export const SOURCE_ABBREVIATIONS = {
   eiti: "EIT",
   rus: "RUS",
   aapg: "AAP",
+  cia: "CIA",
 };
 
 export const UNKNOWN_SOURCE_ABBREVIATION = "?";

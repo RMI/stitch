@@ -76,6 +76,7 @@ PUBLIC_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset(
         "natc",
         "eia",
         "aapg",
+        "cia",
     }
 )
 RESTRICTED_SOURCES: Final[frozenset[OGSISrcKey]] = frozenset({"wm", "ccr"})

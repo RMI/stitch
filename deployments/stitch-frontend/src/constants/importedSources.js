@@ -250,4 +250,11 @@ export const IMPORTED_SOURCES = [
     dataUrl:
       "https://www.arcgis.com/home/item.html?id=06e2ad891f1648259fb9dc7e6033f9a5",
   },
+  {
+    source: "cia",
+    publisher:
+      "US Central Intelligence Agency, scanned by the Library of Congress",
+    recordDescription: "A field named on a printed map of April 2007",
+    dataUrl: "https://www.loc.gov/item/2007631392/",
+  },
 ];
